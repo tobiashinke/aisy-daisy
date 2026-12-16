@@ -1,55 +1,59 @@
 <title>Aisy Daisy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Karla:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,800;0,900;1,800&display=swap">
 <style>
-/* To skærme: en menu og et spil. Kun én ad gangen.
-   Spilskærmen har kun det, man bruger midt i en tur — resten bor i menuen. */
+/* Rent og moderne: lyse flader, tynde linjer, én accentfarve, ingen træ og filt.
+   To skærme — en menu og et spil — og kun én ad gangen. */
 :root {
-  --paper: #efe9dd;
-  --paper-2: #f7f3ea;
-  --ink: #221d1a;
-  --ink-soft: #6d635a;
-  --line: #d6cdbc;
-  --felt: #22493c;
-  --felt-2: #1a3a30;
-  --frame: #33271f;
-  --bone: #f0e8d8;
-  --coal: #332d2a;
-  --daisy: #e9c33f;
-  --stem: #7da368;
-  --rust: #b4502e;
+  --bg: #f3f4f6;
+  --flade: #ffffff;
+  --flade-2: #eceef1;
+  --ink: #14161a;
+  --dæmpet: #6d727b;
+  --linje: #e1e4e9;
+  --accent: #e9a023;
+  --accent-ink: #2a1d05;
+  --ok: #2f9e68;
+  --rød: #d2553c;
 
-  --display: 'Fraunces', 'Hoefler Text', Georgia, serif;
-  --body: 'Karla', 'Helvetica Neue', Arial, sans-serif;
+  --plade: #e7eaee;      /* brættets bund */
+  --felt-a: #d5dae1;     /* lyse felter */
+  --felt-b: #bfc7d1;     /* mørke felter */
+  --bro: #ccd2da;        /* ophøjningen i midten */
 
+  --lys: #ffffff;        /* spiller 1's brikker */
+  --mørk: #20242a;       /* spiller 2's brikker */
+
+  --body: 'Figtree', -apple-system, 'Segoe UI', Roboto, sans-serif;
   --piece: clamp(15px, 2.5vw, 28px);
   --pt-h: calc(var(--piece) * 5 + 26px);
-  --r: 10px;
+  --r: 14px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #16130f; --paper-2: #1f1b16; --ink: #ece4d6; --ink-soft: #9b9083;
-    --line: #342d25; --felt: #1c3d33; --felt-2: #15302a; --frame: #241c17;
+    --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
+    --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
+    --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #2c323a;
+    --lys: #f4f6f8; --mørk: #0b0c0e;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #16130f; --paper-2: #1f1b16; --ink: #ece4d6; --ink-soft: #9b9083;
-  --line: #342d25; --felt: #1c3d33; --felt-2: #15302a; --frame: #241c17;
+  --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
+  --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
+  --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #2c323a;
+  --lys: #f4f6f8; --mørk: #0b0c0e;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-/* display på en klasse slår browserens egen [hidden]-regel — så den skal sættes her */
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--body);
-  font-size: 15px;
-  line-height: 1.5;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--body); font-size: 15px; line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
+  letter-spacing: -0.005em;
 }
 .wrap {
   max-width: 1120px; margin: 0 auto; min-height: 100%;
@@ -62,67 +66,64 @@ body {
 /* ================================================================= menu */
 .menu {
   flex: 1; display: flex; flex-direction: column; justify-content: center;
-  gap: 26px; padding-block: 24px; text-align: center;
+  gap: 30px; padding-block: 24px; text-align: center;
 }
 .menu__navn {
-  font-family: var(--display); font-weight: 700;
-  font-size: clamp(44px, 13vw, 92px); line-height: .95;
-  letter-spacing: -0.02em; margin: 0; text-wrap: balance;
+  font-weight: 900; font-size: clamp(46px, 14vw, 96px); line-height: .92;
+  letter-spacing: -0.045em; margin: 0;
 }
-.menu__navn em { font-style: italic; color: var(--rust); display: block; }
-.menu__under { color: var(--ink-soft); margin: 12px 0 0; font-size: 14px; }
-.menu__regel { width: 56px; height: 2px; background: var(--rust); margin: 0 auto; opacity: .5; }
+.menu__navn em { font-style: italic; color: var(--accent); display: block; }
+.menu__under { color: var(--dæmpet); margin: 14px 0 0; font-size: 15px; }
+.menu__regel { width: 40px; height: 3px; border-radius: 3px; background: var(--accent); margin: 0 auto; }
 
-.menu__valg { display: flex; flex-direction: column; gap: 10px; max-width: 380px; margin: 0 auto; width: 100%; }
+.menu__valg { display: flex; flex-direction: column; gap: 10px; max-width: 400px; margin: 0 auto; width: 100%; }
 .valg {
   appearance: none; font: inherit; text-align: left; cursor: pointer;
-  background: var(--paper-2); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 14px;
-  padding: 14px 18px; display: flex; flex-direction: column; gap: 2px;
-  transition: border-color .15s, transform .08s;
+  background: var(--flade); color: var(--ink);
+  border: 1px solid var(--linje); border-radius: var(--r);
+  padding: 15px 18px; display: flex; flex-direction: column; gap: 3px;
+  transition: border-color .15s, transform .08s, box-shadow .15s;
 }
-.valg:hover { border-color: var(--frame); }
+.valg:hover { border-color: var(--dæmpet); }
 .valg:active { transform: translateY(1px); }
 .valg b { font-weight: 700; font-size: 16px; }
-.valg small { color: var(--ink-soft); font-size: 13px; }
-.valg--stærk { background: var(--frame); border-color: var(--frame); color: var(--paper-2); }
-.valg--stærk small { color: rgba(247,243,234,.72); }
+.valg small { color: var(--dæmpet); font-size: 13.5px; }
+/* Den fremhævede knap: accentfarve med mørk tekst — læsbar i begge temaer */
+.valg--stærk {
+  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 1px 2px rgba(0,0,0,.12);
+}
+.valg--stærk b { color: var(--accent-ink); }
+.valg--stærk small { color: rgba(42,29,5,.72); }
+.valg--stærk:hover { border-color: var(--accent); filter: brightness(1.04); }
 
 /* ================================================================= spilskærm */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bar__knap {
-  appearance: none; font: inherit; font-size: 13px; cursor: pointer;
-  background: none; border: 1px solid var(--line); color: var(--ink);
-  border-radius: 999px; padding: 7px 13px;
+  appearance: none; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  background: var(--flade); border: 1px solid var(--linje); color: var(--ink);
+  border-radius: 999px; padding: 8px 15px;
 }
+.bar__knap:hover { border-color: var(--dæmpet); }
 .turn { display: flex; align-items: center; gap: 9px; font-weight: 700; min-width: 0; }
 .turn__navn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--frame); flex: none; }
-.dot--A { background: var(--bone); }
-.dot--B { background: var(--coal); }
+.dot { width: 13px; height: 13px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--linje) inset; }
+.dot--A { background: var(--lys); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+.dot--B { background: var(--mørk); }
 
 /* ---------------------------------------------------------------- bræt */
 .board {
-  display: grid; grid-template-columns: minmax(84px, 0.8fr) 7fr; gap: 8px;
-  touch-action: none;   /* så et træk med fingeren ikke ruller siden */
-  background: var(--frame); border-radius: 14px; padding: 8px;
-  box-shadow: 0 2px 0 rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.06);
+  display: grid; grid-template-columns: minmax(78px, 0.75fr) 7fr; gap: 10px;
+  background: var(--flade); border: 1px solid var(--linje);
+  border-radius: 18px; padding: 10px; touch-action: none;
 }
-.rail { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; min-width: 0; }
+.rail { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; min-width: 0; }
 .field {
-  display: grid; grid-template-rows: 1fr 1fr; gap: 8px;
-  background: var(--felt); border-radius: 8px; padding: 6px; min-width: 0;
-  position: relative;
+  display: grid; grid-template-rows: 1fr 1fr; gap: 0;
+  background: var(--plade); border-radius: 12px; padding: 0; min-width: 0;
+  position: relative; overflow: hidden;
 }
-/* Delt skærm: pladen drejes mod den, der har tur. Vendingen er turskiftet. */
-.board { perspective: 1600px; }
-.field.vender { animation: vender .5s ease-in-out; }
-@keyframes vender {
-  0%   { transform: rotateX(0deg); }
-  50%  { transform: rotateX(88deg); }
-  100% { transform: rotateX(0deg); }
-}
-.row { display: grid; grid-template-columns: repeat(6, 1fr) clamp(30px, 4.2vw, 46px) repeat(6, 1fr); min-width: 0; }
+.row { display: grid; grid-template-columns: repeat(6, 1fr) clamp(26px, 3.6vw, 40px) repeat(6, 1fr); min-width: 0; }
 
 .point {
   position: relative; appearance: none; border: 0; background: none; padding: 0;
@@ -131,267 +132,203 @@ body {
 }
 .point:not(:disabled) { cursor: pointer; }
 .point--op { justify-content: flex-end; }
-.point__tri { position: absolute; inset: 0; background: var(--felt-2); }
-.point--alt .point__tri { background: color-mix(in srgb, var(--bone) 16%, var(--felt)); }
-.point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.point--op .point__tri { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.point.is-exit .point__tri { filter: brightness(1.12); }
-.point__nr {
-  position: absolute; font-size: 10px; font-variant-numeric: tabular-nums;
-  color: rgba(255,255,255,.5); letter-spacing: .04em;
-}
-.point--ned .point__nr { bottom: 2px; }
-.point--op .point__nr { top: 2px; }
+.point__tri { position: absolute; inset: 0; background: var(--felt-a); transition: opacity .18s; }
+.point--alt .point__tri { background: var(--felt-b); }
+.point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 94%); }
+.point--op .point__tri { clip-path: polygon(50% 6%, 100% 100%, 0 100%); }
 
-.stack { display: flex; flex-direction: column; gap: 1px; z-index: 1; padding: 3px 0; align-items: center; }
+.point__nr {
+  position: absolute; font-size: 9.5px; font-weight: 600;
+  font-variant-numeric: tabular-nums; color: var(--dæmpet); opacity: .65;
+}
+.point--ned .point__nr { bottom: 3px; }
+.point--op .point__nr { top: 3px; }
+
+.stack { display: flex; flex-direction: column; gap: 1px; z-index: 1; padding: 4px 0; align-items: center; }
 .point--op .stack { flex-direction: column-reverse; }
 
-/* En brik set oppefra, som den ligger på brættet */
 .piece {
   display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 34%, rgba(255,255,255,.75), rgba(255,255,255,0) 52%),
-    var(--bone);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(0,0,0,.10),
-    inset 0 0 0 3px rgba(255,255,255,.34),
-    inset 0 0 0 4.5px rgba(0,0,0,.07),
-    inset 0 -3px 4px rgba(0,0,0,.2),
-    0 2px 3px rgba(0,0,0,.4);
+  background: var(--lys);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), inset 0 -2px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.18);
 }
 .piece--B {
-  background:
-    radial-gradient(circle at 50% 34%, rgba(255,255,255,.3), rgba(255,255,255,0) 52%),
-    var(--coal);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(0,0,0,.4),
-    inset 0 0 0 3px rgba(255,255,255,.14),
-    inset 0 0 0 4.5px rgba(0,0,0,.3),
-    inset 0 -3px 4px rgba(0,0,0,.45),
-    0 2px 3px rgba(0,0,0,.45);
+  background: var(--mørk);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -2px 3px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.3);
 }
 .piece--fly { position: fixed; z-index: 50; transition: transform .34s cubic-bezier(.3,.8,.3,1); pointer-events: none; }
 
-/* Markeringen for et muligt træk ligger i stakken, så den aldrig gemmer sig under en brik */
-.ghost {
-  display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
-  border: 2px dashed var(--daisy); background: rgba(233,195,63,.18);
-  animation: puls 1.4s ease-in-out infinite;
-}
-@keyframes puls { 50% { background: rgba(233,195,63,.34); } }
-
-.point.is-source .point__tri { box-shadow: inset 0 0 0 2px var(--stem); }
-.point.is-selected .point__tri { box-shadow: inset 0 0 0 3px var(--daisy); }
-.point.is-target .point__tri { box-shadow: inset 0 0 0 2px rgba(233,195,63,.45); }
-/* Et muligt træk vises med en lille prik ved trekantens spids. Diskret —
-   man skal kunne se det uden at blive råbt ad. */
+/* Et muligt træk vises med en lille prik under trekanten — ved dens brede ende,
+   ude ved brættets kant, hvor den ikke kommer i vejen for brikkerne. */
 .point__glow {
-  position: absolute; left: 50%; width: 9px; height: 9px; margin-left: -4.5px;
-  border-radius: 50%; background: var(--daisy); opacity: 0;
-  transition: opacity .16s, transform .16s; transform: scale(.4);
-  pointer-events: none; box-shadow: 0 0 6px rgba(233,195,63,.6);
+  position: absolute; left: 50%; width: 7px; height: 7px; margin-left: -3.5px;
+  border-radius: 50%; background: var(--accent); opacity: 0; z-index: 2;
+  transform: scale(.4); transition: opacity .16s, transform .16s; pointer-events: none;
 }
-.point--ned .point__glow { bottom: 10px; }
-.point--op  .point__glow { top: 10px; }
+.point--ned .point__glow { top: 4px; }
+.point--op  .point__glow { bottom: 4px; }
 .point.is-target .point__glow { opacity: 1; transform: scale(1); }
-.point.is-target .point__tri { box-shadow: none; }
+.point.is-target .point__tri { filter: brightness(1.05) saturate(1.1); }
+.point.is-selected .point__tri { filter: brightness(1.12); }
 
-/* Udgangspunktet tones ned, mens brikken er løftet */
-.point.er-loeftet .point__tri { opacity: .45; }
-.point.er-loeftet .stack { opacity: .5; }
+.point.er-loeftet .point__tri { opacity: .5; }
+.point.er-loeftet .stack { opacity: .45; }
 .tray.er-loeftet { opacity: .6; }
-
-/* Brikken, mens den er i hånden */
-.brik-i-haand {
-  position: fixed; z-index: 68; pointer-events: none;
-  transform: scale(1.18); transition: none;
-}
-
-/* Knappen, der dukker op, når det er ens tur */
-.kast-knap {
-  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
-  appearance: none; font: inherit; font-weight: 700; font-size: 14px;
-  padding: 11px 22px; border-radius: 999px; border: 0; cursor: pointer;
-  background: var(--daisy); color: #2a2208;
-  box-shadow: 0 4px 0 rgba(0,0,0,.3), 0 8px 18px rgba(0,0,0,.35);
-  animation: dukkerOp .34s cubic-bezier(.2,1.4,.4,1);
-  z-index: 5; white-space: nowrap;
-}
-.kast-knap:active { transform: translate(-50%, calc(-50% + 2px)); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
-@keyframes dukkerOp { from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(.9); } }
-
 .point.is-hit-flash .point__tri { animation: flash .6s ease-out; }
-@keyframes flash { 0% { box-shadow: inset 0 0 0 3px var(--rust); } 100% { box-shadow: none; } }
+@keyframes flash { 0% { background: var(--rød); } 100% { background: var(--felt-a); } }
 
-/* ---------------------------------------------------------------- brikker på højkant
-   I bakkerne står brikkerne oprejst på kant, som de gør i et rigtigt bræt —
-   ikke fladt oppefra. Derfor to former for den samme brik. */
-.kant {
-  display: block; flex: 1 1 auto; min-width: 3px; max-width: 9px; align-self: stretch;
-  border-radius: 2px;
-  background-color: var(--bone);
-  background-image: linear-gradient(90deg, rgba(0,0,0,.24), rgba(255,255,255,.34) 40%, rgba(0,0,0,.2));
-  box-shadow: 0 1px 1px rgba(0,0,0,.3);
-}
-.kant--B { background-color: var(--coal); }
-/* I ophøjningen står de på den anden led, fordi bakken er høj og smal */
-.kant--flad {
-  flex: 0 0 auto; width: auto; max-width: none; height: 6px; min-height: 3px; align-self: auto;
-  background-image: linear-gradient(180deg, rgba(255,255,255,.34), rgba(0,0,0,.24));
-}
+.brik-i-haand { position: fixed; z-index: 68; pointer-events: none; transform: scale(1.2); transition: none; }
 
-.tray {
-  appearance: none; text-align: left; font: inherit; color: var(--ink);
-  background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; min-width: 0; overflow: hidden;
-}
-.tray:not(:disabled) { cursor: pointer; }
-.tray__label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); }
-.tray__pieces {
-  display: flex; gap: 2px; align-items: stretch; flex: 1; min-height: 30px;
-  /* en fordybning, så de lyse brikker står frem mod den lyse bakke */
-  background: rgba(0,0,0,.1); border-radius: 4px; padding: 3px;
-  box-shadow: inset 0 1px 2px rgba(0,0,0,.18);
-}
-.tray__count { font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.tray__empty { font-size: 11px; color: var(--ink-soft); align-self: center; }
-.tray.is-source { border-color: var(--stem); }
-.tray.is-selected { border-color: var(--daisy); box-shadow: inset 0 0 0 2px var(--daisy); }
-.tray.is-hit .tray__label { color: var(--rust); }
-
-/* Ophøjningen i midten: her lægges de brikker, der er slået ud */
+/* ophøjningen i midten: her ligger de brikker, der er slået ud */
 .ridge {
   appearance: none; font: inherit; color: inherit;
-  background: var(--frame); border: 0; border-radius: 4px;
-  margin: 0 4px; padding: 4px 3px;
+  background: var(--bro); border: 0; margin: 0; padding: 5px 3px;
   display: flex; flex-direction: column; gap: 3px; align-items: stretch;
   justify-content: flex-start; min-width: 0; cursor: default;
 }
 .row--op .ridge { justify-content: flex-end; }
 .ridge:not(:disabled) { cursor: pointer; }
-.ridge__label { font-size: 8px; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.4); text-align: center; }
+.ridge__label { font-size: 8.5px; font-weight: 700; letter-spacing: .03em; color: var(--dæmpet); text-align: center; font-variant-numeric: tabular-nums; }
 .ridge__pieces { display: flex; flex-direction: column; gap: 2px; }
 .row--op .ridge__pieces { flex-direction: column-reverse; }
-.ridge.is-target { outline: 2px dashed var(--daisy); outline-offset: -2px; background: rgba(233,195,63,.2); }
+.ridge.is-target { box-shadow: inset 0 0 0 2px var(--accent); }
 
-.haand {
-  position: fixed; z-index: 70; pointer-events: none; display: flex; gap: 12px;
-  perspective: 700px;
+/* brikker på kant, i bakkerne */
+.kant {
+  display: block; flex: 1 1 auto; min-width: 3px; max-width: 8px; align-self: stretch;
+  border-radius: 2px; background: var(--lys);
+  box-shadow: inset -1px 0 0 rgba(0,0,0,.14), 0 1px 1px rgba(0,0,0,.14);
 }
-.haand .d3 { position: relative; --d: 44px; transition: none; }
+.kant--B { background: var(--mørk); box-shadow: inset -1px 0 0 rgba(255,255,255,.1), 0 1px 1px rgba(0,0,0,.2); }
+.kant--flad {
+  flex: 0 0 auto; width: auto; max-width: none; height: 5px; min-height: 3px; align-self: auto;
+  box-shadow: inset 0 -1px 0 rgba(0,0,0,.14), 0 1px 1px rgba(0,0,0,.12);
+}
 
-/* ---------------------------------------------------------------- terningerne
-   De ligger på brættet. Man tager dem op, de følger fingeren, og de bliver
-   liggende der, hvor de lander, indtil slaget er brugt. */
-.terninger {
-  position: absolute; inset: 0; pointer-events: none;
-  perspective: 620px;   /* skal sidde her: terningerne er direkte børn af dette lag */
+.tray {
+  appearance: none; text-align: left; font: inherit; color: var(--ink);
+  background: var(--flade-2); border: 1px solid var(--linje); border-radius: 12px;
+  padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow: hidden;
 }
+.tray:not(:disabled) { cursor: pointer; }
+.tray__label { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--dæmpet); }
+.tray__pieces {
+  display: flex; gap: 2px; align-items: stretch; flex: 1; min-height: 30px;
+  background: rgba(0,0,0,.06); border-radius: 6px; padding: 3px;
+}
+.tray__count { font-size: 11.5px; font-weight: 600; color: var(--dæmpet); font-variant-numeric: tabular-nums; }
+.tray__empty { font-size: 11px; color: var(--dæmpet); align-self: center; }
+.tray.is-source { border-color: var(--accent); }
+.tray.is-selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tray.is-hit .tray__label { color: var(--rød); }
+
+/* ---------------------------------------------------------------- terningerne */
+.terninger { position: absolute; inset: 0; pointer-events: none; perspective: 900px; }
 .terninger.kan { cursor: grab; }
 
 .d3 {
   position: absolute; width: var(--d); height: var(--d);
-  --d: clamp(30px, 4vw, 44px);
+  --d: clamp(28px, 3.6vw, 40px);
   transform-style: preserve-3d; pointer-events: auto; touch-action: none;
-  transition: transform .45s cubic-bezier(.2,.9,.3,1), left .45s, top .45s, opacity .2s;
-  /* ingen filter her: filter fladgør preserve-3d, og så falder terningens
-     seks sider sammen til ét lag. Skyggen lægges på siderne i stedet. */
+  transition: transform .4s cubic-bezier(.2,.9,.3,1), left .4s, top .4s, opacity .2s;
 }
-/* Terningerne har spillerens egen farve, som brikkerne */
 .d3 .s {
-  position: absolute; inset: 0; display: grid; gap: 2px; padding: 15%;
+  position: absolute; inset: 0; display: grid; gap: 2px; padding: 16%;
   grid-template-columns: repeat(3, 1fr);
-  background: linear-gradient(145deg, #fffdf8, #e4dccb);
-  border-radius: 18%;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), 0 3px 5px rgba(0,0,0,.4);
-  transition: box-shadow .4s;
+  background: var(--lys); border-radius: 22%;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.1), 0 2px 4px rgba(0,0,0,.22);
 }
 .d3 .s i { border-radius: 50%; }
-.d3 .s i.on { background: #2a2320; box-shadow: inset 0 -1px 0 rgba(255,255,255,.35); }
-.d3--B .s { background: linear-gradient(145deg, #4a423e, #241f1c); }
-.d3--B .s i.on { background: #f2ece0; box-shadow: inset 0 -1px 0 rgba(0,0,0,.3); }
+.d3 .s i.on { background: #1b1f24; }
+.d3--B .s { background: var(--mørk); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 2px 4px rgba(0,0,0,.3); }
+.d3--B .s i.on { background: #f2f4f7; }
 .d3 .s1 { transform: translateZ(calc(var(--d) / 2)); }
 .d3 .s6 { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
 .d3 .s2 { transform: rotateY(90deg)  translateZ(calc(var(--d) / 2)); }
 .d3 .s5 { transform: rotateY(-90deg) translateZ(calc(var(--d) / 2)); }
 .d3 .s3 { transform: rotateX(90deg)  translateZ(calc(var(--d) / 2)); }
 .d3 .s4 { transform: rotateX(-90deg) translateZ(calc(var(--d) / 2)); }
-.d3.brugt { opacity: .34; }
+.d3.brugt { opacity: .3; }
 
-/* Modstanderens terninger ligger ikke på brættet — deres plads er skåret ned
-   i det. Så er brættet symmetrisk, og man kan se, hvis tur det er. */
+/* Modstanderens terningeplads, markeret let i pladen */
 .skygge {
-  position: absolute; width: var(--d); height: var(--d); --d: clamp(30px, 4vw, 44px);
-  border-radius: 18%; pointer-events: none;
-  background: rgba(0,0,0,.16);
-  box-shadow: inset 0 2px 3px rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.07);
-}
-.d3.klar .s { animation: vink 2.8s ease-in-out infinite; }
-@keyframes vink {
-  0%, 86%, 100% { box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), 0 3px 5px rgba(0,0,0,.4); }
-  93% { box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), 0 8px 11px rgba(0,0,0,.45), 0 0 0 3px rgba(233,195,63,.45); }
+  position: absolute; width: var(--d); height: var(--d); --d: clamp(28px, 3.6vw, 40px);
+  border-radius: 22%; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px rgba(128,138,150,.28);
 }
 
-/* Antallet af træk tilbage ved et dobbeltslag */
-.traek-tilbage {
-  position: absolute; display: flex; gap: 4px; pointer-events: none;
-}
-.traek-tilbage i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.3); }
-.traek-tilbage i.on { background: var(--daisy); }
+.traek-tilbage { position: absolute; display: flex; gap: 4px; pointer-events: none; }
+.traek-tilbage i { width: 6px; height: 6px; border-radius: 50%; background: rgba(128,138,150,.35); }
+.traek-tilbage i.on { background: var(--accent); }
 
-/* En kort besked hen over brættet, når noget sker */
+/* Knappen, der dukker op, når det er ens tur */
+.kast-knap {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  appearance: none; font: inherit; font-weight: 700; font-size: 14.5px;
+  padding: 12px 24px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 6px 18px rgba(0,0,0,.22);
+  animation: dukkerOp .3s cubic-bezier(.2,1.4,.4,1); z-index: 5; white-space: nowrap;
+}
+.kast-knap:active { transform: translate(-50%, calc(-50% + 1px)); }
+@keyframes dukkerOp { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(.94); } }
+
+.haand { position: fixed; z-index: 70; pointer-events: none; display: flex; gap: 12px; perspective: 700px; }
+.haand .d3 { position: relative; --d: 46px; transition: none; }
+
+/* En kort besked hen over brættet */
 .melding {
-  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
-  background: rgba(20,16,12,.86); color: var(--paper-2);
-  padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 14px;
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  background: var(--ink); color: var(--bg);
+  padding: 9px 18px; border-radius: 999px; font-weight: 600; font-size: 13.5px;
   white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
-  animation: melder .3s ease-out; pointer-events: none;
+  animation: melder .26s ease-out; pointer-events: none; z-index: 6;
 }
-.melding.stor { background: var(--rust); font-size: 16px; }
+.melding.stor { background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 15px; }
 @keyframes melder { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 button.act {
-  appearance: none; font: inherit; font-weight: 700; padding: 9px 16px;
-  border-radius: 999px; border: 1px solid var(--frame);
-  background: var(--frame); color: var(--paper-2); cursor: pointer;
+  appearance: none; font: inherit; font-weight: 700; padding: 10px 18px;
+  border-radius: 999px; border: 0; background: var(--ink); color: var(--bg); cursor: pointer;
 }
-button.act--ghost { background: transparent; color: var(--ink); border-color: var(--line); }
-button.act:disabled { opacity: .35; cursor: default; }
+button.act--ghost { background: transparent; color: var(--ink); border: 1px solid var(--linje); }
 
-.banner { background: var(--stem); color: #10210c; border-radius: var(--r); padding: 12px 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.banner .act { border-color: #10210c; background: #10210c; color: var(--paper-2); }
+.banner {
+  background: var(--ok); color: #fff; border-radius: var(--r); padding: 13px 16px;
+  font-weight: 700; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.banner .act { background: rgba(0,0,0,.25); color: #fff; }
 
 /* ---------------------------------------------------------------- regelarket */
-.sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
+.sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.4); }
 .sheet__inner {
-  background: var(--paper); color: var(--ink);
-  width: min(720px, 100%); max-height: 86vh; display: flex; flex-direction: column;
-  border-radius: 16px 16px 0 0; border: 1px solid var(--line); border-bottom: 0;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--bg); color: var(--ink);
+  width: min(720px, 100%); max-height: 88vh; display: flex; flex-direction: column;
+  border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-.sheet__bar h2 { font-family: var(--display); font-size: 18px; margin: 0; }
-.sheet__body { overflow-y: auto; padding: 4px 18px 24px; -webkit-overflow-scrolling: touch; }
-.sheet__body h3 { font-family: var(--display); font-size: 16px; margin: 20px 0 6px; }
-.sheet__body h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-soft); margin: 14px 0 4px; }
-.sheet__body p, .sheet__body li { font-size: 14px; }
-.sheet__body table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
-.sheet__body th, .sheet__body td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.sheet__body th { color: var(--ink-soft); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-.sheet__body em { color: var(--ink-soft); }
+.sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--linje); }
+.sheet__bar h2 { font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+.sheet__body { overflow-y: auto; padding: 4px 20px 28px; -webkit-overflow-scrolling: touch; }
+.sheet__body h3 { font-size: 16px; font-weight: 800; margin: 22px 0 6px; letter-spacing: -0.015em; }
+.sheet__body h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--dæmpet); margin: 16px 0 4px; font-weight: 700; }
+.sheet__body p, .sheet__body li { font-size: 14.5px; }
+.sheet__body table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 10px 0; }
+.sheet__body th, .sheet__body td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--linje); vertical-align: top; }
+.sheet__body th { color: var(--dæmpet); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.sheet__body em { color: var(--dæmpet); }
 
 @media (max-width: 720px) {
   .board { grid-template-columns: 1fr; }
   .rail { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
   .point__nr { font-size: 8px; }
 }
-:focus-visible { outline: 2px solid var(--daisy); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>
 
 <div class="wrap">
 
-  <!-- ===================================================== menuen ===== -->
   <section class="menu" id="skaerm-menu">
     <div>
       <h1 class="menu__navn">Aisy <em>Daisy</em></h1>
@@ -414,7 +351,6 @@ button.act:disabled { opacity: .35; cursor: default; }
     </nav>
   </section>
 
-  <!-- ===================================================== spillet ===== -->
   <section id="skaerm-spil" hidden>
     <div class="bar">
       <button class="bar__knap" id="btn-menu" type="button">‹ Menu</button>
@@ -443,13 +379,11 @@ button.act:disabled { opacity: .35; cursor: default; }
       <div class="field">
         <div class="row" id="top-row"></div>
         <div class="row" id="bottom-row"></div>
-        <button class="kast-knap" id="kast-knap" type="button" hidden>Kast terningerne</button>
-        <!-- Terningerne ligger på brættet, som de gør ved et rigtigt bord -->
         <div class="terninger" id="dice"></div>
+        <button class="kast-knap" id="kast-knap" type="button" hidden>Kast terningerne</button>
         <div class="melding" id="melding" hidden></div>
       </div>
     </div>
-
   </section>
 </div>
 

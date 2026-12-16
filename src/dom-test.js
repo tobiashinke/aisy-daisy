@@ -61,6 +61,15 @@ function tjek(navn, ok, ekstra) {
   tjek('terningerne er ikke blanke fra start',
     +d.querySelectorAll('.terninger .d3')[0].dataset.v > 0,
     d.querySelectorAll('.terninger .d3')[0].dataset.v);
+  tjek('åbningskastet har én terning til hver spiller',
+    d.querySelectorAll('.terninger .d3').length === 2
+      && d.querySelectorAll('.terninger .d3--B').length === 1);
+  tjek('de to åbningsterninger ligger i hver sin halvdel', (() => {
+    const [a, b] = d.querySelectorAll('.terninger .d3');
+    return Math.abs(parseFloat(a.style.top) - parseFloat(b.style.top)) > 30;
+  })());
+  tjek('ingen terningeskygger under åbningen',
+    [...d.querySelectorAll('.skygge')].every((s) => s.hidden));
   tjek('de kan tages op', d.getElementById('dice').classList.contains('kan'));
   tjek('kast-knappen dukker op, når det er ens tur', vis('kast-knap'),
     d.getElementById('kast-knap').textContent);
@@ -167,11 +176,15 @@ function tjek(navn, ok, ekstra) {
     kilde.click();
     const mål = [...d.querySelectorAll('.point.is-target')];
     tjek('målfelter markeret', mål.length > 0, String(mål.length));
-    tjek('markeringen ligger sidst i stakken, aldrig under en brik',
+    tjek('markeringen er en prik under trekanten',
       mål.every((p) => {
-        const sidst = p.querySelector('.stack').lastElementChild;
-        return sidst && sidst.className.includes('ghost');
+        const prik = p.querySelector('.point__glow');
+        if (!prik) return false;
+        const ned = p.classList.contains('point--ned');
+        const s = w.getComputedStyle(prik);
+        return ned ? s.top === '4px' : s.bottom === '4px';
       }));
+    tjek('ingen spøgelsesbrik i stakken', !d.querySelector('.ghost'));
     if (mål.length) {
       const førBrikker = d.querySelectorAll('.point .piece').length;
       mål[0].click();

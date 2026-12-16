@@ -184,8 +184,7 @@ function tegn() {
     const erMål = målFelter.has(felt);
     p.querySelector('.point__nr').textContent = felt;
     // Markeringen lægges sidst i stakken, så den altid ligger oven på de brikker der står der
-    p.querySelector('.stack').innerHTML =
-      (punkt.count ? brikker(punkt.count, punkt.owner) : '') + (erMål ? '<span class="ghost"></span>' : '');
+    p.querySelector('.stack').innerHTML = punkt.count ? brikker(punkt.count, punkt.owner) : '';
     p.classList.toggle('is-source', kanVælges.has(felt) && !valgt);
     p.classList.toggle('is-selected', !!valgt && valgt.slags === 'felt' && valgt.felt === felt);
     p.classList.toggle('is-target', erMål);
@@ -258,54 +257,68 @@ function lavTerning(ejer) {
   return t;
 }
 
-// Grundhældningen gør, at man ser et hjørne og to sider — så ligner den en terning
+/* Kun en antydning af hældning. Ser man terningen for meget fra siden, kan
+ * man ikke læse, hvad den landede på — og det er hele pointen med den. */
 function drej(v, ekstra = 0) {
   const [x, y] = DREJ[v] || DREJ[1];
-  return `rotateX(-14deg) rotateY(18deg) rotateX(${x + ekstra * 0.4}deg) rotateY(${y + ekstra}deg)`;
+  return `rotateX(-7deg) rotateY(9deg) rotateX(${x + ekstra * 0.3}deg) rotateY(${y + ekstra}deg)`;
 }
 
 // Hvor terningerne ligger. Ens egen halvdel er altid den nederste.
-let terningSteder = [{ x: 62, y: 68 }, { x: 76, y: 72 }];
+let terningSteder = [{ x: 60, y: 66 }, { x: 74, y: 71 }];
+
+/* Åbningskastet er én terning til hver spiller, og man skal kunne se dem
+ * samtidig. Derfor ligger de i hver sin halvdel, i hver sin farve. */
+function åbningsSteder() {
+  const egenNederst = visning;
+  return [
+    { x: 66, y: egenNederst === 'A' ? 66 : 22, ejer: 'A' },
+    { x: 66, y: egenNederst === 'A' ? 22 : 66, ejer: 'B' },
+  ];
+}
 
 function tegnTerninger() {
   const t = game.turn;
   const lag = el('dice');
   const sidste = t.rolls[t.rolls.length - 1];
 
-  // Hvilke værdier vises? Før første kast viser de noget, så man kan se hvad det er.
-  let værdier;
-  if (!sidste) værdier = åbning.A ? [åbning.A, åbning.B] : [5, 2];
-  else if (sidste.single) værdier = [sidste.dice[0]];
-  else værdier = sidste.dice;
+  const åbner = !åbning.afgjort;
 
-  // Terningerne hører til den, der har tur — og har hans farve.
-  const ejer = åbning.afgjort ? t.player : 'A';
+  // Hvilke værdier vises? Før første kast viser de noget, så man kan se hvad det er.
+  let værdier, ejere, steder;
+  if (åbner) {
+    værdier = [åbning.A || 5, åbning.B || 2];
+    ejere = ['A', 'B'];
+    steder = åbningsSteder();
+  } else {
+    værdier = sidste ? (sidste.single ? [sidste.dice[0]] : sidste.dice) : [5, 2];
+    ejere = værdier.map(() => t.player);
+    steder = terningSteder;
+  }
+
   while (lag.querySelectorAll('.d3').length > værdier.length) lag.querySelector('.d3').remove();
-  while (lag.querySelectorAll('.d3').length < værdier.length) lag.appendChild(lavTerning(ejer));
-  lag.querySelectorAll('.d3').forEach((d) => {
-    d.classList.toggle('d3--B', ejer === 'B');
-  });
+  while (lag.querySelectorAll('.d3').length < værdier.length) lag.appendChild(lavTerning());
 
   const kastbar = kanKaste();
   lag.classList.toggle('kan', kastbar);
 
-  const rest = sidste ? [...t.pending] : [];
+  const rest = sidste && !åbner ? [...t.pending] : [];
   lag.querySelectorAll('.d3').forEach((d, i) => {
     const v = værdier[i];
-    const sted = terningSteder[i] || terningSteder[0];
+    const sted = steder[i] || steder[0];
     d.style.left = sted.x + '%';
     d.style.top = sted.y + '%';
     if (!greb) d.style.transform = drej(v, sted.vri || 0);
     d.dataset.v = v;
+    d.classList.toggle('d3--B', ejere[i] === 'B');
 
     // En brugt terning falmer. Ved dobbeltslag tæller prikkerne i stedet.
     let brugt = false;
-    if (sidste && !sidste.isDouble && !sidste.single) {
+    if (sidste && !åbner && !sidste.isDouble && !sidste.single) {
       const j = rest.indexOf(v);
       if (j >= 0) rest.splice(j, 1); else brugt = true;
     }
     d.classList.toggle('brugt', brugt);
-    d.classList.toggle('klar', kastbar);
   });
 
   tegnTrækTilbage(sidste, t.pending.length);
@@ -325,10 +338,12 @@ function tegnSkyggeterninger() {
     }
     skygger = lag.querySelectorAll('.skygge');
   }
+  const skjul = !åbning.afgjort;   // under åbningen har begge halvdele en rigtig terning
   skygger.forEach((s, i) => {
+    s.hidden = skjul;
     const sted = terningSteder[i] || terningSteder[0];
     s.style.left = sted.x + '%';
-    s.style.top = (100 - sted.y - 8) + '%';
+    s.style.top = (100 - sted.y - 10) + '%';
   });
 }
 
@@ -651,8 +666,10 @@ function tagOp(x, y) {
 
   hånd = document.createElement('div');
   hånd.className = 'haand';
-  const ejer = åbning.afgjort ? game.turn.player : 'A';
-  for (let i = 0; i < antal; i++) hånd.appendChild(lavTerning(ejer));
+  const ejere = åbning.afgjort
+    ? Array.from({ length: antal }, () => game.turn.player)
+    : ['A', 'B'];
+  for (let i = 0; i < antal; i++) hånd.appendChild(lavTerning(ejere[i]));
   document.body.appendChild(hånd);
   fra.forEach((d) => { d.style.visibility = 'hidden'; });
 
