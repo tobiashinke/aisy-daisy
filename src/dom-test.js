@@ -62,6 +62,8 @@ function tjek(navn, ok, ekstra) {
     +d.querySelectorAll('.terninger .d3')[0].dataset.v > 0,
     d.querySelectorAll('.terninger .d3')[0].dataset.v);
   tjek('de kan tages op', d.getElementById('dice').classList.contains('kan'));
+  tjek('kast-knappen dukker op, når det er ens tur', vis('kast-knap'),
+    d.getElementById('kast-knap').textContent);
 
   console.log('\nHvem starter — med de samme terninger');
   const kastEnGang = async () => {
@@ -153,6 +155,11 @@ function tjek(navn, ok, ekstra) {
   const x = parseFloat(sted.style.left), y = parseFloat(sted.style.top);
   tjek('de har fået en gyldig plads på brættet',
     x >= 6 && x <= 84 && y >= 50 && y <= 82, `${sted.style.left} / ${sted.style.top}`);
+  tjek('kast-knappen er væk, mens der er træk at bruge', !vis('kast-knap'));
+  tjek('terningerne har spillerens farve',
+    d.querySelector('.terninger .d3').classList.contains('d3--B')
+      === (d.getElementById('turn-name').textContent === 'Spiller 2'),
+    d.getElementById('turn-name').textContent + ' / ' + d.querySelector('.terninger .d3').className);
 
   const kilde = d.querySelector('.rail .tray.is-source');
   tjek('spillerens bakke er markeret', !!kilde, kilde ? kilde.id : 'ingen');
@@ -171,6 +178,26 @@ function tjek(navn, ok, ekstra) {
       await vent(800);
       tjek('trækket landede på brættet',
         d.querySelectorAll('.point .piece').length === førBrikker + 1);
+    }
+
+    console.log('\nBrikken løftes og følger fingeren');
+    // I indslagsfasen kommer brikken fra bunken — det er dér, den løftes fra
+    const kildeEl = d.querySelector('.point.is-source')
+      || d.querySelector('.rail .tray.is-source');
+    if (kildeEl) {
+      const plade = d.querySelector('.board');
+      const ev = new w.Event('pointerdown', { bubbles: true });
+      ev.clientX = 50; ev.clientY = 50; ev.pointerId = 3;
+      Object.defineProperty(ev, 'target', { value: kildeEl.querySelector('.piece, .kant') || kildeEl });
+      plade.dispatchEvent(ev);
+      await vent(60);
+      tjek('en brik kan løftes fra brættet', !!d.querySelector('.brik-i-haand'));
+      tjek('udgangspunktet tones ned', !!d.querySelector('.er-loeftet'));
+      const op = new w.Event('pointerup', { bubbles: true });
+      op.clientX = 50; op.clientY = 50; op.pointerId = 3;
+      plade.dispatchEvent(op);
+      await vent(100);
+      tjek('hånden er tom igen', !d.querySelector('.brik-i-haand'));
     }
   }
 

@@ -58,7 +58,8 @@ function byggBræt() {
       p.className = 'point point--' + retning + (i % 2 ? ' point--alt' : '');
       p.dataset.phys = f;
       p.type = 'button';
-      p.innerHTML = '<span class="point__tri"></span><span class="point__nr"></span><span class="stack"></span>';
+      p.innerHTML = '<span class="point__tri"></span><span class="point__glow"></span>'
+                  + '<span class="point__nr"></span><span class="stack"></span>';
       p.addEventListener('click', () => tapFelt(+p.dataset.phys));
       række.appendChild(p);
     });
@@ -241,9 +242,9 @@ const DREJ = {
   4: [90, 0], 5: [0, 90], 6: [0, 180],
 };
 
-function lavTerning() {
+function lavTerning(ejer) {
   const t = document.createElement('span');
-  t.className = 'd3';
+  t.className = 'd3' + (ejer ? ' d3--' + ejer : '');
   for (const n of [1, 2, 3, 4, 5, 6]) {
     const side = document.createElement('i');
     side.className = 's s' + n;
@@ -277,8 +278,13 @@ function tegnTerninger() {
   else if (sidste.single) værdier = [sidste.dice[0]];
   else værdier = sidste.dice;
 
+  // Terningerne hører til den, der har tur — og har hans farve.
+  const ejer = åbning.afgjort ? t.player : 'A';
   while (lag.querySelectorAll('.d3').length > værdier.length) lag.querySelector('.d3').remove();
-  while (lag.querySelectorAll('.d3').length < værdier.length) lag.appendChild(lavTerning());
+  while (lag.querySelectorAll('.d3').length < værdier.length) lag.appendChild(lavTerning(ejer));
+  lag.querySelectorAll('.d3').forEach((d) => {
+    d.classList.toggle('d3--B', ejer === 'B');
+  });
 
   const kastbar = kanKaste();
   lag.classList.toggle('kan', kastbar);
@@ -303,6 +309,27 @@ function tegnTerninger() {
   });
 
   tegnTrækTilbage(sidste, t.pending.length);
+  tegnSkyggeterninger();
+}
+
+// Modstanderens terningeplads, skåret ned i brættet på den modsatte halvdel
+function tegnSkyggeterninger() {
+  const lag = el('dice');
+  let skygger = lag.querySelectorAll('.skygge');
+  if (skygger.length !== 2) {
+    lag.querySelectorAll('.skygge').forEach((s) => s.remove());
+    for (let i = 0; i < 2; i++) {
+      const s = document.createElement('span');
+      s.className = 'skygge';
+      lag.appendChild(s);
+    }
+    skygger = lag.querySelectorAll('.skygge');
+  }
+  skygger.forEach((s, i) => {
+    const sted = terningSteder[i] || terningSteder[0];
+    s.style.left = sted.x + '%';
+    s.style.top = (100 - sted.y - 8) + '%';
+  });
 }
 
 function tegnTrækTilbage(sidste, tilbage) {
@@ -350,12 +377,15 @@ function meldNytILoggen() {
 
 function tegnKnapper() {
   const t = game.turn;
-  // Betjeningslinjen er væk. Terningerne er den eneste knap, og de ligger
-  // på brættet. Det, der skete, står i en kort melding i stedet for i en log.
-  if (!åbning.afgjort && kanKaste() && !harKastet) {
-    const m = el('melding');
-    if (m.hidden) meld('Kast om hvem der begynder: tag terningerne');
-  }
+  // Knappen dukker op, når det er ens tur, og forsvinder, når der er kastet.
+  // Den er både en knap og den tydeligste besked om, at man er på.
+  const knap = el('kast-knap');
+  const kastbar = kanKaste() && !greb;
+  knap.hidden = !kastbar;
+  knap.textContent = !åbning.afgjort
+    ? 'Kast om hvem der begynder'
+    : t.stage === 'await-roll-one' ? 'Kast én terning' : 'Kast terningerne';
+
   if (åbning.afgjort && erAI(t.player) && !game.winner) {
     el('turn-name').textContent = NAVNE[t.player] + ' tænker…';
   }
@@ -383,6 +413,7 @@ function afgørStart() {
 // ------------------------------------------------------------------ berøring
 
 function spilbar() {
+  if (netopFlyttet) return false;
   return åbning.afgjort && !låst && !game.winner
     && !erAI(game.turn.player)
     && store.kanHandle(game.turn.player);
@@ -421,6 +452,110 @@ function tapBakke(s) {
   if (!valgt || valgt.slags !== 'felt') return;
   const m = Engine.legalMoves(game).find((x) => x.type === 'bearoff' && x.from === valgt.felt);
   if (m) udfør(m);
+}
+
+/* Brikken løftes, når man holder den, og følger fingeren. Udgangsfeltet
+ * tones ned, så man kan se, hvor den kom fra. Slipper man over et muligt
+ * felt, lander den dér. Slipper man andre steder, går den tilbage.
+ *
+ * Et almindeligt tryk virker stadig: tryk på brikken, tryk på feltet. */
+
+let brikGreb = null;
+let netopFlyttet = false;   // så et slip ikke også tæller som et tryk
+
+function feltUnder(x, y) {
+  const e = document.elementFromPoint(x, y);
+  return e ? e.closest('.point, .ridge') : null;
+}
+
+function kobBrikker() {
+  const bræt = document.querySelector('.board');
+
+  bræt.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.d3') || e.target.closest('.kast-knap')) return;
+    if (!spilbar()) return;
+
+    const spiller = game.turn.player;
+    const træk = Engine.legalMoves(game);
+    const pulje = e.target.closest('.tray');
+    const p = e.target.closest('.point');
+
+    let kilde = null, øverst = null, vært = null;
+
+    // I indslagsfasen kommer brikken fra bunken, ikke fra brættet.
+    if (pulje && pulje.id === 'pool-' + spiller
+        && træk.some((m) => m.type === 'enter' || m.type === 'reenter')) {
+      kilde = { slags: 'pulje' };
+      øverst = pulje.querySelector('.kant:last-of-type');
+      vært = pulje;
+    } else if (p) {
+      const felt = Engine.fieldOf(spiller, +p.dataset.phys);
+      if (træk.some((m) => m.from === felt)) {
+        kilde = { slags: 'felt', felt };
+        øverst = p.querySelector('.stack .piece:last-of-type');
+        vært = p;
+      }
+    }
+    if (!kilde) return;
+
+    valgt = kilde;
+    tegn();
+
+    const r = (øverst || vært).getBoundingClientRect();
+    const str = Math.max(18, kilde.slags === 'pulje' ? r.height || 22 : r.width || 22);
+    const flyder = document.createElement('span');
+    flyder.className = 'piece piece--' + spiller + ' brik-i-haand';
+    flyder.style.width = str + 'px';
+    flyder.style.height = str + 'px';
+    document.body.appendChild(flyder);
+
+    brikGreb = { kilde, vært, flyder, str, flyttet: false, x0: e.clientX, y0: e.clientY };
+    vært.classList.add('er-loeftet');
+    flytBrik(e.clientX, e.clientY);
+  });
+
+  bræt.addEventListener('pointermove', (e) => {
+    if (!brikGreb) return;
+    if (Math.hypot(e.clientX - brikGreb.x0, e.clientY - brikGreb.y0) > 5) brikGreb.flyttet = true;
+    flytBrik(e.clientX, e.clientY);
+  });
+
+  const slip = (e) => {
+    if (!brikGreb) return;
+    const g = brikGreb;
+    brikGreb = null;
+    g.flyder.remove();
+    g.vært.classList.remove('er-loeftet');
+
+    // Et tryk uden bevægelse er et valg — det klarer det almindelige klik.
+    if (!g.flyttet) { tegn(); return; }
+
+    netopFlyttet = true;
+    setTimeout(() => { netopFlyttet = false; }, 0);
+
+    const fra = g.kilde.slags === 'pulje' ? null : g.kilde.felt;
+    const træk = Engine.legalMoves(game).filter((m) => m.from === fra);
+    const mål = feltUnder(e.clientX, e.clientY);
+
+    if (mål && mål.classList.contains('ridge') && mål.id === 'off-' + game.turn.player) {
+      const ud = træk.find((m) => m.type === 'bearoff');
+      if (ud) return udfør(ud);
+    } else if (mål && mål.classList.contains('point')) {
+      const felt = Engine.fieldOf(game.turn.player, +mål.dataset.phys);
+      const m = træk.find((x) => x.to === felt);
+      if (m) return udfør(m);
+    }
+    valgt = null;
+    tegn();
+  };
+  bræt.addEventListener('pointerup', slip);
+  bræt.addEventListener('pointercancel', slip);
+}
+
+function flytBrik(x, y) {
+  if (!brikGreb) return;
+  brikGreb.flyder.style.left = (x - brikGreb.str / 2) + 'px';
+  brikGreb.flyder.style.top = (y - brikGreb.str * 0.9) + 'px';
 }
 
 async function udfør(m) {
@@ -516,7 +651,8 @@ function tagOp(x, y) {
 
   hånd = document.createElement('div');
   hånd.className = 'haand';
-  for (let i = 0; i < antal; i++) hånd.appendChild(lavTerning());
+  const ejer = åbning.afgjort ? game.turn.player : 'A';
+  for (let i = 0; i < antal; i++) hånd.appendChild(lavTerning(ejer));
   document.body.appendChild(hånd);
   fra.forEach((d) => { d.style.visibility = 'hidden'; });
 
@@ -793,6 +929,8 @@ function visRegler(åben) {
 byggBræt();
 ['A', 'B'].forEach((s) => el('pool-' + s).addEventListener('click', () => tapPulje(s)));
 kobTerninger();
+kobBrikker();
+el('kast-knap').addEventListener('click', kast);
 document.querySelectorAll('[data-start]').forEach((b) => {
   b.addEventListener('click', () => startSpil(b.dataset.start));
 });

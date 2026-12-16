@@ -104,6 +104,7 @@ body {
 /* ---------------------------------------------------------------- bræt */
 .board {
   display: grid; grid-template-columns: minmax(84px, 0.8fr) 7fr; gap: 8px;
+  touch-action: none;   /* så et træk med fingeren ikke ruller siden */
   background: var(--frame); border-radius: 14px; padding: 8px;
   box-shadow: 0 2px 0 rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.06);
 }
@@ -148,10 +149,27 @@ body {
 /* En brik set oppefra, som den ligger på brættet */
 .piece {
   display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
-  background: var(--bone);
-  box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 1px 1px rgba(0,0,0,.3);
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255,255,255,.75), rgba(255,255,255,0) 52%),
+    var(--bone);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(0,0,0,.10),
+    inset 0 0 0 3px rgba(255,255,255,.34),
+    inset 0 0 0 4.5px rgba(0,0,0,.07),
+    inset 0 -3px 4px rgba(0,0,0,.2),
+    0 2px 3px rgba(0,0,0,.4);
 }
-.piece--B { background: var(--coal); box-shadow: inset 0 -2px 0 rgba(0,0,0,.4), 0 1px 1px rgba(0,0,0,.3); }
+.piece--B {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255,255,255,.3), rgba(255,255,255,0) 52%),
+    var(--coal);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(0,0,0,.4),
+    inset 0 0 0 3px rgba(255,255,255,.14),
+    inset 0 0 0 4.5px rgba(0,0,0,.3),
+    inset 0 -3px 4px rgba(0,0,0,.45),
+    0 2px 3px rgba(0,0,0,.45);
+}
 .piece--fly { position: fixed; z-index: 50; transition: transform .34s cubic-bezier(.3,.8,.3,1); pointer-events: none; }
 
 /* Markeringen for et muligt træk ligger i stakken, så den aldrig gemmer sig under en brik */
@@ -164,7 +182,44 @@ body {
 
 .point.is-source .point__tri { box-shadow: inset 0 0 0 2px var(--stem); }
 .point.is-selected .point__tri { box-shadow: inset 0 0 0 3px var(--daisy); }
-.point.is-target .point__tri { box-shadow: inset 0 0 0 2px rgba(233,195,63,.6); }
+.point.is-target .point__tri { box-shadow: inset 0 0 0 2px rgba(233,195,63,.45); }
+/* Et muligt træk vises med en lille prik ved trekantens spids. Diskret —
+   man skal kunne se det uden at blive råbt ad. */
+.point__glow {
+  position: absolute; left: 50%; width: 9px; height: 9px; margin-left: -4.5px;
+  border-radius: 50%; background: var(--daisy); opacity: 0;
+  transition: opacity .16s, transform .16s; transform: scale(.4);
+  pointer-events: none; box-shadow: 0 0 6px rgba(233,195,63,.6);
+}
+.point--ned .point__glow { bottom: 10px; }
+.point--op  .point__glow { top: 10px; }
+.point.is-target .point__glow { opacity: 1; transform: scale(1); }
+.point.is-target .point__tri { box-shadow: none; }
+
+/* Udgangspunktet tones ned, mens brikken er løftet */
+.point.er-loeftet .point__tri { opacity: .45; }
+.point.er-loeftet .stack { opacity: .5; }
+.tray.er-loeftet { opacity: .6; }
+
+/* Brikken, mens den er i hånden */
+.brik-i-haand {
+  position: fixed; z-index: 68; pointer-events: none;
+  transform: scale(1.18); transition: none;
+}
+
+/* Knappen, der dukker op, når det er ens tur */
+.kast-knap {
+  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+  appearance: none; font: inherit; font-weight: 700; font-size: 14px;
+  padding: 11px 22px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--daisy); color: #2a2208;
+  box-shadow: 0 4px 0 rgba(0,0,0,.3), 0 8px 18px rgba(0,0,0,.35);
+  animation: dukkerOp .34s cubic-bezier(.2,1.4,.4,1);
+  z-index: 5; white-space: nowrap;
+}
+.kast-knap:active { transform: translate(-50%, calc(-50% + 2px)); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+@keyframes dukkerOp { from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(.9); } }
+
 .point.is-hit-flash .point__tri { animation: flash .6s ease-out; }
 @keyframes flash { 0% { box-shadow: inset 0 0 0 3px var(--rust); } 100% { box-shadow: none; } }
 
@@ -242,6 +297,7 @@ body {
   /* ingen filter her: filter fladgør preserve-3d, og så falder terningens
      seks sider sammen til ét lag. Skyggen lægges på siderne i stedet. */
 }
+/* Terningerne har spillerens egen farve, som brikkerne */
 .d3 .s {
   position: absolute; inset: 0; display: grid; gap: 2px; padding: 15%;
   grid-template-columns: repeat(3, 1fr);
@@ -252,6 +308,8 @@ body {
 }
 .d3 .s i { border-radius: 50%; }
 .d3 .s i.on { background: #2a2320; box-shadow: inset 0 -1px 0 rgba(255,255,255,.35); }
+.d3--B .s { background: linear-gradient(145deg, #4a423e, #241f1c); }
+.d3--B .s i.on { background: #f2ece0; box-shadow: inset 0 -1px 0 rgba(0,0,0,.3); }
 .d3 .s1 { transform: translateZ(calc(var(--d) / 2)); }
 .d3 .s6 { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
 .d3 .s2 { transform: rotateY(90deg)  translateZ(calc(var(--d) / 2)); }
@@ -259,6 +317,15 @@ body {
 .d3 .s3 { transform: rotateX(90deg)  translateZ(calc(var(--d) / 2)); }
 .d3 .s4 { transform: rotateX(-90deg) translateZ(calc(var(--d) / 2)); }
 .d3.brugt { opacity: .34; }
+
+/* Modstanderens terninger ligger ikke på brættet — deres plads er skåret ned
+   i det. Så er brættet symmetrisk, og man kan se, hvis tur det er. */
+.skygge {
+  position: absolute; width: var(--d); height: var(--d); --d: clamp(30px, 4vw, 44px);
+  border-radius: 18%; pointer-events: none;
+  background: rgba(0,0,0,.16);
+  box-shadow: inset 0 2px 3px rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.07);
+}
 .d3.klar .s { animation: vink 2.8s ease-in-out infinite; }
 @keyframes vink {
   0%, 86%, 100% { box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), 0 3px 5px rgba(0,0,0,.4); }
@@ -376,6 +443,7 @@ button.act:disabled { opacity: .35; cursor: default; }
       <div class="field">
         <div class="row" id="top-row"></div>
         <div class="row" id="bottom-row"></div>
+        <button class="kast-knap" id="kast-knap" type="button" hidden>Kast terningerne</button>
         <!-- Terningerne ligger på brættet, som de gør ved et rigtigt bord -->
         <div class="terninger" id="dice"></div>
         <div class="melding" id="melding" hidden></div>
