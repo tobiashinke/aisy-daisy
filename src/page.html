@@ -254,6 +254,9 @@ body {
 /* ---------------------------------------------------------------- terningerne */
 .terninger { position: absolute; inset: 0; pointer-events: none; perspective: 900px; }
 .terninger.kan { cursor: grab; }
+/* Ved åbningen kaster hver spiller sin egen terning — modstanderens
+   kan man ikke tage fat i, og den lyser derfor ikke op. */
+.terninger.kan .d3--fremmed { cursor: default; }
 
 .d3 {
   position: absolute; width: var(--d); height: var(--d);

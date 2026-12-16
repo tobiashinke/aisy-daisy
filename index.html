@@ -254,6 +254,9 @@ body {
 /* ---------------------------------------------------------------- terningerne */
 .terninger { position: absolute; inset: 0; pointer-events: none; perspective: 900px; }
 .terninger.kan { cursor: grab; }
+/* Ved åbningen kaster hver spiller sin egen terning — modstanderens
+   kan man ikke tage fat i, og den lyser derfor ikke op. */
+.terninger.kan .d3--fremmed { cursor: default; }
 
 .d3 {
   position: absolute; width: var(--d); height: var(--d);
@@ -1160,7 +1163,7 @@ let valgt = null;          // null | {slags:'pulje'} | {slags:'felt', felt:n}
 let låst = false;          // mens en brik glider
 let tilstand = 'hotseat';  // hotseat | vs | auto
 let aiUr = null;
-let åbning = { afgjort: false, A: null, B: null, besked: '' };
+let åbning = { afgjort: false, vises: false, A: null, B: null, besked: '' };
 
 const el = (id) => document.getElementById(id);
 
@@ -1426,7 +1429,7 @@ function tegnTerninger() {
   const lag = el('dice');
   const sidste = t.rolls[t.rolls.length - 1];
 
-  const åbner = !åbning.afgjort;
+  const åbner = !åbning.afgjort || åbning.vises;
 
   // Hvilke værdier vises? Før første kast viser de noget, så man kan se hvad det er.
   let værdier, ejere, steder;
@@ -1454,7 +1457,10 @@ function tegnTerninger() {
     d.style.top = sted.y + '%';
     if (!greb) d.style.transform = drej(v, sted.vri || 0);
     d.dataset.v = v;
+    d.dataset.ejer = ejere[i];
     d.classList.toggle('d3--B', ejere[i] === 'B');
+    // Ved åbningen er det kun ens egen terning, man kan tage fat i
+    d.classList.toggle('d3--fremmed', !åbning.afgjort && ejere[i] !== visning);
 
     // En brugt terning falmer. Ved dobbeltslag tæller prikkerne i stedet.
     let brugt = false;
@@ -1543,6 +1549,7 @@ function afgørStart() {
   const starter = a > b ? 'A' : 'B';
   åbning.besked = `${NAVNE[starter]} begynder`;
   åbning.afgjort = true;
+  åbning.vises = true;   // de to kast bliver liggende, til man har set dem
   return starter;
 }
 
@@ -1784,7 +1791,10 @@ function kanKaste() {
 }
 
 function antalTerninger() {
-  if (!åbning.afgjort) return 2;
+  // Ved åbningen kaster man kun sin egen terning. Modstanderens kommer
+  // ind fra deres side af brættet — ellers ser det ud, som om én person
+  // kaster begge, og det er ikke det, der sker.
+  if (!åbning.afgjort) return 1;
   return game.turn.stage === 'await-roll-one' ? 1 : 2;
 }
 
@@ -1823,10 +1833,11 @@ function lavFlyver(ejer) {
 }
 
 function tagOp(x, y) {
+  afslutÅbning();
   const antal = antalTerninger();
   const ejere = åbning.afgjort
     ? Array.from({ length: antal }, () => game.turn.player)
-    : ['A', 'B'];
+    : [visning];   // ens egen side ligger altid nederst
 
   hånd = document.createElement('div');
   hånd.className = 'kast-lag';
@@ -1844,6 +1855,7 @@ function tagOp(x, y) {
       rx: Math.random() * 360, ry: Math.random() * 360,
       vrx: 0.12, vry: 0.18,
       mål: null, faldet: false, hvilende: false,
+      åbner: !åbning.afgjort, forsinkelse: 0,
     });
   }
 
@@ -1882,6 +1894,14 @@ function ramme(nu) {
   } else {
     terninger.forEach((d) => {
       if (d.hvilende) return;
+
+      // Modstanderens terning venter et øjeblik, så de to kast ikke
+      // falder sammen til ét
+      if (d.forsinkelse > 0) {
+        d.forsinkelse -= dt;
+        if (d.forsinkelse > 0) return;
+        d.el.style.visibility = '';
+      }
 
       if (d.landing) {
         // Det sidste stykke: drej om på det tal, der blev slået
@@ -1966,6 +1986,48 @@ function tegnFlyvere() {
   });
 }
 
+/* Hvor en åbningsterning skal lande: ved ejer, ikke ved rækkefølge — den
+ * ene ligger i hånden, den anden kommer flyvende fra den anden side. */
+function åbningsMål(plade, steder, ejer, i) {
+  const s = steder.find((p) => p.ejer === ejer) || steder[i] || steder[0];
+  return {
+    x: plade.left + plade.width * (s.x + 1.5) / 100,
+    y: plade.top + plade.height * (s.y + 5) / 100,
+  };
+}
+
+/* Modstanderens åbningskast. Den kommer ind over kanten på deres egen
+ * halvdel, et øjeblik efter ens eget — to kast, ikke ét. */
+function modstanderKaster(plade, steder, T, harMål) {
+  const min = terninger[0];
+  const ejer = other(min.ejer);
+  const { f, skygge, kube } = lavFlyver(ejer);
+  f.style.visibility = 'hidden';
+  hånd.appendChild(f);
+
+  // Uden mål på brættet (en visning uden layout) kaster den stadig —
+  // bare på må og få, så forløbet er det samme.
+  const mål = harMål ? åbningsMål(plade, steder, ejer, 1)
+    : { x: min.x + 40, y: min.y - 140 };
+  const fra = harMål
+    ? { x: plade.left + plade.width * (0.26 + Math.random() * 0.12),
+        y: plade.top - plade.height * 0.3 }
+    : { x: min.x - 20, y: min.y - 300 };
+  const d = {
+    el: f, skygge, kube, ejer, åbner: true,
+    x: fra.x, y: fra.y, z: 52,
+    vx: (mål.x - fra.x) / T, vy: (mål.y - fra.y) / T,
+    vz: TYNGDE * T / 2 + 52 / T,
+    rx: Math.random() * 360, ry: Math.random() * 360,
+    vrx: (0.5 + Math.random() * 0.8) * (Math.random() < 0.5 ? -1 : 1),
+    vry: (0.5 + Math.random() * 0.8) * (Math.random() < 0.5 ? -1 : 1),
+    hvilePunkt: mål, forsinkelse: dæmpet() ? 0 : 260,
+    mål: null, faldet: false, hvilende: false,
+  };
+  if (dæmpet()) { d.vz = 0; d.vrx = 0; d.vry = 0; f.style.visibility = ''; }
+  terninger.push(d);
+}
+
 // --- kastet ---------------------------------------------------------
 
 async function kastes(v) {
@@ -1977,7 +2039,7 @@ async function kastes(v) {
   harKastet = true;
   tegnKnapper();
 
-  const erÅbning = !åbning.afgjort;
+  const erÅbning = !åbning.afgjort && !åbning.vises;
   const svar = erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null);
 
   const plade = document.querySelector('.field').getBoundingClientRect();
@@ -1988,12 +2050,7 @@ async function kastes(v) {
   const steder = erÅbning ? åbningsSteder() : null;
   const sigte = terninger.map((d, i) => {
     if (!harMål) return { x: d.x + v.x * 120, y: d.y + v.y * 120 };
-    if (steder) {
-      return {
-        x: plade.left + plade.width * (steder[i].x + 1.5) / 100,
-        y: plade.top + plade.height * (steder[i].y + 5) / 100,
-      };
-    }
+    if (steder) return åbningsMål(plade, steder, d.ejer, i);
     const længde = Math.min(300, Math.hypot(v.x, v.y) * 240);
     const n = Math.hypot(v.x, v.y) || 1;
     const sving = (i - 0.5) * 30;
@@ -2016,6 +2073,8 @@ async function kastes(v) {
     d.vrx = vri(); d.vry = vri();
   });
 
+  if (erÅbning) modstanderKaster(plade, steder, T, harMål);
+
   if (dæmpet()) terninger.forEach((d) => { d.vz = 0; d.vrx = 0; d.vry = 0; });
 
   // Slaget afgøres, mens de er i luften. Terningerne lægger sig først,
@@ -2033,7 +2092,9 @@ async function kastes(v) {
   else if (!sidste) værdier = terninger.map(() => 1);
   else værdier = sidste.single ? [sidste.dice[0]] : sidste.dice;
 
-  terninger.forEach((d, i) => { d.mål = værdier[i] || værdier[0]; });
+  terninger.forEach((d, i) => {
+    d.mål = erÅbning ? åbning[d.ejer] : (værdier[i] || værdier[0]);
+  });
   if (dæmpet()) terninger.forEach((d) => læg(d));
 }
 
@@ -2043,7 +2104,9 @@ function færdigKastet() {
 
   // Hvor de endte, bliver hvor de ligger på brættet
   const plade = document.querySelector('.field').getBoundingClientRect();
-  if (plade.width > 0 && åbning.afgjort) {
+  // Åbningens to terninger ligger i hver sin halvdel. Dem husker vi ikke som
+  // de steder, spillets egne terninger skal lande.
+  if (plade.width > 0 && åbning.afgjort && !terninger.some((d) => d.åbner)) {
     terningSteder = terninger.map((d) => ({
       x: Math.max(6, Math.min(86, (d.x - plade.left) / plade.width * 100)),
       y: Math.max(52, Math.min(82, (d.y - plade.top) / plade.height * 100)),
@@ -2071,6 +2134,17 @@ function færdigKastet() {
   });
 }
 
+/* Åbningens to terninger ligger og venter et øjeblik, så man kan nå at se
+ * begge kast. Bagefter bliver brættet til et almindeligt bræt. */
+let åbningsUr = null;
+
+function afslutÅbning() {
+  clearTimeout(åbningsUr); åbningsUr = null;
+  if (!åbning.vises) return;
+  åbning.vises = false;
+  tegn();
+}
+
 // Computeren kaster også — bare uden en finger.
 function kast() {
   if (låst || game.winner || greb) return;
@@ -2087,7 +2161,10 @@ function kobTerninger() {
   const lag = el('dice');
 
   lag.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.d3') || !kanKaste()) return;
+    const terning = e.target.closest('.d3');
+    if (!terning || !kanKaste()) return;
+    // Modstanderens åbningsterning kaster de selv
+    if (!åbning.afgjort && terning.dataset.ejer !== visning) return;
     e.preventDefault();
     try { lag.setPointerCapture(e.pointerId); } catch (err) { /* ikke alle visninger */ }
     tagOp(e.clientX, e.clientY);
@@ -2107,7 +2184,8 @@ function kobTerninger() {
 
 async function nytSpil() {
   clearTimeout(aiUr); aiUr = null;
-  åbning = { afgjort: false };
+  clearTimeout(åbningsUr); åbningsUr = null;
+  åbning = { afgjort: false, vises: false };
   valgt = null;
   låst = false;
   await store.nytSpil();
@@ -2151,6 +2229,10 @@ function planlægAI() {
     return;
   }
   if (!erAI(game.turn.player)) return;
+  if (åbning.vises) {
+    aiUr = setTimeout(() => { aiUr = null; afslutÅbning(); planlægAI(); }, 1300);
+    return;
+  }
   aiUr = setTimeout(aiTræk, tilstand === 'auto' ? 260 : 520);
 }
 
@@ -2207,7 +2289,8 @@ async function startSpil(hvilken) {
   if (store.slags === 'server') { store.stop(); store = createLocalStore(); store.lyt((g) => { game = g; }); }
   skiftTilstand(hvilken);
   clearTimeout(aiUr); aiUr = null;
-  åbning = { afgjort: false, A: null, B: null, besked: '' };
+  clearTimeout(åbningsUr); åbningsUr = null;
+  åbning = { afgjort: false, vises: false, A: null, B: null, besked: '' };
   valgt = null;
   låst = false;
   spilIGang = true;
