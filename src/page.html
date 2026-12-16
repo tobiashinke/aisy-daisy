@@ -19,6 +19,7 @@
   --felt-a: #d5dae1;     /* lyse felter */
   --felt-b: #bfc7d1;     /* mørke felter */
   --bro: #ccd2da;        /* ophøjningen i midten */
+  --holder: #dadee4;     /* brikholderen — dybere end fladen, så lyse brikker ses */
 
   --lys: #ffffff;        /* spiller 1's brikker */
   --mørk: #20242a;       /* spiller 2's brikker */
@@ -33,7 +34,7 @@
     --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
     --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
     --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #2c323a;
-    --lys: #f4f6f8; --mørk: #0b0c0e;
+    --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
     color-scheme: dark;
   }
 }
@@ -41,7 +42,7 @@
   --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
   --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
   --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #2c323a;
-  --lys: #f4f6f8; --mørk: #0b0c0e;
+  --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
   color-scheme: dark;
 }
 
@@ -138,7 +139,8 @@ body {
 
 /* ---------------------------------------------------------------- bræt */
 .board {
-  display: grid; grid-template-columns: minmax(78px, 0.75fr) 7fr; gap: 10px;
+  /* Holderen skal kun være så bred som en brik. Resten er brættets. */
+  display: grid; grid-template-columns: clamp(38px, 4.4vw, 56px) 1fr; gap: 10px;
   background: var(--flade); border: 1px solid var(--linje);
   border-radius: 18px; padding: 10px; touch-action: none;
 }
@@ -233,8 +235,9 @@ body {
 
 .tray {
   appearance: none; font: inherit; color: var(--ink);
-  background: var(--flade-2); border: 1px solid var(--linje); border-radius: 12px;
-  padding: 6px; display: flex; min-width: 0; overflow: hidden;
+  background: var(--holder); border: 1px solid var(--linje); border-radius: 10px;
+  padding: 5px 4px; display: flex; min-width: 0; overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.14);
 }
 .tray:not(:disabled) { cursor: pointer; }
 .tray__pieces {
@@ -252,7 +255,7 @@ body {
 
 .d3 {
   position: absolute; width: var(--d); height: var(--d);
-  --d: clamp(28px, 3.6vw, 40px);
+  --d: clamp(24px, 3vw, 34px);
   transform-style: preserve-3d; pointer-events: auto; touch-action: none;
   transition: transform .4s cubic-bezier(.2,.9,.3,1), left .4s, top .4s, opacity .2s;
 }
@@ -276,7 +279,7 @@ body {
 
 /* Modstanderens terningeplads, markeret let i pladen */
 .skygge {
-  position: absolute; width: var(--d); height: var(--d); --d: clamp(28px, 3.6vw, 40px);
+  position: absolute; width: var(--d); height: var(--d); --d: clamp(24px, 3vw, 34px);
   border-radius: 22%; pointer-events: none;
   box-shadow: inset 0 0 0 1.5px rgba(128,138,150,.28);
 }
@@ -302,12 +305,12 @@ body {
 .kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 900px; }
 .flyver { position: absolute; width: 0; height: 0; }
 .flyver .d3 {
-  position: absolute; left: 0; top: 0; --d: 42px; transition: none;
-  margin-left: -21px; margin-top: -21px;
+  position: absolute; left: 0; top: 0; --d: 36px; transition: none;
+  margin-left: -18px; margin-top: -18px;
 }
 .kast-skygge {
-  position: absolute; left: 0; top: 0; width: 42px; height: 15px;
-  margin-left: -21px; margin-top: -7px; border-radius: 50%;
+  position: absolute; left: 0; top: 0; width: 36px; height: 13px;
+  margin-left: -18px; margin-top: -6px; border-radius: 50%;
   background: rgba(0,0,0,.4); filter: blur(3px);
 }
 
