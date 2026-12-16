@@ -183,7 +183,12 @@ body {
 }
 .tray:not(:disabled) { cursor: pointer; }
 .tray__label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); }
-.tray__pieces { display: flex; gap: 2px; align-items: stretch; flex: 1; min-height: 28px; }
+.tray__pieces {
+  display: flex; gap: 2px; align-items: stretch; flex: 1; min-height: 30px;
+  /* en fordybning, så de lyse brikker står frem mod den lyse bakke */
+  background: rgba(0,0,0,.1); border-radius: 4px; padding: 3px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.18);
+}
 .tray__count { font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .tray__empty { font-size: 11px; color: var(--ink-soft); align-self: center; }
 .tray.is-source { border-color: var(--stem); }
@@ -211,8 +216,29 @@ body {
   background: var(--paper-2); border: 1px solid var(--line);
   border-radius: var(--r); padding: 10px 12px;
 }
-#dice { display: flex; gap: 8px; align-items: center; min-height: 34px; }
+/* Terningerne ER knappen. Man kan trykke, eller tage fat og slippe. */
+.throw {
+  appearance: none; border: 0; background: none; padding: 4px; margin: -4px;
+  border-radius: 12px; cursor: default; touch-action: none;
+  display: flex; align-items: center; min-height: 42px;
+}
+.throw.is-ready { cursor: grab; }
+.throw.is-ready:active { cursor: grabbing; }
+.throw__dice { display: flex; gap: 8px; align-items: center; }
+.throw:disabled .die { opacity: .45; }
+.throw.is-ready .die { box-shadow: 0 2px 0 var(--line), 0 3px 6px rgba(0,0,0,.14); }
+.throw.is-ready:hover .die { transform: translateY(-1px); }
+.throw.er-i-haanden .throw__dice { opacity: 0; }
+.die { transition: transform .12s; }
 .dice__hint { color: var(--ink-soft); font-size: 13px; }
+
+/* Terningerne, mens de er i hånden og i luften */
+.haand {
+  position: fixed; z-index: 70; pointer-events: none;
+  display: flex; gap: 10px; transform-origin: 50% 50%;
+  filter: drop-shadow(0 10px 14px rgba(0,0,0,.3));
+}
+.haand .die { width: 40px; height: 40px; border-radius: 9px; transition: none; }
 .die {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
   width: 34px; height: 34px; padding: 4px;
@@ -221,8 +247,8 @@ body {
 .die i { border-radius: 50%; }
 .die i.on { background: var(--ink); }
 .die--used { opacity: .3; }
-#dice.is-rolling .die { animation: tumble .42s ease-in-out; }
-@keyframes tumble { 50% { transform: rotate(14deg) scale(.9); } }
+.die--landet { animation: lander .34s cubic-bezier(.2,1.5,.4,1); }
+@keyframes lander { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 
 .moves { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); font-weight: 700; }
 .moves u { display: flex; gap: 3px; }
@@ -345,8 +371,11 @@ button.act:disabled { opacity: .35; cursor: default; }
     </div>
 
     <div class="controls">
-      <div id="dice"></div>
-      <button class="act" id="btn-roll" type="button">Kast</button>
+      <button class="throw" id="throw" type="button" aria-label="Kast terningerne">
+        <span class="throw__dice" id="dice"></span>
+      </button>
+      <span class="moves" id="moves"></span>
+      <span class="dice__hint" id="dice-hint" hidden></span>
       <span class="pill" id="attempts" hidden></span>
       <span class="think" id="thinking" hidden></span>
       <span class="spacer"></span>
@@ -1155,21 +1184,26 @@ function tegnÅbning() {
 function tegnTerninger() {
   const t = game.turn;
   const boks = el('dice');
+  const træk = el('moves');
   const sidste = t.rolls[t.rolls.length - 1];
-  if (!sidste || !åbning.afgjort) {
-    boks.innerHTML = '<span class="dice__hint">' +
-      (åbning.afgjort ? 'Kast for at begynde' : 'Spillet er ikke begyndt') + '</span>';
+
+  if (!åbning.afgjort || !sidste) {
+    // Blanke terninger: der er ikke slået endnu.
+    boks.innerHTML = terning(0, !åbning.afgjort) + terning(0, !åbning.afgjort);
+    træk.innerHTML = '';
     return;
   }
+
   const fireTræk = sidste.isDouble || sidste.single;
   const tilbage = t.pending.length;
-  let html = sidste.dice.map((v) => terning(v, !t.pending.includes(v))).join('');
+  boks.innerHTML = sidste.dice.map((v) => terning(v, !t.pending.includes(v))).join('');
   if (fireTræk) {
     let prikker = '';
     for (let i = 0; i < 4; i++) prikker += `<i${i < tilbage ? ' class="on"' : ''}></i>`;
-    html += `<span class="moves"><u>${prikker}</u>${tilbage} tilbage</span>`;
+    træk.innerHTML = `<u>${prikker}</u>${tilbage} tilbage`;
+  } else {
+    træk.innerHTML = '';
   }
-  boks.innerHTML = html;
 }
 
 function terning(v, brugt) {
@@ -1181,19 +1215,17 @@ function terning(v, brugt) {
 
 function tegnKnapper() {
   const t = game.turn;
-  const kast = el('btn-roll');
-  if (!åbning.afgjort) {
-    kast.hidden = true;
-  } else {
-    const slut = !!game.winner || erAI(t.player);
-    if (t.stage === 'await-roll-one') {
-      kast.hidden = false; kast.disabled = slut; kast.textContent = 'Kast én terning';
-    } else if (t.stage === 'await-roll') {
-      kast.hidden = false; kast.disabled = slut; kast.textContent = t.rolls.length ? 'Kast igen' : 'Kast';
-    } else {
-      kast.hidden = true;
-    }
-  }
+  const kastbar = kanKaste();
+  const kaster = el('throw');
+  kaster.disabled = !kastbar;
+  kaster.classList.toggle('is-ready', kastbar);
+
+  const vink = el('dice-hint');
+  vink.hidden = !(kastbar && !harKastet);
+  vink.textContent = t.stage === 'await-roll-one'
+    ? 'Tag den ene terning, og slip'
+    : 'Tag terningerne, og slip for at kaste';
+
   el('thinking').hidden = !(åbning.afgjort && erAI(t.player) && !game.winner);
   el('thinking').textContent = `${NAVNE[t.player]} tænker…`;
   el('attempts').hidden = !(åbning.afgjort && game.bar[t.player] > 0 && t.barAttempts > 0 && !t.enteredFromBar);
@@ -1325,25 +1357,186 @@ function glid(fraRect, tilEl, spiller, ramte) {
   setTimeout(() => { if (document.body.contains(fly)) færdig(); }, 600);
 }
 
-function kast() {
-  if (låst || game.winner || !åbning.afgjort) return;
-  const boks = el('dice');
-  boks.classList.add('is-rolling');
+/* Terningerne tages op, følger fingeren og kastes, når man slipper.
+ *
+ * Kastet er afgjort, før de lander: det er store.kast(), der bestemmer, og
+ * over netværket sker det på serveren. Animationen viser kun resultatet —
+ * den finder det ikke på. Derfor kan man ikke ryste sig til et bedre slag.
+ */
+
+let harKastet = false;   // skjuler vinket, når man har forstået det
+let greb = null;         // terningerne mens de er i hånden
+let hånd = null;         // det element, der følger fingeren
+let rulleUr = null;
+
+function kanKaste() {
+  if (!åbning.afgjort || låst || game.winner) return false;
+  if (erAI(game.turn.player)) return false;
+  if (!store.kanHandle(game.turn.player)) return false;
+  const fase = game.turn.stage;
+  return fase === 'await-roll' || fase === 'await-roll-one';
+}
+
+function antalTerninger() {
+  return game.turn.stage === 'await-roll-one' ? 1 : 2;
+}
+
+// --- hånden ---------------------------------------------------------
+
+function tagOp(x, y) {
+  const hjem = el('dice').getBoundingClientRect();
+  hånd = document.createElement('div');
+  hånd.className = 'haand';
+  hånd.innerHTML = Array.from({ length: antalTerninger() }, () => terning(1 + Math.floor(Math.random() * 6))).join('');
+  document.body.appendChild(hånd);
+  el('throw').classList.add('er-i-haanden');
+
+  greb = {
+    hjem,
+    mål: { x, y },
+    nu: { x, y },
+    vinkel: 0,
+    spor: [{ t: performance.now(), x, y }],
+    flyttet: false,
+  };
+  flyt();
+  rulleUr = setInterval(ryst, 70);
+  rammeUr = requestAnimationFrame(følg);
+}
+
+let rammeUr = null;
+
+function ryst() {
+  if (!hånd) return;
+  hånd.querySelectorAll('.die').forEach((d) => {
+    d.outerHTML = terning(1 + Math.floor(Math.random() * 6));
+  });
+}
+
+function flyt() {
+  if (!hånd || !greb) return;
+  const b = hånd.getBoundingClientRect();
+  hånd.style.left = (greb.nu.x - b.width / 2) + 'px';
+  hånd.style.top = (greb.nu.y - b.height / 2) + 'px';
+  hånd.style.transform = `rotate(${greb.vinkel}deg) scale(1.12)`;
+}
+
+// Terningerne hænger en smule efter fingeren. Det er dét, der får dem til at
+// føles som noget, man holder, i stedet for noget, der sidder fast på den.
+function følg() {
+  if (!greb) return;
+  greb.nu.x += (greb.mål.x - greb.nu.x) * 0.3;
+  greb.nu.y += (greb.mål.y - greb.nu.y) * 0.3;
+  greb.vinkel = Math.max(-18, Math.min(18, (greb.mål.x - greb.nu.x) * 1.4));
+  flyt();
+  rammeUr = requestAnimationFrame(følg);
+}
+
+function fart() {
+  const nu = performance.now();
+  const spor = greb.spor.filter((p) => nu - p.t < 110);
+  if (spor.length < 2) return { x: 0, y: 0 };
+  const a = spor[0], b = spor[spor.length - 1];
+  const dt = Math.max(16, b.t - a.t);
+  return { x: (b.x - a.x) / dt * 16, y: (b.y - a.y) / dt * 16 };
+}
+
+// --- kastet ---------------------------------------------------------
+
+async function kastes(v) {
+  if (!greb) return;
+  const hjem = greb.hjem;
+  const fra = { x: greb.nu.x, y: greb.nu.y };
+  greb = null;
+  cancelAnimationFrame(rammeUr);
+
   låst = true;
+  harKastet = true;
   tegnKnapper();
-  setTimeout(async () => {
-    // Terningerne ruller, mens svaret er på vej. Over netværket er det
-    // serveren, der slår dem — animationen lander på det, den har bestemt.
-    try {
-      await store.kast();
-    } catch (e) {
-      // fejlen vises af tegn() via store.fejl
-    }
-    valgt = null;
-    låst = false;
-    boks.classList.remove('is-rolling');
-    tegn();
-  }, 420);
+
+  // Slaget bestilles nu. Resultatet er afgjort, mens terningerne er i luften.
+  const svar = store.kast().catch(() => null);
+
+  const længde = Math.min(190, Math.hypot(v.x, v.y) * 7);
+  const retning = Math.hypot(v.x, v.y) < 0.6 ? { x: 0.3, y: -1 } : { x: v.x, y: v.y };
+  const n = Math.hypot(retning.x, retning.y) || 1;
+  const top = { x: fra.x + retning.x / n * længde, y: fra.y + retning.y / n * længde - 40 };
+  const slut = { x: hjem.left + hjem.width / 2, y: hjem.top + hjem.height / 2 };
+
+  await animerFlugt(fra, top, slut);
+  clearInterval(rulleUr); rulleUr = null;
+
+  await svar;
+  if (hånd) { hånd.remove(); hånd = null; }
+  el('throw').classList.remove('er-i-haanden');
+
+  valgt = null;
+  låst = false;
+  tegn();
+  el('dice').querySelectorAll('.die').forEach((d) => d.classList.add('die--landet'));
+}
+
+function animerFlugt(fra, top, slut) {
+  return new Promise((færdig) => {
+    const start = performance.now();
+    const tid = 620;
+    const skridt = (nu) => {
+      const t = Math.min(1, (nu - start) / tid);
+      // en blød bue: ud mod toppunktet, derefter ned i bakken
+      const e = t < 1 ? 1 - Math.pow(1 - t, 2.2) : 1;
+      const p1 = { x: fra.x + (top.x - fra.x) * Math.min(1, e * 2), y: fra.y + (top.y - fra.y) * Math.min(1, e * 2) };
+      const k = Math.max(0, (e - 0.5) * 2);
+      const x = p1.x + (slut.x - p1.x) * k;
+      const y = p1.y + (slut.y - p1.y) * k;
+      if (hånd) {
+        const b = hånd.getBoundingClientRect();
+        hånd.style.left = (x - b.width / 2) + 'px';
+        hånd.style.top = (y - b.height / 2) + 'px';
+        hånd.style.transform = `rotate(${(1 - e) * 420}deg) scale(${1.12 - e * 0.12})`;
+      }
+      if (t < 1) requestAnimationFrame(skridt);
+      else færdig();
+    };
+    requestAnimationFrame(skridt);
+  });
+}
+
+// Computeren kaster også — bare uden en finger.
+function kast() {
+  if (!åbning.afgjort || låst || game.winner) return;
+  const r = el('dice').getBoundingClientRect();
+  tagOp(r.left + r.width / 2, r.top + r.height / 2);
+  setTimeout(() => kastes({ x: (Math.random() - 0.5) * 6, y: -3 }), 160);
+}
+
+// --- berøring -------------------------------------------------------
+
+function kobTerninger() {
+  const kaster = el('throw');
+
+  kaster.addEventListener('pointerdown', (e) => {
+    if (!kanKaste()) return;
+    e.preventDefault();
+    try { kaster.setPointerCapture(e.pointerId); } catch (err) { /* ikke alle visninger */ }
+    tagOp(e.clientX, e.clientY);
+  });
+
+  kaster.addEventListener('pointermove', (e) => {
+    if (!greb) return;
+    greb.mål = { x: e.clientX, y: e.clientY };
+    greb.spor.push({ t: performance.now(), x: e.clientX, y: e.clientY });
+    if (greb.spor.length > 8) greb.spor.shift();
+    if (Math.hypot(e.clientX - greb.spor[0].x, e.clientY - greb.spor[0].y) > 6) greb.flyttet = true;
+  });
+
+  const slip = () => { if (greb) kastes(fart()); };
+  kaster.addEventListener('pointerup', slip);
+  kaster.addEventListener('pointercancel', slip);
+
+  // Tastatur og hjælpeteknologi: et almindeligt tryk kaster også.
+  kaster.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && kanKaste()) { e.preventDefault(); kast(); }
+  });
 }
 
 async function nytSpil() {
@@ -1470,7 +1663,7 @@ function visRegler(åben) {
 byggBræt();
 ['A', 'B'].forEach((s) => el('pool-' + s).addEventListener('click', () => tapPulje(s)));
 el('btn-start').addEventListener('click', slåOmStart);
-el('btn-roll').addEventListener('click', kast);
+kobTerninger();
 document.querySelectorAll('[data-start]').forEach((b) => {
   b.addEventListener('click', () => startSpil(b.dataset.start));
 });

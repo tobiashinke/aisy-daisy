@@ -54,13 +54,17 @@ function tjek(navn, ok, ekstra) {
   tjek('24 felter tegnet', d.querySelectorAll('.point').length === 24);
   tjek('to ophøjninger', d.querySelectorAll('.ridge').length === 2);
   tjek('åbningskastet vises', vis('opening'));
-  tjek('kast-knappen er skjult indtil da', !vis('btn-roll'));
+  tjek('terningerne kan ikke kastes før åbningen', d.getElementById('throw').disabled);
+  tjek('blanke terninger før første kast',
+    d.querySelectorAll('#dice .die').length === 2 &&
+    d.querySelectorAll('#dice .die i.on').length === 0);
 
   console.log('\nHvem starter');
   let n = 0;
   while (vis('opening') && n++ < 25) { d.getElementById('btn-start').click(); await vent(30); }
   tjek('åbningen afgøres', !vis('opening'));
-  tjek('kast-knappen kommer frem', vis('btn-roll'));
+  tjek('terningerne kan nu tages', !d.getElementById('throw').disabled);
+  tjek('vinket vises første gang', vis('dice-hint'));
   tjek('starteren står i loggen',
     [...d.querySelectorAll('#log li')].some((l) => /begynder/.test(l.textContent)));
 
@@ -76,10 +80,28 @@ function tjek(navn, ok, ekstra) {
   d.getElementById('btn-continue').click();
   tjek('tilbage i spillet', vis('skaerm-spil'));
 
-  console.log('\nEn tur gennem laget mellem bræt og tilstand');
-  d.getElementById('btn-roll').click();
-  await vent(600);
-  tjek('terninger vist', d.querySelectorAll('#dice .die').length >= 1);
+  console.log('\nTerningerne tages op og kastes');
+  const kaster = d.getElementById('throw');
+  const ned = new w.Event('pointerdown', { bubbles: true });
+  ned.clientX = 100; ned.clientY = 100; ned.pointerId = 1;
+  kaster.dispatchEvent(ned);
+  await vent(120);
+  tjek('terningerne er i hånden', !!d.querySelector('.haand'));
+  tjek('terningerne i linjen er gemt imens', kaster.classList.contains('er-i-haanden'));
+
+  const flyt = new w.Event('pointermove', { bubbles: true });
+  flyt.clientX = 190; flyt.clientY = 60; flyt.pointerId = 1;
+  kaster.dispatchEvent(flyt);
+  await vent(80);
+
+  const op = new w.Event('pointerup', { bubbles: true });
+  op.clientX = 210; op.clientY = 40; op.pointerId = 1;
+  kaster.dispatchEvent(op);
+  await vent(1400);
+  tjek('hånden er væk igen', !d.querySelector('.haand'));
+  tjek('terningerne er tilbage i linjen', !kaster.classList.contains('er-i-haanden'));
+  tjek('der er slået', d.querySelectorAll('#dice .die i.on').length > 0);
+  tjek('vinket er væk efter første kast', !vis('dice-hint'));
 
   const kilde = d.querySelector('.rail .tray.is-source');
   tjek('spillerens bakke er markeret', !!kilde, kilde ? kilde.id : 'ingen');
