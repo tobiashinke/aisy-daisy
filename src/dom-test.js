@@ -132,7 +132,10 @@ function tjek(navn, ok, ekstra) {
 
   console.log('\nBakkerne');
   tjek('alle 15 brikker vises', d.querySelectorAll('#pool-A .kant').length === 15);
-  tjek('brikkerne i bakken står på kant', d.querySelectorAll('#pool-A .piece').length === 0);
+  tjek('bakken har ingen tekst', d.getElementById('pool-A').textContent.trim() === '',
+    JSON.stringify(d.getElementById('pool-A').textContent));
+  tjek('ophøjningen har ingen tekst',
+    d.querySelector('.ridge').textContent.trim() === '');
   tjek('ingen "+N" afkortning', d.querySelectorAll('.piece__more').length === 0);
 
   console.log('\nDelt skærm: brættet vender med turen');

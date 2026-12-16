@@ -154,10 +154,14 @@ function brikker(antal, ejer) {
   return html;
 }
 
-function kantBrikker(antal, ejer, flad) {
+// Brikker, der ligger fladt i en stak. De hjemslåede markeres, så man kan
+// se forskel på en brik, der venter, og en der er slået hjem.
+function kantBrikker(antal, ejer, hjem = 0) {
   let html = '';
-  const ekstra = flad ? ' kant--flad' : '';
-  for (let i = 0; i < antal; i++) html += `<span class="kant kant--${ejer}${ekstra}"></span>`;
+  for (let i = 0; i < antal; i++) {
+    const slåetHjem = i >= antal - hjem;
+    html += `<span class="kant kant--${ejer}${slåetHjem ? ' kant--hjem' : ''}"></span>`;
+  }
   return html;
 }
 
@@ -205,19 +209,16 @@ function tegn() {
   for (const s of ['A', 'B']) {
     const pulje = el('pool-' + s);
     const udenfor = game.waiting[s] + game.bar[s];
-    pulje.querySelector('.tray__label').textContent = NAVNE[s] + ' venter';
-    pulje.querySelector('.tray__pieces').innerHTML =
-      udenfor ? kantBrikker(udenfor, s, false) : '<span class="tray__empty">alle inde</span>';
-    pulje.querySelector('.tray__count').textContent =
-      game.bar[s] > 0 ? `${udenfor} · ${game.bar[s]} slået hjem` : `${udenfor}`;
+    pulje.setAttribute('aria-label',
+      `${NAVNE[s]}: ${udenfor} brikker udenfor` + (game.bar[s] ? `, heraf ${game.bar[s]} slået hjem` : ''));
+    pulje.querySelector('.tray__pieces').innerHTML = kantBrikker(udenfor, s, game.bar[s]);
     pulje.classList.toggle('is-hit', game.bar[s] > 0);
     pulje.classList.toggle('is-source', s === spiller && puljeKanVælges && !valgt);
     pulje.classList.toggle('is-selected', s === spiller && !!valgt && valgt.slags === 'pulje');
     pulje.disabled = !(s === spiller && (puljeKanVælges || (valgt && valgt.slags === 'pulje')));
 
     const bakke = el('off-' + s);
-    bakke.querySelector('.ridge__label').textContent = `${game.borne[s]}/15`;
-    bakke.querySelector('.ridge__pieces').innerHTML = kantBrikker(game.borne[s], s, true);
+    bakke.querySelector('.ridge__pieces').innerHTML = kantBrikker(game.borne[s], s);
     bakke.title = `${NAVNE[s]}: ${game.borne[s]} af 15 slået ud`;
     bakke.classList.toggle('is-target', !!målUdslag && s === spiller);
     bakke.disabled = !(målUdslag && s === spiller);
