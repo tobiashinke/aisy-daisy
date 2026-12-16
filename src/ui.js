@@ -75,9 +75,13 @@ function byggBræt() {
 /* Hver skærm viser brættet fra sin egen spillers side: ens egen indslags-
  * sektion nederst, ens egen udslagsbakke øverst, ens egen bunke forneden.
  *
- * Perspektivet ligger fast hele spillet igennem. Det skifter ikke, når
- * turen går videre — en plade, der vender under en, er værre end en plade,
- * man skal lære at læse fra sin egen side én gang.
+ * På en delt skærm vender pladen, når turen går videre: der sidder to
+ * mennesker ved den samme enhed, og hver af dem skal se sin egen bane
+ * nederst. Vendingen er samtidig turskiftet — man kan se på brættet, at
+ * det er blevet ens tur, uden at læse et navn.
+ *
+ * Online ligger perspektivet fast: der er kun én spiller ved skærmen, og
+ * en plade, der vender af sig selv, ville være forvirrende.
  *
  * Spiller 2's rejse er en spejling af spiller 1's, så et perspektivskift
  * er ikke andet end at de to rækker bytter plads.
@@ -86,9 +90,9 @@ function byggBræt() {
 let visning = 'A';
 
 function ønsketVisning() {
-  // Online sidder man på sin egen plads. Ellers ser man spillet som spiller 1.
-  if (store.slags === 'server') return store.minSide() || 'A';
-  return 'A';
+  if (store.slags === 'server') return store.minSide() || 'A';   // sin egen plads
+  if (tilstand === 'hotseat') return game.turn.player;           // delt skærm: følger turen
+  return 'A';                                                    // mod computeren: altid ens egen side
 }
 
 function anvendVisning() {
@@ -108,13 +112,25 @@ function anvendVisning() {
   skinne.appendChild(el('pool-' + visning));
 }
 
-// Kaldes ved hver tegning, men gør kun noget, når pladsen bliver kendt —
-// altså når man åbner et spil online og får at vide, hvilken side man er.
-function sikrVisning() {
+let vender = false;
+
+function sikrVisning(animer) {
   const ønsket = ønsketVisning();
-  if (ønsket === visning) return;
-  visning = ønsket;
-  anvendVisning();
+  if (ønsket === visning || vender) return;
+
+  const dæmpet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!animer || dæmpet) {
+    visning = ønsket;
+    anvendVisning();
+    return;
+  }
+
+  // Pladen drejes om sin vandrette akse, og indholdet byttes, mens den står på kant.
+  vender = true;
+  const plade = document.querySelector('.field');
+  plade.classList.add('vender');
+  setTimeout(() => { visning = ønsket; anvendVisning(); tegn(); }, 250);
+  setTimeout(() => { plade.classList.remove('vender'); vender = false; }, 520);
 }
 
 // ------------------------------------------------------------------ visning
@@ -136,7 +152,7 @@ function kantBrikker(antal, ejer, flad) {
 }
 
 function tegn() {
-  sikrVisning();
+  if (!låst && !hånd) sikrVisning(true);
   const t = game.turn;
   const spiller = t.player;
   const igang = åbning.afgjort;
@@ -706,7 +722,7 @@ async function startSpil(hvilken) {
   harKastet = false;
   await store.nytSpil();
   visning = ønsketVisning();
-  anvendVisning();
+  anvendVisning();   // ved spillets start sættes den uden animation
   visSkærm('spil');
   tegn();
 }

@@ -112,6 +112,14 @@ body {
   display: grid; grid-template-rows: 1fr 1fr; gap: 8px;
   background: var(--felt); border-radius: 8px; padding: 6px; min-width: 0;
 }
+/* Delt skærm: pladen drejes mod den, der har tur. Vendingen er turskiftet. */
+.board { perspective: 1600px; }
+.field.vender { animation: vender .5s ease-in-out; }
+@keyframes vender {
+  0%   { transform: rotateX(0deg); }
+  50%  { transform: rotateX(88deg); }
+  100% { transform: rotateX(0deg); }
+}
 .row { display: grid; grid-template-columns: repeat(6, 1fr) clamp(30px, 4.2vw, 46px) repeat(6, 1fr); min-width: 0; }
 
 .point {
