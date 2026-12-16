@@ -32,7 +32,16 @@ const el = (id) => document.getElementById(id);
 
 function erAI(p) { return tilstand === 'auto' || (tilstand === 'vs' && p === 'B'); }
 
+// Online venter man på modstanderen, før man kan gøre noget
+function venterPåModstander() { return tilstand === 'online' && store.venter; }
+
 function sætNavne() {
+  if (tilstand === 'online') {
+    const n = store.navne || {};
+    NAVNE.A = n.A || 'Spiller 1';
+    NAVNE.B = n.B || 'Modstanderen';
+    return;
+  }
   NAVNE.A = tilstand === 'auto' ? 'Computer 1' : 'Spiller 1';
   NAVNE.B = tilstand === 'hotseat' ? 'Spiller 2' : tilstand === 'auto' ? 'Computer 2' : 'Computeren';
 }
@@ -645,7 +654,7 @@ let rulleUr = null;
 let rammeUr = null;
 
 function kanKaste() {
-  if (låst || game.winner) return false;
+  if (låst || game.winner || venterPåModstander()) return false;
   if (!åbning.afgjort) return tilstand !== 'auto';
   if (erAI(game.turn.player)) return false;
   if (!store.kanHandle(game.turn.player)) return false;
@@ -658,51 +667,70 @@ function antalTerninger() {
   return game.turn.stage === 'await-roll-one' ? 1 : 2;
 }
 
-// --- i hånden -------------------------------------------------------
+// --- i hånden og i luften -------------------------------------------
+/* Terningerne er små genstande med deres egen bane. Hver har position,
+ * højde over bordet, fart og drej om to akser — og en skygge under sig,
+ * der fortæller hvor højt den er.
+ *
+ * Tyngdekraften trækker dem ned, de hopper, mister fart, og når slaget er
+ * afgjort, drejer de det sidste stykke om på det tal, der blev slået.
+ * Tallet findes ikke i animationen: den venter på det.
+ */
+
+const TYNGDE = 0.0036;     // px pr. millisekund i anden
+const HOP = 0.42;          // hvor meget fart en terning beholder i et hop
+const FRIKTION = 0.55;     // hvor meget den bremses vandret ved hvert hop
+
+let kastUr = null;
+let terninger = [];        // dem der er i luften eller i hånden
+let holder = false;
+let sidsteRamme = 0;
+
+function dæmpet() {
+  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function lavFlyver(ejer) {
+  const f = document.createElement('div');
+  f.className = 'flyver';
+  const skygge = document.createElement('span');
+  skygge.className = 'kast-skygge';
+  const kube = lavTerning(ejer);
+  f.appendChild(skygge);
+  f.appendChild(kube);
+  return { f, skygge, kube };
+}
 
 function tagOp(x, y) {
   const antal = antalTerninger();
-  const fra = el('dice').querySelectorAll('.d3');
-
-  hånd = document.createElement('div');
-  hånd.className = 'haand';
   const ejere = åbning.afgjort
     ? Array.from({ length: antal }, () => game.turn.player)
     : ['A', 'B'];
-  for (let i = 0; i < antal; i++) hånd.appendChild(lavTerning(ejere[i]));
+
+  hånd = document.createElement('div');
+  hånd.className = 'kast-lag';
   document.body.appendChild(hånd);
-  fra.forEach((d) => { d.style.visibility = 'hidden'; });
+  el('dice').querySelectorAll('.d3').forEach((d) => { d.style.visibility = 'hidden'; });
 
-  greb = { mål: { x, y }, nu: { x, y }, vinkel: 0, spor: [{ t: performance.now(), x, y }] };
-  flyt();
-  rulleUr = setInterval(ryst, 90);
-  ryst();
-  rammeUr = requestAnimationFrame(følg);
-}
+  terninger = [];
+  for (let i = 0; i < antal; i++) {
+    const { f, skygge, kube } = lavFlyver(ejere[i]);
+    hånd.appendChild(f);
+    terninger.push({
+      el: f, skygge, kube, ejer: ejere[i],
+      x: x + (i - (antal - 1) / 2) * 34, y,
+      z: 34, vx: 0, vy: 0, vz: 0,
+      rx: Math.random() * 360, ry: Math.random() * 360,
+      vrx: 0.12, vry: 0.18,
+      mål: null, faldet: false, hvilende: false,
+    });
+  }
 
-function ryst() {
-  if (!hånd) return;
-  hånd.querySelectorAll('.d3').forEach((d) => {
-    d.style.transition = 'transform .12s linear';
-    d.style.transform = drej(1 + Math.floor(Math.random() * 6), Math.random() * 60 - 30);
-  });
-}
-
-function flyt() {
-  if (!hånd || !greb) return;
-  const b = hånd.getBoundingClientRect();
-  hånd.style.left = (greb.nu.x - b.width / 2) + 'px';
-  hånd.style.top = (greb.nu.y - b.height / 2) + 'px';
-}
-
-// Terningerne hænger en smule efter fingeren. Det er dét, der får dem til at
-// føles som noget, man holder, i stedet for noget, der sidder fast på den.
-function følg() {
-  if (!greb) return;
-  greb.nu.x += (greb.mål.x - greb.nu.x) * 0.3;
-  greb.nu.y += (greb.mål.y - greb.nu.y) * 0.3;
-  flyt();
-  rammeUr = requestAnimationFrame(følg);
+  greb = { mål: { x, y }, spor: [{ t: performance.now(), x, y }] };
+  holder = true;
+  sidsteRamme = performance.now();
+  tegnFlyvere();
+  kastUr = requestAnimationFrame(ramme);
 }
 
 function fart() {
@@ -711,53 +739,199 @@ function fart() {
   if (spor.length < 2) return { x: 0, y: 0 };
   const a = spor[0], b = spor[spor.length - 1];
   const dt = Math.max(16, b.t - a.t);
-  return { x: (b.x - a.x) / dt * 16, y: (b.y - a.y) / dt * 16 };
+  return { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt };
+}
+
+// --- banen -----------------------------------------------------------
+
+function ramme(nu) {
+  const dt = Math.min(34, nu - sidsteRamme);
+  sidsteRamme = nu;
+
+  if (holder) {
+    // Terningerne hænger efter fingeren og ruller langsomt i hånden
+    terninger.forEach((d, i) => {
+      const forskydning = (i - (terninger.length - 1) / 2) * 34;
+      d.x += ((greb.mål.x + forskydning) - d.x) * 0.3;
+      d.y += (greb.mål.y - d.y) * 0.3;
+      d.z += (36 - d.z) * 0.2;
+      d.rx += d.vrx * dt;
+      d.ry += d.vry * dt;
+    });
+  } else {
+    terninger.forEach((d) => {
+      if (d.hvilende) return;
+
+      if (d.landing) {
+        // Det sidste stykke: drej om på det tal, der blev slået
+        d.landing.t += dt;
+        const k = Math.min(1, d.landing.t / 260);
+        const e = 1 - Math.pow(1 - k, 3);
+        d.rx = d.landing.rx0 + (d.landing.rx1 - d.landing.rx0) * e;
+        d.ry = d.landing.ry0 + (d.landing.ry1 - d.landing.ry0) * e;
+        d.x = d.landing.x0 + (d.landing.x1 - d.landing.x0) * e;
+        d.y = d.landing.y0 + (d.landing.y1 - d.landing.y0) * e;
+        d.z = (1 - e) * d.landing.z0;
+        if (k >= 1) d.hvilende = true;
+        return;
+      }
+
+      d.vz -= TYNGDE * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.z += d.vz * dt;
+      d.rx += d.vrx * dt;
+      d.ry += d.vry * dt;
+
+      if (d.z <= 0) {
+        d.z = 0;
+        d.faldet = true;
+        if (Math.abs(d.vz) < 0.14) {
+          d.vz = 0; d.vx *= 0.3; d.vy *= 0.3;
+          d.vrx *= 0.3; d.vry *= 0.3;
+        } else {
+          d.vz = -d.vz * HOP;
+          d.vx *= FRIKTION; d.vy *= FRIKTION;
+          d.vrx *= 0.5; d.vry *= 0.5;
+        }
+      }
+
+      // Når slaget er kendt, og terningen er faldet til ro, lægger den sig
+      if (d.mål !== null && d.faldet && Math.abs(d.vz) < 0.2) {
+        læg(d);
+      }
+    });
+  }
+
+  tegnFlyvere();
+
+  if (terninger.length && terninger.every((d) => d.hvilende)) {
+    færdigKastet();
+    return;
+  }
+  kastUr = requestAnimationFrame(ramme);
+}
+
+/* Drej den korteste vej om på den rigtige side — og aldrig baglæns,
+ * så bevægelsen fortsætter i samme retning, til den stopper. */
+function nærmeste(fra, til, retning) {
+  let m = til + Math.round((fra - til) / 360) * 360;
+  if (retning > 0 && m < fra) m += 360;
+  if (retning < 0 && m > fra) m -= 360;
+  return m;
+}
+
+function læg(d) {
+  const [tx, ty] = DREJ[d.mål] || DREJ[1];
+  d.landing = {
+    t: 0,
+    rx0: d.rx, ry0: d.ry,
+    rx1: nærmeste(d.rx, tx, d.vrx), ry1: nærmeste(d.ry, ty, d.vry),
+    x0: d.x, y0: d.y, x1: d.hvilePunkt ? d.hvilePunkt.x : d.x, y1: d.hvilePunkt ? d.hvilePunkt.y : d.y,
+    z0: d.z,
+  };
+}
+
+function tegnFlyvere() {
+  terninger.forEach((d) => {
+    d.el.style.left = d.x + 'px';
+    d.el.style.top = d.y + 'px';
+    const løft = Math.max(0, d.z);
+    d.kube.style.transform =
+      `translateY(${-løft}px) rotateX(-7deg) rotateY(9deg) rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
+    const n = Math.max(0, 1 - løft / 160);
+    d.skygge.style.transform = `scale(${0.55 + n * 0.45})`;
+    d.skygge.style.opacity = 0.12 + n * 0.3;
+  });
 }
 
 // --- kastet ---------------------------------------------------------
 
 async function kastes(v) {
-  if (!greb) return;
-  const fra = { x: greb.nu.x, y: greb.nu.y };
+  if (!greb || !holder) return;
   greb = null;
-  cancelAnimationFrame(rammeUr);
+  holder = false;
 
   låst = true;
   harKastet = true;
+  tegnKnapper();
 
   const erÅbning = !åbning.afgjort;
   const svar = erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null);
 
-  // Hvor lander de? Der, hvor de blev kastet hen — men inde på ens egen halvdel.
   const plade = document.querySelector('.field').getBoundingClientRect();
   const harMål = plade.width > 0 && plade.height > 0;
-  const længde = Math.min(260, Math.hypot(v.x, v.y) * 9);
-  const n = Math.hypot(v.x, v.y) || 1;
-  const sigte = Math.hypot(v.x, v.y) < 0.6
-    ? { x: plade.left + plade.width * 0.7, y: plade.top + plade.height * 0.72 }
-    : { x: fra.x + v.x / n * længde, y: fra.y + v.y / n * længde };
 
-  const pct = (værdi, lav, høj) => Math.max(lav, Math.min(høj, værdi));
-  const landing = harMål
-    ? [0, 1].map((i) => ({
-        x: pct((sigte.x - plade.left) / plade.width * 100 + (i ? 11 : -2), 6, 84),
-        y: pct((sigte.y - plade.top) / plade.height * 100 + (i ? 4 : -2), 54, 80),
-        vri: Math.random() * 50 - 25,
-      }))
-    : [0, 1].map((i) => ({ x: 58 + i * 12, y: 64 + i * 5, vri: Math.random() * 50 - 25 }));
+  // Hvor skal de lande? Under åbningen én i hver halvdel. Ellers derhen,
+  // hvor man kastede dem — men inde på ens egen halvdel af brættet.
+  const steder = erÅbning ? åbningsSteder() : null;
+  const sigte = terninger.map((d, i) => {
+    if (!harMål) return { x: d.x + v.x * 120, y: d.y + v.y * 120 };
+    if (steder) {
+      return {
+        x: plade.left + plade.width * (steder[i].x + 1.5) / 100,
+        y: plade.top + plade.height * (steder[i].y + 5) / 100,
+      };
+    }
+    const længde = Math.min(300, Math.hypot(v.x, v.y) * 240);
+    const n = Math.hypot(v.x, v.y) || 1;
+    const sving = (i - 0.5) * 30;
+    let x = (Math.hypot(v.x, v.y) < 0.12 ? plade.left + plade.width * 0.66 : d.x + v.x / n * længde) + sving;
+    let y = (Math.hypot(v.x, v.y) < 0.12 ? plade.top + plade.height * 0.72 : d.y + v.y / n * længde) + sving * 0.4;
+    // hold dem inde på pladen, i spillerens egen halvdel
+    x = Math.max(plade.left + plade.width * 0.08, Math.min(plade.left + plade.width * 0.88, x));
+    y = Math.max(plade.top + plade.height * 0.55, Math.min(plade.top + plade.height * 0.86, y));
+    return { x, y };
+  });
 
-  const top = { x: (fra.x + sigte.x) / 2, y: Math.min(fra.y, sigte.y) - 70 };
-  await animerFlugt(fra, top, sigte);
-  clearInterval(rulleUr); rulleUr = null;
+  // Giv hver terning den fart, der får den til at lande på sit sigte
+  const T = 520;
+  terninger.forEach((d, i) => {
+    d.hvilePunkt = sigte[i];
+    d.vx = (sigte[i].x - d.x) / T;
+    d.vy = (sigte[i].y - d.y) / T;
+    d.vz = TYNGDE * T / 2 + d.z / T;
+    const vri = () => (0.5 + Math.random() * 0.8) * (Math.random() < 0.5 ? -1 : 1);
+    d.vrx = vri(); d.vry = vri();
+  });
 
+  if (dæmpet()) terninger.forEach((d) => { d.vz = 0; d.vrx = 0; d.vry = 0; });
+
+  // Slaget afgøres, mens de er i luften. Terningerne lægger sig først,
+  // når svaret er der — så animationen kan ikke finde på et tal.
   const starter = await svar;
   if (erÅbning && starter) {
     await store.nytSpil({ starts: starter });
     game.log.push(åbning.besked);
   }
 
-  terningSteder = landing;
+  const t = game.turn;
+  const sidste = t.rolls[t.rolls.length - 1];
+  let værdier;
+  if (erÅbning) værdier = [åbning.A, åbning.B];
+  else if (!sidste) værdier = terninger.map(() => 1);
+  else værdier = sidste.single ? [sidste.dice[0]] : sidste.dice;
+
+  terninger.forEach((d, i) => { d.mål = værdier[i] || værdier[0]; });
+  if (dæmpet()) terninger.forEach((d) => læg(d));
+}
+
+function færdigKastet() {
+  cancelAnimationFrame(kastUr);
+  kastUr = null;
+
+  // Hvor de endte, bliver hvor de ligger på brættet
+  const plade = document.querySelector('.field').getBoundingClientRect();
+  if (plade.width > 0 && åbning.afgjort) {
+    terningSteder = terninger.map((d) => ({
+      x: Math.max(6, Math.min(86, (d.x - plade.left) / plade.width * 100)),
+      y: Math.max(52, Math.min(82, (d.y - plade.top) / plade.height * 100)),
+      vri: 0,
+    }));
+  }
+
   if (hånd) { hånd.remove(); hånd = null; }
+  terninger = [];
   el('dice').querySelectorAll('.d3').forEach((d) => { d.style.visibility = ''; });
 
   valgt = null;
@@ -765,34 +939,14 @@ async function kastes(v) {
   tegn();
 }
 
-function animerFlugt(fra, top, slut) {
-  return new Promise((færdig) => {
-    const start = performance.now();
-    const tid = 640;
-    const skridt = (nu) => {
-      const t = Math.min(1, (nu - start) / tid);
-      const e = 1 - Math.pow(1 - t, 2.2);
-      // bue: op mod toppunktet, derefter ned i bordet
-      const x = (1 - e) * (1 - e) * fra.x + 2 * (1 - e) * e * top.x + e * e * slut.x;
-      const y = (1 - e) * (1 - e) * fra.y + 2 * (1 - e) * e * top.y + e * e * slut.y;
-      if (hånd) {
-        const b = hånd.getBoundingClientRect();
-        hånd.style.left = (x - b.width / 2) + 'px';
-        hånd.style.top = (y - b.height / 2) + 'px';
-      }
-      if (t < 1) requestAnimationFrame(skridt);
-      else færdig();
-    };
-    requestAnimationFrame(skridt);
-  });
-}
-
 // Computeren kaster også — bare uden en finger.
 function kast() {
   if (låst || game.winner || greb) return;
   const plade = document.querySelector('.field').getBoundingClientRect();
-  tagOp(plade.left + plade.width * 0.66, plade.top + plade.height * 0.7);
-  setTimeout(() => kastes({ x: (Math.random() - 0.5) * 7, y: -2.5 }), 220);
+  const x = plade.width ? plade.left + plade.width * 0.3 : 100;
+  const y = plade.height ? plade.top + plade.height * 0.62 : 100;
+  tagOp(x, y);
+  setTimeout(() => kastes({ x: 0.35 + Math.random() * 0.3, y: -0.12 }), 260);
 }
 
 // --- berøring -------------------------------------------------------
@@ -814,7 +968,7 @@ function kobTerninger() {
     if (greb.spor.length > 8) greb.spor.shift();
   });
 
-  const slip = () => { if (greb) kastes(fart()); };
+  const slip = () => { if (greb && holder) kastes(fart()); };
   lag.addEventListener('pointerup', slip);
   lag.addEventListener('pointercancel', slip);
 }
@@ -898,8 +1052,9 @@ function skiftTilstand(v) {
 let spilIGang = false;
 
 function visSkærm(hvilken) {
-  el('skaerm-menu').hidden = hvilken !== 'menu';
-  el('skaerm-spil').hidden = hvilken !== 'spil';
+  ['menu', 'online', 'venter', 'spil'].forEach((navn) => {
+    el('skaerm-' + navn).hidden = hvilken !== navn;
+  });
   if (hvilken === 'menu') opdaterMenu();
   if (window.scrollY) window.scrollTo(0, 0);
 }
@@ -917,6 +1072,7 @@ function opdaterMenu() {
 }
 
 async function startSpil(hvilken) {
+  if (store.slags === 'server') { store.stop(); store = createLocalStore(); store.lyt((g) => { game = g; }); }
   skiftTilstand(hvilken);
   clearTimeout(aiUr); aiUr = null;
   åbning = { afgjort: false, A: null, B: null, besked: '' };
@@ -929,6 +1085,157 @@ async function startSpil(hvilken) {
   anvendVisning();   // ved spillets start sættes den uden animation
   visSkærm('spil');
   tegn();
+}
+
+// ------------------------------------------------------------------ mod en ven
+/* To mennesker, to skærme, intet login.
+ *
+ * Den ene starter et spil og får en kode på seks tegn. Koden er adgangen:
+ * den anden skriver den ind — eller åbner linket, hvor den står i forvejen.
+ *
+ * Hver spiller får sin egen hemmelige pladskode, som bliver i browseren.
+ * Den, der opretter, ser aldrig modstanderens. Så kan man ikke komme til
+ * at dele et link, der lader nogen spille ens egne træk.
+ */
+
+let harServer = null;   // null = ikke undersøgt endnu
+
+const HUSK = {
+  læs(nøgle) { try { return localStorage.getItem('aisy.' + nøgle); } catch (e) { return null; } },
+  skriv(nøgle, værdi) { try { localStorage.setItem('aisy.' + nøgle, værdi); } catch (e) { /* privat vindue */ } },
+};
+
+function mitNavn() {
+  const felt = el('navn-felt');
+  const navn = (felt.value || '').trim();
+  if (navn) HUSK.skriv('navn', navn);
+  return navn;
+}
+
+function onlineFejl(besked) {
+  const p = el('online-fejl');
+  p.hidden = !besked;
+  p.textContent = besked || '';
+}
+
+async function undersøgServer() {
+  if (harServer !== null) return harServer;
+  harServer = await API.findes();
+  if (!harServer) {
+    el('online-sub').textContent = 'Kræver udgaven på jeres eget link';
+  }
+  return harServer;
+}
+
+async function visOnline() {
+  onlineFejl('');
+  el('navn-felt').value = HUSK.læs('navn') || '';
+  el('kode-felt').value = '';
+  visSkærm('online');
+  if (!el('navn-felt').value) el('navn-felt').focus();
+
+  // Uden server kan man se skærmen, men ikke oprette noget. Sig hvorfor.
+  const klar = await undersøgServer();
+  el('btn-opret').disabled = !klar;
+  el('btn-deltag').disabled = !klar;
+  if (!klar) {
+    onlineFejl('Spil mod en ven virker kun i den udgave, der ligger på jeres eget link — ikke her.');
+  }
+}
+
+async function opretSpil() {
+  const navn = mitNavn();
+  if (!navn) { onlineFejl('Skriv dit navn først.'); el('navn-felt').focus(); return; }
+  el('btn-opret').disabled = true;
+  onlineFejl('');
+  try {
+    const svar = await API.opret(navn);
+    HUSK.skriv('plads.' + svar.kode, svar.plads);
+    åbneSpil(svar.kode, svar.plads, svar);
+    el('kode-vist').textContent = svar.kode;
+    visSkærm('venter');
+  } catch (e) {
+    onlineFejl(e.message);
+  } finally {
+    el('btn-opret').disabled = false;
+  }
+}
+
+async function deltagISpil(kodeFraLink) {
+  const navn = mitNavn();
+  const kode = (kodeFraLink || el('kode-felt').value || '').trim().toUpperCase();
+  if (!navn) { onlineFejl('Skriv dit navn først.'); el('navn-felt').focus(); return; }
+  if (kode.length < 4) { onlineFejl('Koden er på seks tegn.'); return; }
+  el('btn-deltag').disabled = true;
+  onlineFejl('');
+  try {
+    const svar = await API.deltag(kode, navn);
+    HUSK.skriv('plads.' + kode, svar.plads);
+    åbneSpil(kode, svar.plads, svar);
+    visSkærm('spil');
+    tegn();
+  } catch (e) {
+    onlineFejl(e.message);
+  } finally {
+    el('btn-deltag').disabled = false;
+  }
+}
+
+function åbneSpil(kode, plads, start) {
+  store.stop();
+  clearTimeout(aiUr); aiUr = null;
+  tilstand = 'online';
+  store = createRemoteStore({ kode, plads, start });
+  store.lyt((g) => {
+    game = g;
+    if (!game) return;
+    åbning.afgjort = true;      // serveren har allerede valgt, hvem der begynder
+    spilIGang = true;
+    if (el('skaerm-venter').hidden === false && store.navne && store.navne.B) {
+      visSkærm('spil');         // modstanderen er kommet
+    }
+    sætNavne();
+    tegn();
+  });
+  store.start();
+}
+
+function kopiérLink() {
+  const kode = el('kode-vist').textContent.trim();
+  const link = location.origin + location.pathname + '?spil=' + kode;
+  const kvittering = () => {
+    el('kopi-kvittering').hidden = false;
+    setTimeout(() => { el('kopi-kvittering').hidden = true; }, 2200);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(kvittering, () => {
+      el('kode-vist').textContent = kode;   // kopiering nægtet: koden kan læses højt
+      onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
+    });
+  } else {
+    onlineFejl('Kopiering virker ikke her. Læs koden højt i stedet.');
+  }
+}
+
+// Åbner nogen et link med en kode i, skal de bare skrive deres navn
+async function kodeFraAdressen() {
+  const m = /[?&]spil=([A-Za-z0-9]{4,8})/.exec(location.search);
+  if (!m) return false;
+  const kode = m[1].toUpperCase();
+  if (!(await undersøgServer())) return false;
+
+  const gemt = HUSK.læs('plads.' + kode);
+  if (gemt) {
+    // Vi har spillet før på denne enhed — gå direkte ind
+    åbneSpil(kode, gemt);
+    visSkærm('spil');
+    tegn();
+    return true;
+  }
+  visOnline();
+  el('kode-felt').value = kode;
+  el('navn-felt').focus();
+  return true;
 }
 
 // ------------------------------------------------------------------ regelarket
@@ -949,6 +1256,14 @@ document.querySelectorAll('[data-start]').forEach((b) => {
 });
 el('btn-continue').addEventListener('click', () => { visSkærm('spil'); tegn(); });
 el('btn-menu').addEventListener('click', () => visSkærm('menu'));
+el('btn-online').addEventListener('click', visOnline);
+el('online-tilbage').addEventListener('click', () => visSkærm('menu'));
+el('venter-tilbage').addEventListener('click', () => visSkærm('menu'));
+el('btn-opret').addEventListener('click', opretSpil);
+el('btn-deltag').addEventListener('click', () => deltagISpil());
+el('btn-kopier').addEventListener('click', kopiérLink);
+el('kode-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') deltagISpil(); });
+el('navn-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('kode-felt').focus(); });
 el('btn-rules').addEventListener('click', () => visRegler(true));
 el('btn-rules-2').addEventListener('click', () => visRegler(true));
 el('btn-close').addEventListener('click', () => visRegler(false));
@@ -964,4 +1279,6 @@ if (/[?&]auto=1\b/.test(location.search)) {
   sætNavne();
   visSkærm('menu');
   tegn();
+  // Findes serveren? Og kom nogen ind via et link med en kode i?
+  kodeFraAdressen().then((gik) => { if (!gik) undersøgServer(); });
 }

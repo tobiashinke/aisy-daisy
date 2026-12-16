@@ -39,6 +39,39 @@ function tjek(navn, ok, ekstra) {
     !/computer mod computer/i.test(d.getElementById('skaerm-menu').textContent
       + d.getElementById('skaerm-spil').textContent));
 
+  console.log('\nSpil mod en ven');
+  tjek('menuen har det tredje spil', !!d.getElementById('btn-online'));
+  d.getElementById('btn-online').click();
+  await vent(80);
+  tjek('opsætningsskærmen vises', vis('skaerm-online'));
+  tjek('der er et navnefelt', !!d.getElementById('navn-felt'));
+  tjek('der er et kodefelt', !!d.getElementById('kode-felt'));
+
+  tjek('uden server siger skærmen hvorfor',
+    /eget link/i.test(d.getElementById('online-fejl').textContent),
+    d.getElementById('online-fejl').textContent);
+  tjek('og knapperne er slået fra',
+    d.getElementById('btn-opret').disabled && d.getElementById('btn-deltag').disabled);
+
+  // Lad som om serveren er der, og prøv validering af felterne
+  d.getElementById('btn-opret').disabled = false;
+  d.getElementById('btn-deltag').disabled = false;
+  d.getElementById('btn-opret').click();
+  await vent(120);
+  tjek('uden navn kommer der en besked',
+    /navn/i.test(d.getElementById('online-fejl').textContent),
+    d.getElementById('online-fejl').textContent);
+
+  d.getElementById('navn-felt').value = 'Tobias';
+  d.getElementById('kode-felt').value = 'ABC';
+  d.getElementById('btn-deltag').click();
+  await vent(120);
+  tjek('en for kort kode afvises', /seks tegn/i.test(d.getElementById('online-fejl').textContent),
+    d.getElementById('online-fejl').textContent);
+
+  d.getElementById('online-tilbage').click();
+  tjek('man kan gå tilbage til menuen', vis('skaerm-menu'));
+
   console.log('\nRegelarket fra menuen');
   d.getElementById('btn-rules').click();
   tjek('arket åbner', vis('sheet'));
@@ -145,7 +178,7 @@ function tjek(navn, ok, ekstra) {
   Object.defineProperty(ned2, 'target', { value: lag.querySelector('.d3') });
   lag.dispatchEvent(ned2);
   await vent(120);
-  tjek('terningerne er i hånden', !!d.querySelector('.haand'));
+  tjek('terningerne er i hånden', !!d.querySelector('.kast-lag'));
   tjek('de er løftet fra brættet',
     d.querySelector('.terninger .d3').style.visibility === 'hidden');
   for (const [slags, x, y] of [['pointermove', 260, 180], ['pointerup', 300, 220]]) {
@@ -155,7 +188,7 @@ function tjek(navn, ok, ekstra) {
     await vent(60);
   }
   await vent(1500);
-  tjek('hånden er væk igen', !d.querySelector('.haand'));
+  tjek('hånden er væk igen', !d.querySelector('.kast-lag'));
   tjek('terningerne ligger på brættet igen',
     d.querySelector('.terninger .d3').style.visibility !== 'hidden');
   // Hvor de lander afhænger af brættets mål, som en hovedløs browser ikke har.

@@ -87,6 +87,41 @@ body {
 .valg:active { transform: translateY(1px); }
 .valg b { font-weight: 700; font-size: 16px; }
 .valg small { color: var(--dæmpet); font-size: 13.5px; }
+/* ================================================================= opsætning */
+.opsaet {
+  flex: 1; display: flex; flex-direction: column; gap: 14px;
+  max-width: 420px; margin: 0 auto; width: 100%; padding-block: 8px 28px;
+  justify-content: center;
+}
+.opsaet__top { display: flex; }
+.opsaet__titel { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; margin: 8px 0 0; }
+.opsaet__under { color: var(--dæmpet); font-size: 14px; margin: 0; }
+.opsaet__fejl { color: var(--rød); font-size: 14px; font-weight: 600; margin: 0; }
+
+.felt { display: flex; flex-direction: column; gap: 6px; }
+.felt span { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--dæmpet); }
+.felt input {
+  appearance: none; font: inherit; font-size: 17px; font-weight: 600;
+  padding: 13px 15px; border-radius: 12px;
+  border: 1px solid var(--linje); background: var(--flade); color: var(--ink);
+}
+.felt input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+#kode-felt { text-transform: uppercase; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+
+.act.stor { width: 100%; padding: 14px 18px; font-size: 16px; border-radius: 12px; }
+.eller { display: flex; align-items: center; gap: 12px; color: var(--dæmpet); font-size: 12px; }
+.eller::before, .eller::after { content: ''; flex: 1; height: 1px; background: var(--linje); }
+
+.kode {
+  font-size: clamp(34px, 11vw, 52px); font-weight: 800; letter-spacing: .14em;
+  text-align: center; padding: 20px 10px; border-radius: 14px;
+  background: var(--flade); border: 1px solid var(--linje);
+  font-variant-numeric: tabular-nums;
+}
+.venter-linje { display: flex; align-items: center; gap: 10px; color: var(--dæmpet); font-size: 14px; justify-content: center; }
+.prik-puls { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: pulser 1.3s ease-in-out infinite; }
+@keyframes pulser { 50% { opacity: .25; } }
+
 /* ================================================================= spilskærm */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bar__knap {
@@ -263,8 +298,19 @@ body {
 .kast-knap:active { transform: translate(-50%, calc(-50% + 1px)); }
 @keyframes dukkerOp { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(.94); } }
 
-.haand { position: fixed; z-index: 70; pointer-events: none; display: flex; gap: 12px; perspective: 700px; }
-.haand .d3 { position: relative; --d: 46px; transition: none; }
+/* Laget hvor terningerne er i luften. Hver terning flyver for sig med sin
+   egen bane, sit eget drej og sin egen skygge på bordet under sig. */
+.kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 900px; }
+.flyver { position: absolute; width: 0; height: 0; }
+.flyver .d3 {
+  position: absolute; left: 0; top: 0; --d: 42px; transition: none;
+  margin-left: -21px; margin-top: -21px;
+}
+.kast-skygge {
+  position: absolute; left: 0; top: 0; width: 42px; height: 15px;
+  margin-left: -21px; margin-top: -7px; border-radius: 50%;
+  background: rgba(0,0,0,.4); filter: blur(3px);
+}
 
 /* En kort besked hen over brættet */
 .melding {
@@ -329,6 +375,9 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="valg" type="button" id="btn-continue" hidden>
         <b>Fortsæt spillet</b><small id="continue-sub">Spillet er i gang</small>
       </button>
+      <button class="valg" type="button" id="btn-online">
+        <b>Spil mod en ven</b><small id="online-sub">Hver sin skærm, hvor som helst</small>
+      </button>
       <button class="valg" type="button" data-start="hotseat">
         <b>To spillere</b><small>På den samme skærm, på skift</small>
       </button>
@@ -339,6 +388,47 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <b>Spilleregler</b><small>Alle regler, til at slå op i undervejs</small>
       </button>
     </nav>
+  </section>
+
+  <section class="opsaet" id="skaerm-online" hidden>
+    <div class="opsaet__top">
+      <button class="bar__knap" id="online-tilbage" type="button">‹ Menu</button>
+    </div>
+    <h2 class="opsaet__titel">Spil mod en ven</h2>
+    <p class="opsaet__under">I spiller hver for sig. Den ene starter et spil og deler koden.</p>
+
+    <label class="felt">
+      <span>Hvad hedder du?</span>
+      <input id="navn-felt" type="text" maxlength="24" autocomplete="name" placeholder="Dit navn" enterkeyhint="done">
+    </label>
+
+    <button class="act stor" id="btn-opret" type="button">Start et nyt spil</button>
+
+    <div class="eller"><span>eller</span></div>
+
+    <label class="felt">
+      <span>Har du fået en kode?</span>
+      <input id="kode-felt" type="text" maxlength="6" placeholder="K7M4PQ" autocapitalize="characters"
+             autocomplete="off" spellcheck="false" enterkeyhint="go">
+    </label>
+    <button class="act act--ghost stor" id="btn-deltag" type="button">Deltag i spillet</button>
+
+    <p class="opsaet__fejl" id="online-fejl" hidden></p>
+  </section>
+
+  <section class="opsaet" id="skaerm-venter" hidden>
+    <div class="opsaet__top">
+      <button class="bar__knap" id="venter-tilbage" type="button">‹ Menu</button>
+    </div>
+    <h2 class="opsaet__titel">Spillet er klar</h2>
+    <p class="opsaet__under">Giv koden til den, du vil spille mod. I behøver ikke være samme sted.</p>
+
+    <div class="kode" id="kode-vist">······</div>
+
+    <button class="act stor" id="btn-kopier" type="button">Kopiér link</button>
+    <p class="opsaet__under" id="kopi-kvittering" hidden>Linket er kopieret</p>
+
+    <div class="venter-linje"><span class="prik-puls"></span><span id="venter-tekst">Venter på din modstander…</span></div>
   </section>
 
   <section id="skaerm-spil" hidden>
