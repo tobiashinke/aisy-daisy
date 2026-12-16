@@ -53,18 +53,32 @@ function tjek(navn, ok, ekstra) {
   tjek('menuen er væk', !vis('skaerm-menu'));
   tjek('24 felter tegnet', d.querySelectorAll('.point').length === 24);
   tjek('to ophøjninger', d.querySelectorAll('.ridge').length === 2);
-  tjek('åbningskastet vises', vis('opening'));
-  tjek('terningerne kan ikke kastes før åbningen', d.getElementById('throw').disabled);
+  tjek('ingen særskilt åbningsbjælke', !d.getElementById('opening'));
+  tjek('terningerne kan kastes med det samme', !d.getElementById('throw').disabled);
+  tjek('vinket forklarer åbningskastet',
+    /hvem der begynder/i.test(d.getElementById('dice-hint').textContent));
   tjek('blanke terninger før første kast',
     d.querySelectorAll('#dice .die').length === 2 &&
     d.querySelectorAll('#dice .die i.on').length === 0);
 
-  console.log('\nHvem starter');
+  console.log('\nHvem starter — med de samme terninger');
+  const kastEnGang = async () => {
+    const k = d.getElementById('throw');
+    for (const [slags, x, y] of [['pointerdown', 100, 100], ['pointermove', 170, 70], ['pointerup', 190, 50]]) {
+      const ev = new w.Event(slags, { bubbles: true });
+      ev.clientX = x; ev.clientY = y; ev.pointerId = 1;
+      k.dispatchEvent(ev);
+      await vent(60);
+    }
+    await vent(1300);
+  };
   let n = 0;
-  while (vis('opening') && n++ < 25) { d.getElementById('btn-start').click(); await vent(30); }
-  tjek('åbningen afgøres', !vis('opening'));
-  tjek('terningerne kan nu tages', !d.getElementById('throw').disabled);
-  tjek('vinket vises første gang', vis('dice-hint'));
+  while (!d.querySelector('.moves--start') && n++ < 5) await kastEnGang();
+  tjek('åbningskastet viser to terninger', d.querySelectorAll('#dice .die i.on').length > 0);
+  n = 0;
+  while (/kast igen/i.test(d.getElementById('dice-hint').textContent) && n++ < 25) await kastEnGang();
+  tjek('en starter er fundet',
+    /begynder/.test(d.querySelector('.moves--start') ? d.querySelector('.moves--start').textContent : ''));
   tjek('starteren står i loggen',
     [...d.querySelectorAll('#log li')].some((l) => /begynder/.test(l.textContent)));
 
@@ -80,7 +94,7 @@ function tjek(navn, ok, ekstra) {
   d.getElementById('btn-continue').click();
   tjek('tilbage i spillet', vis('skaerm-spil'));
 
-  console.log('\nTerningerne tages op og kastes');
+  console.log('\nTurens kast, med det samme greb');
   const kaster = d.getElementById('throw');
   const ned = new w.Event('pointerdown', { bubbles: true });
   ned.clientX = 100; ned.clientY = 100; ned.pointerId = 1;

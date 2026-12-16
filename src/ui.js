@@ -26,7 +26,7 @@ let valgt = null;          // null | {slags:'pulje'} | {slags:'felt', felt:n}
 let låst = false;          // mens en brik glider
 let tilstand = 'hotseat';  // hotseat | vs | auto
 let aiUr = null;
-let åbning = { afgjort: false };
+let åbning = { afgjort: false, A: null, B: null, besked: '' };
 
 const el = (id) => document.getElementById(id);
 
@@ -149,9 +149,10 @@ function tegn() {
     bakke.disabled = !(målUdslag && s === spiller);
   }
 
-  el('turn-name').textContent = NAVNE[spiller];
+  // Før åbningskastet har ingen tur endnu — så står der ikke et navn.
+  el('turn-name').textContent = igang ? NAVNE[spiller] : 'Hvem begynder?';
   el('turn-dot').className = 'dot dot--' + spiller;
-  tegnÅbning();
+  el('turn-dot').hidden = !igang;
   tegnTerninger();
   tegnKnapper();
   tegnLog();
@@ -163,17 +164,6 @@ function tegn() {
   planlægAI();
 }
 
-function tegnÅbning() {
-  const p = el('opening');
-  p.hidden = åbning.afgjort;
-  if (åbning.afgjort) return;
-  const res = el('opening-res');
-  if (!åbning.A) { res.innerHTML = ''; return; }
-  res.innerHTML =
-    `${NAVNE.A} ${terning(åbning.A)} &nbsp; ${NAVNE.B} ${terning(åbning.B)}` +
-    (åbning.besked ? ` &nbsp; <b>${åbning.besked}</b>` : '');
-}
-
 // Terningerne vises som de blev slået — to ved et dobbeltslag, ikke fire.
 // Antallet af træk, der er tilbage, står ved siden af.
 function tegnTerninger() {
@@ -182,12 +172,20 @@ function tegnTerninger() {
   const træk = el('moves');
   const sidste = t.rolls[t.rolls.length - 1];
 
-  if (!åbning.afgjort || !sidste) {
-    // Blanke terninger: der er ikke slået endnu.
-    boks.innerHTML = terning(0, !åbning.afgjort) + terning(0, !åbning.afgjort);
-    træk.innerHTML = '';
+  // Før det første rigtige kast viser terningerne åbningskastet.
+  if (!sidste) {
+    if (åbning.A) {
+      boks.innerHTML = terning(åbning.A) + terning(åbning.B);
+      træk.className = 'moves moves--start';
+      træk.textContent = åbning.besked || '';
+    } else {
+      boks.innerHTML = terning(0) + terning(0);
+      træk.className = 'moves';
+      træk.innerHTML = '';
+    }
     return;
   }
+  træk.className = 'moves';
 
   const fireTræk = sidste.isDouble || sidste.single;
   const tilbage = t.pending.length;
@@ -216,10 +214,17 @@ function tegnKnapper() {
   kaster.classList.toggle('is-ready', kastbar);
 
   const vink = el('dice-hint');
-  vink.hidden = !(kastbar && !harKastet);
-  vink.textContent = t.stage === 'await-roll-one'
-    ? 'Tag den ene terning, og slip'
-    : 'Tag terningerne, og slip for at kaste';
+  if (!åbning.afgjort) {
+    vink.hidden = !kastbar;
+    vink.textContent = åbning.A
+      ? 'Kast igen — I slog lige mange'
+      : 'Kast om hvem der begynder: tag terningerne, og slip';
+  } else {
+    vink.hidden = !(kastbar && !harKastet);
+    vink.textContent = t.stage === 'await-roll-one'
+      ? 'Tag den ene terning, og slip'
+      : 'Tag terningerne, og slip for at kaste';
+  }
 
   el('thinking').hidden = !(åbning.afgjort && erAI(t.player) && !game.winner);
   el('thinking').textContent = `${NAVNE[t.player]} tænker…`;
@@ -233,23 +238,22 @@ function tegnLog() {
 }
 
 // ------------------------------------------------------------------ åbningskast
+/* Det første kast i spillet bruger de samme terninger som alle andre kast.
+ * Man lærer ét greb og bruger det hele vejen igennem. */
 
-async function slåOmStart() {
+function afgørStart() {
   const a = 1 + Math.floor(Math.random() * 6);
   const b = 1 + Math.floor(Math.random() * 6);
-  åbning.A = a; åbning.B = b;
+  åbning.A = a;
+  åbning.B = b;
   if (a === b) {
-    åbning.besked = 'Lige mange øjne – slå igen.';
-    tegn();
-    return;
+    åbning.besked = 'Lige mange øjne – kast igen';
+    return null;
   }
   const starter = a > b ? 'A' : 'B';
-  åbning.besked = '';
+  åbning.besked = `${NAVNE[starter]} begynder`;
   åbning.afgjort = true;
-  valgt = null;
-  await store.nytSpil({ starts: starter });
-  game.log.push(`${starter} slog højest og begynder`);
-  tegn();
+  return starter;
 }
 
 // ------------------------------------------------------------------ berøring
@@ -365,7 +369,9 @@ let hånd = null;         // det element, der følger fingeren
 let rulleUr = null;
 
 function kanKaste() {
-  if (!åbning.afgjort || låst || game.winner) return false;
+  if (låst || game.winner) return false;
+  // Åbningskastet: alle må tage terningerne, for ingen har tur endnu.
+  if (!åbning.afgjort) return tilstand !== 'auto';
   if (erAI(game.turn.player)) return false;
   if (!store.kanHandle(game.turn.player)) return false;
   const fase = game.turn.stage;
@@ -373,6 +379,7 @@ function kanKaste() {
 }
 
 function antalTerninger() {
+  if (!åbning.afgjort) return 2;      // én til hver spiller
   return game.turn.stage === 'await-roll-one' ? 1 : 2;
 }
 
@@ -450,7 +457,8 @@ async function kastes(v) {
   tegnKnapper();
 
   // Slaget bestilles nu. Resultatet er afgjort, mens terningerne er i luften.
-  const svar = store.kast().catch(() => null);
+  const erÅbning = !åbning.afgjort;
+  const svar = erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null);
 
   const længde = Math.min(190, Math.hypot(v.x, v.y) * 7);
   const retning = Math.hypot(v.x, v.y) < 0.6 ? { x: 0.3, y: -1 } : { x: v.x, y: v.y };
@@ -461,7 +469,11 @@ async function kastes(v) {
   await animerFlugt(fra, top, slut);
   clearInterval(rulleUr); rulleUr = null;
 
-  await svar;
+  const starter = await svar;
+  if (erÅbning && starter) {
+    await store.nytSpil({ starts: starter });
+    game.log.push(åbning.besked);
+  }
   if (hånd) { hånd.remove(); hånd = null; }
   el('throw').classList.remove('er-i-haanden');
 
@@ -576,7 +588,7 @@ function vurder(m, spiller) {
 function planlægAI() {
   if (aiUr || låst || game.winner) return;
   if (!åbning.afgjort) {
-    if (tilstand === 'auto') aiUr = setTimeout(() => { aiUr = null; slåOmStart(); }, 400);
+    if (tilstand === 'auto') aiUr = setTimeout(() => { aiUr = null; kast(); }, 400);
     return;
   }
   if (!erAI(game.turn.player)) return;
@@ -638,10 +650,11 @@ function opdaterMenu() {
 async function startSpil(hvilken) {
   skiftTilstand(hvilken);
   clearTimeout(aiUr); aiUr = null;
-  åbning = { afgjort: false };
+  åbning = { afgjort: false, A: null, B: null, besked: '' };
   valgt = null;
   låst = false;
   spilIGang = true;
+  harKastet = false;
   await store.nytSpil();
   visSkærm('spil');
   tegn();
@@ -657,7 +670,6 @@ function visRegler(åben) {
 
 byggBræt();
 ['A', 'B'].forEach((s) => el('pool-' + s).addEventListener('click', () => tapPulje(s)));
-el('btn-start').addEventListener('click', slåOmStart);
 kobTerninger();
 document.querySelectorAll('[data-start]').forEach((b) => {
   b.addEventListener('click', () => startSpil(b.dataset.start));
