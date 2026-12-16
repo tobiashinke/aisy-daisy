@@ -87,6 +87,31 @@ function tjek(navn, ok, ekstra) {
   tjek('brikkerne i bakken står på kant', d.querySelectorAll('#pool-A .piece').length === 0);
   tjek('ingen "+N" afkortning', d.querySelectorAll('.piece__more').length === 0);
 
+  console.log('\nBrættet ligger fast, når turen går videre');
+  const nederstFelter = () => [...d.querySelectorAll('.row')[1].querySelectorAll('.point')]
+    .map((p) => +p.dataset.phys);
+  const førVending = nederstFelter().join(',');
+  const iTur = () => d.getElementById('turn-name').textContent;
+  const spillerFør = iTur();
+  // Spil turen færdig, så den går videre til den anden
+  let runde = 0;
+  while (iTur() === spillerFør && runde++ < 30) {
+    const ms = [...d.querySelectorAll('.point.is-target')];
+    if (ms.length) { ms[0].click(); await vent(750); continue; }
+    const kilde = d.querySelector('.rail .tray.is-source') || d.querySelector('.point.is-source');
+    if (kilde) { kilde.click(); await vent(60); continue; }
+    if (!d.getElementById('throw').disabled) { await kastEnGang(); continue; }
+    break;
+  }
+  await vent(900);
+  tjek('turen gik videre til den anden spiller', iTur() !== spillerFør, `${spillerFør} -> ${iTur()}`);
+  tjek('brættet står præcis som før', nederstFelter().join(',') === førVending);
+  tjek('egen indslagssektion ligger stadig nederst', nederstFelter()[0] === 0);
+  tjek('egen udslagsbakke ligger stadig øverst',
+    d.querySelectorAll('.row')[0].querySelector('.ridge').id === 'off-A');
+  tjek('egen bunke ligger stadig nederst',
+    d.querySelector('.rail').lastElementChild.id === 'pool-A');
+
   console.log('\nTilbage til menuen og ind igen');
   d.getElementById('btn-menu').click();
   tjek('menuen vises', vis('skaerm-menu'));

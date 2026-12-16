@@ -1045,7 +1045,8 @@ function byggBræt() {
         bakke.id = bakkeId;
         bakke.type = 'button';
         bakke.innerHTML = '<span class="ridge__label"></span><span class="ridge__pieces"></span>';
-        bakke.addEventListener('click', () => tapBakke(bakkeId.slice(-1)));
+        // id'et skifter, når brættet vender — så det læses ved klikket, ikke her
+        bakke.addEventListener('click', () => tapBakke(bakke.id.slice(-1)));
         række.appendChild(bakke);
       }
       const p = document.createElement('button');
@@ -1053,7 +1054,7 @@ function byggBræt() {
       p.dataset.phys = f;
       p.type = 'button';
       p.innerHTML = '<span class="point__tri"></span><span class="point__nr"></span><span class="stack"></span>';
-      p.addEventListener('click', () => tapFelt(f));
+      p.addEventListener('click', () => tapFelt(+p.dataset.phys));
       række.appendChild(p);
     });
     return række;
@@ -1065,6 +1066,53 @@ function byggBræt() {
   rækker[1].id = 'bottom-row';
 }
 
+// ------------------------------------------------------------------ perspektiv
+/* Hver skærm viser brættet fra sin egen spillers side: ens egen indslags-
+ * sektion nederst, ens egen udslagsbakke øverst, ens egen bunke forneden.
+ *
+ * Perspektivet ligger fast hele spillet igennem. Det skifter ikke, når
+ * turen går videre — en plade, der vender under en, er værre end en plade,
+ * man skal lære at læse fra sin egen side én gang.
+ *
+ * Spiller 2's rejse er en spejling af spiller 1's, så et perspektivskift
+ * er ikke andet end at de to rækker bytter plads.
+ */
+
+let visning = 'A';
+
+function ønsketVisning() {
+  // Online sidder man på sin egen plads. Ellers ser man spillet som spiller 1.
+  if (store.slags === 'server') return store.minSide() || 'A';
+  return 'A';
+}
+
+function anvendVisning() {
+  const nederst = visning === 'A' ? nederstRække : øverstRække;
+  const øverst  = visning === 'A' ? øverstRække : nederstRække;
+  const rækker = document.querySelectorAll('.row');
+  [øverst, nederst].forEach((liste, i) => {
+    const felter = rækker[i].querySelectorAll('.point');
+    liste.forEach((fys, j) => { felter[j].dataset.phys = fys; });
+  });
+  // Udslagsbakken hører til den række, hvor spillerens sidste sektion ligger
+  rækker[0].querySelector('.ridge').id = 'off-' + visning;
+  rækker[1].querySelector('.ridge').id = 'off-' + Engine.other(visning);
+  // Den ventende bunke ligger ved ens egen indslagssektion, altså nederst
+  const skinne = document.querySelector('.rail');
+  skinne.appendChild(el('pool-' + Engine.other(visning)));
+  skinne.appendChild(el('pool-' + visning));
+}
+
+// Kaldes ved hver tegning, men gør kun noget, når pladsen bliver kendt —
+// altså når man åbner et spil online og får at vide, hvilken side man er.
+function sikrVisning() {
+  const ønsket = ønsketVisning();
+  if (ønsket === visning) return;
+  visning = ønsket;
+  anvendVisning();
+}
+
+// ------------------------------------------------------------------ visning
 // ------------------------------------------------------------------ visning
 
 // På brættet ses brikken oppefra. I bakkerne står den oprejst på kant,
@@ -1083,6 +1131,7 @@ function kantBrikker(antal, ejer, flad) {
 }
 
 function tegn() {
+  sikrVisning();
   const t = game.turn;
   const spiller = t.player;
   const igang = åbning.afgjort;
@@ -1651,6 +1700,8 @@ async function startSpil(hvilken) {
   spilIGang = true;
   harKastet = false;
   await store.nytSpil();
+  visning = ønsketVisning();
+  anvendVisning();
   visSkærm('spil');
   tegn();
 }
