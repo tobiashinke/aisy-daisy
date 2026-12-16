@@ -218,8 +218,10 @@ body {
 .row--op .ridge__pieces { flex-direction: column-reverse; }
 .ridge.is-target { box-shadow: inset 0 0 0 2px var(--accent); }
 
-/* Brikkerne ligger fladt i en stak, som de gør i en rigtig brikholder.
-   Samme bredde som på brættet — det er de samme brikker. */
+/* Brikkernes retning følger holderens form, ikke omvendt.
+   Bred skærm: holderen er høj og smal, så brikkerne ligger fladt i en stak.
+   Smal skærm: holderen er bred og lav, så de står på kant ved siden af
+   hinanden. Begge veje er den samme brik set fra siden. */
 .kant {
   display: block; flex: 1 1 0; min-height: 3px; max-height: 7px;
   width: min(var(--piece), 100%); border-radius: 2px; background: var(--lys);
@@ -355,6 +357,16 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   .board { grid-template-columns: 1fr; }
   .rail { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
   .point__nr { font-size: 8px; }
+
+  /* Holderen ligger nu på tværs, så brikkerne rejser sig og står på kant */
+  .tray__pieces { flex-direction: row; align-items: stretch; }
+  .kant {
+    width: auto; height: auto;
+    flex: 1 1 0; min-width: 3px; max-width: 8px; min-height: 0; max-height: none;
+    box-shadow: inset -1px 0 0 rgba(0,0,0,.16), 0 1px 1px rgba(0,0,0,.12);
+  }
+  .kant--B { box-shadow: inset -1px 0 0 rgba(255,255,255,.12), 0 1px 1px rgba(0,0,0,.25); }
+  .kant--hjem { box-shadow: 0 0 0 1.5px var(--rød); }
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
