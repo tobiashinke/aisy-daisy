@@ -1,6 +1,5 @@
 <title>Aisy Daisy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,800;0,900;1,800&display=swap">
 <style>
 /* Rent og moderne: lyse flader, tynde linjer, én accentfarve, ingen træ og filt.
    To skærme — en menu og et spil — og kun én ad gangen. */
@@ -24,7 +23,7 @@
   --lys: #ffffff;        /* spiller 1's brikker */
   --mørk: #20242a;       /* spiller 2's brikker */
 
-  --body: 'Figtree', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --piece: clamp(15px, 2.5vw, 28px);
   --pt-h: calc(var(--piece) * 5 + 26px);
   --r: 14px;
@@ -69,12 +68,12 @@ body {
   gap: 30px; padding-block: 24px; text-align: center;
 }
 .menu__navn {
-  font-weight: 900; font-size: clamp(46px, 14vw, 96px); line-height: .92;
-  letter-spacing: -0.045em; margin: 0;
+  font-weight: 800; font-size: clamp(46px, 14vw, 96px); line-height: .94;
+  letter-spacing: -0.04em; margin: 0; color: var(--ink);
 }
-.menu__navn em { font-style: italic; color: var(--accent); display: block; }
+.menu__navn em { font-style: normal; color: inherit; display: block; }
 .menu__under { color: var(--dæmpet); margin: 14px 0 0; font-size: 15px; }
-.menu__regel { width: 40px; height: 3px; border-radius: 3px; background: var(--accent); margin: 0 auto; }
+.menu__regel { width: 40px; height: 1px; background: var(--linje); margin: 0 auto; }
 
 .menu__valg { display: flex; flex-direction: column; gap: 10px; max-width: 400px; margin: 0 auto; width: 100%; }
 .valg {
@@ -88,15 +87,6 @@ body {
 .valg:active { transform: translateY(1px); }
 .valg b { font-weight: 700; font-size: 16px; }
 .valg small { color: var(--dæmpet); font-size: 13.5px; }
-/* Den fremhævede knap: accentfarve med mørk tekst — læsbar i begge temaer */
-.valg--stærk {
-  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
-  box-shadow: 0 1px 2px rgba(0,0,0,.12);
-}
-.valg--stærk b { color: var(--accent-ink); }
-.valg--stærk small { color: rgba(42,29,5,.72); }
-.valg--stærk:hover { border-color: var(--accent); filter: brightness(1.04); }
-
 /* ================================================================= spilskærm */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bar__knap {
@@ -336,10 +326,10 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     </div>
     <div class="menu__regel"></div>
     <nav class="menu__valg">
-      <button class="valg valg--stærk" type="button" id="btn-continue" hidden>
+      <button class="valg" type="button" id="btn-continue" hidden>
         <b>Fortsæt spillet</b><small id="continue-sub">Spillet er i gang</small>
       </button>
-      <button class="valg valg--stærk" type="button" data-start="hotseat">
+      <button class="valg" type="button" data-start="hotseat">
         <b>To spillere</b><small>På den samme skærm, på skift</small>
       </button>
       <button class="valg" type="button" data-start="vs">
@@ -1957,10 +1947,6 @@ function opdaterMenu() {
       ? `${NAVNE[game.turn.player]} er i tur`
       : 'Spillet er ikke begyndt endnu';
   }
-  // Kun én knap ad gangen skal være den fremhævede.
-  document.querySelectorAll('.menu__valg .valg').forEach((b) => {
-    b.classList.toggle('valg--stærk', kan ? b.id === 'btn-continue' : b.dataset.start === 'hotseat');
-  });
 }
 
 async function startSpil(hvilken) {

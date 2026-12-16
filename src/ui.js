@@ -914,10 +914,6 @@ function opdaterMenu() {
       ? `${NAVNE[game.turn.player]} er i tur`
       : 'Spillet er ikke begyndt endnu';
   }
-  // Kun én knap ad gangen skal være den fremhævede.
-  document.querySelectorAll('.menu__valg .valg').forEach((b) => {
-    b.classList.toggle('valg--stærk', kan ? b.id === 'btn-continue' : b.dataset.start === 'hotseat');
-  });
 }
 
 async function startSpil(hvilken) {
