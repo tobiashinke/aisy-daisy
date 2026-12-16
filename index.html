@@ -276,13 +276,9 @@ body {
 .d3 .s3 { transform: rotateX(90deg)  translateZ(calc(var(--d) / 2)); }
 .d3 .s4 { transform: rotateX(-90deg) translateZ(calc(var(--d) / 2)); }
 .d3.brugt { opacity: .3; }
-
-/* Modstanderens terningeplads, markeret let i pladen */
-.skygge {
-  position: absolute; width: var(--d); height: var(--d); --d: clamp(24px, 3vw, 34px);
-  border-radius: 22%; pointer-events: none;
-  box-shadow: inset 0 0 0 1.5px rgba(128,138,150,.28);
-}
+/* Når en terning lander, overtager brættets terning fra den flyvende.
+   Uden dette glider den på plads bagefter, og det ligner at den loader. */
+.terninger.uden-overgang .d3 { transition: none; }
 
 .traek-tilbage { position: absolute; display: flex; gap: 4px; pointer-events: none; }
 .traek-tilbage i { width: 6px; height: 6px; border-radius: 50%; background: rgba(128,138,150,.35); }
@@ -304,13 +300,16 @@ body {
    egen bane, sit eget drej og sin egen skygge på bordet under sig. */
 .kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 900px; }
 .flyver { position: absolute; width: 0; height: 0; }
+/* Samme størrelse som på brættet. Skifter den, ser det ud som om terningen
+   skifter genstand undervejs. */
 .flyver .d3 {
-  position: absolute; left: 0; top: 0; --d: 36px; transition: none;
-  margin-left: -18px; margin-top: -18px;
+  position: absolute; left: 0; top: 0; transition: none;
+  margin-left: calc(var(--d) / -2); margin-top: calc(var(--d) / -2);
 }
 .kast-skygge {
-  position: absolute; left: 0; top: 0; width: 36px; height: 13px;
-  margin-left: -18px; margin-top: -6px; border-radius: 50%;
+  position: absolute; left: 0; top: 0;
+  width: clamp(24px, 3vw, 34px); height: clamp(9px, 1.1vw, 13px);
+  margin-left: calc(clamp(24px, 3vw, 34px) / -2); margin-top: -5px; border-radius: 50%;
   background: rgba(0,0,0,.4); filter: blur(3px);
 }
 
@@ -1463,29 +1462,6 @@ function tegnTerninger() {
   });
 
   tegnTrækTilbage(sidste, t.pending.length);
-  tegnSkyggeterninger();
-}
-
-// Modstanderens terningeplads, skåret ned i brættet på den modsatte halvdel
-function tegnSkyggeterninger() {
-  const lag = el('dice');
-  let skygger = lag.querySelectorAll('.skygge');
-  if (skygger.length !== 2) {
-    lag.querySelectorAll('.skygge').forEach((s) => s.remove());
-    for (let i = 0; i < 2; i++) {
-      const s = document.createElement('span');
-      s.className = 'skygge';
-      lag.appendChild(s);
-    }
-    skygger = lag.querySelectorAll('.skygge');
-  }
-  const skjul = !åbning.afgjort;   // under åbningen har begge halvdele en rigtig terning
-  skygger.forEach((s, i) => {
-    s.hidden = skjul;
-    const sted = terningSteder[i] || terningSteder[0];
-    s.style.left = sted.x + '%';
-    s.style.top = (100 - sted.y - 10) + '%';
-  });
 }
 
 function tegnTrækTilbage(sidste, tilbage) {
@@ -2071,13 +2047,24 @@ function færdigKastet() {
     }));
   }
 
-  if (hånd) { hånd.remove(); hånd = null; }
-  terninger = [];
-  el('dice').querySelectorAll('.d3').forEach((d) => { d.style.visibility = ''; });
+  // Brættets terninger overtager præcis dér, hvor de flyvende endte —
+  // uden overgang, så skiftet ikke kan ses.
+  const lag = el('dice');
+  lag.classList.add('uden-overgang');
+  lag.querySelectorAll('.d3').forEach((d) => { d.style.visibility = ''; });
 
   valgt = null;
   låst = false;
   tegn();
+  void lag.offsetWidth;            // tving browseren til at tegne, før vi slipper
+
+  if (hånd) { hånd.remove(); hånd = null; }
+  terninger = [];
+  requestAnimationFrame(() => {
+    lag.classList.remove('uden-overgang');
+    // Nu er hånden tom, så brættet må gerne vende, hvis turen er gået videre
+    tegn();
+  });
 }
 
 // Computeren kaster også — bare uden en finger.

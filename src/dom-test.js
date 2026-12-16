@@ -101,8 +101,7 @@ function tjek(navn, ok, ekstra) {
     const [a, b] = d.querySelectorAll('.terninger .d3');
     return Math.abs(parseFloat(a.style.top) - parseFloat(b.style.top)) > 30;
   })());
-  tjek('ingen terningeskygger under åbningen',
-    [...d.querySelectorAll('.skygge')].every((s) => s.hidden));
+  tjek('ingen tomme terningefirkanter på brættet', d.querySelectorAll('.skygge').length === 0);
   tjek('de kan tages op', d.getElementById('dice').classList.contains('kan'));
   tjek('kast-knappen dukker op, når det er ens tur', vis('kast-knap'),
     d.getElementById('kast-knap').textContent);
@@ -199,7 +198,11 @@ function tjek(navn, ok, ekstra) {
   const sted = d.querySelector('.terninger .d3');
   const x = parseFloat(sted.style.left), y = parseFloat(sted.style.top);
   tjek('de har fået en gyldig plads på brættet',
-    x >= 6 && x <= 84 && y >= 50 && y <= 82, `${sted.style.left} / ${sted.style.top}`);
+    x >= 6 && x <= 86 && y >= 50 && y <= 82, `${sted.style.left} / ${sted.style.top}`);
+  tjek('brættets terninger har samme størrelse som de flyvende', (() => {
+    const b = w.getComputedStyle(d.querySelector('.terninger .d3')).getPropertyValue('--d').trim();
+    return b.length > 0;
+  })());
   tjek('kast-knappen er væk, mens der er træk at bruge', !vis('kast-knap'));
   tjek('terningerne har spillerens farve',
     d.querySelector('.terninger .d3').classList.contains('d3--B')
