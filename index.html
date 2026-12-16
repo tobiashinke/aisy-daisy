@@ -1690,13 +1690,14 @@ function kobBrikker() {
     const træk = Engine.legalMoves(game).filter((m) => m.from === fra);
     const mål = feltUnder(e.clientX, e.clientY);
 
+    const slipPunkt = { x: e.clientX, y: e.clientY };
     if (mål && mål.classList.contains('ridge') && mål.id === 'off-' + game.turn.player) {
       const ud = træk.find((m) => m.type === 'bearoff');
-      if (ud) return udfør(ud);
+      if (ud) return udfør(ud, slipPunkt);
     } else if (mål && mål.classList.contains('point')) {
       const felt = Engine.fieldOf(game.turn.player, +mål.dataset.phys);
       const m = træk.find((x) => x.to === felt);
-      if (m) return udfør(m);
+      if (m) return udfør(m, slipPunkt);
     }
     valgt = null;
     tegn();
@@ -1711,12 +1712,18 @@ function flytBrik(x, y) {
   brikGreb.flyder.style.top = (y - brikGreb.str * 0.9) + 'px';
 }
 
-async function udfør(m) {
+/* `slipPunkt` er der, hvor fingeren slap brikken. Har man trukket den
+ * derhen, skal den lægge sig på plads derfra — ikke flyve tilbage til
+ * udgangspunktet og hen igen. Har man trykket i stedet, rejser den den
+ * fulde vej, så man kan se hvorfra og hvortil. */
+async function udfør(m, slipPunkt) {
   const spiller = game.turn.player;
-  const fraEl = m.from === null
-    ? el('pool-' + spiller)
-    : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.from)}"]`);
-  const fraRect = fraEl.getBoundingClientRect();
+  const fraRect = slipPunkt
+    ? { left: slipPunkt.x, top: slipPunkt.y, width: 0, height: 0 }
+    : (m.from === null
+        ? el('pool-' + spiller)
+        : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.from)}"]`)
+      ).getBoundingClientRect();
 
   valgt = null;
   try {
@@ -1735,6 +1742,7 @@ async function udfør(m) {
 
 // Brikken glider fra sit gamle sted til sit nye.
 function glid(fraRect, tilEl, spiller, ramte) {
+  const fraFinger = fraRect.width === 0;
   const dæmpet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (dæmpet) return;
   const brik = tilEl.querySelector('.piece:last-of-type') || tilEl.querySelector('.borne:last-of-type');
@@ -1764,8 +1772,9 @@ function glid(fraRect, tilEl, spiller, ramte) {
     låst = false;
     tegn();
   };
+  if (fraFinger) fly.style.transitionDuration = '.16s';
   fly.addEventListener('transitionend', færdig, { once: true });
-  setTimeout(() => { if (document.body.contains(fly)) færdig(); }, 600);
+  setTimeout(() => { if (document.body.contains(fly)) færdig(); }, fraFinger ? 240 : 600);
 }
 
 /* Terningerne tages op fra brættet, følger fingeren og kastes, når man slipper.

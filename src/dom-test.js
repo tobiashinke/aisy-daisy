@@ -247,6 +247,29 @@ function tjek(navn, ok, ekstra) {
       plade.dispatchEvent(op);
       await vent(100);
       tjek('hånden er tom igen', !d.querySelector('.brik-i-haand'));
+
+      // En brik, der trækkes hen på et felt, skal lægge sig fra slip-punktet
+      const kilde2 = d.querySelector('.rail .tray.is-source') || d.querySelector('.point.is-source');
+      const mål2 = d.querySelector('.point.is-target');
+      if (kilde2 && mål2) {
+        const ned2 = new w.Event('pointerdown', { bubbles: true });
+        ned2.clientX = 40; ned2.clientY = 40; ned2.pointerId = 4;
+        Object.defineProperty(ned2, 'target', { value: kilde2.querySelector('.piece, .kant') || kilde2 });
+        plade.dispatchEvent(ned2);
+        await vent(60);
+        const træk2 = new w.Event('pointermove', { bubbles: true });
+        træk2.clientX = 200; træk2.clientY = 200; træk2.pointerId = 4;
+        plade.dispatchEvent(træk2);
+        await vent(40);
+        // elementFromPoint finder intet i en hovedløs browser, så trækket annulleres —
+        // her tjekkes kun at slippet ikke efterlader noget hængende
+        const op2 = new w.Event('pointerup', { bubbles: true });
+        op2.clientX = 200; op2.clientY = 200; op2.pointerId = 4;
+        plade.dispatchEvent(op2);
+        await vent(300);
+        tjek('intet hænger efter et slip', !d.querySelector('.brik-i-haand')
+          && !d.querySelector('.er-loeftet'));
+      }
     }
   }
 
