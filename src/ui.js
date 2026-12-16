@@ -72,9 +72,18 @@ function byggBræt() {
 
 // ------------------------------------------------------------------ visning
 
+// På brættet ses brikken oppefra. I bakkerne står den oprejst på kant,
+// som den gør i et rigtigt bræt.
 function brikker(antal, ejer) {
   let html = '';
   for (let i = 0; i < antal; i++) html += `<span class="piece piece--${ejer}"></span>`;
+  return html;
+}
+
+function kantBrikker(antal, ejer, flad) {
+  let html = '';
+  const ekstra = flad ? ' kant--flad' : '';
+  for (let i = 0; i < antal; i++) html += `<span class="kant kant--${ejer}${ekstra}"></span>`;
   return html;
 }
 
@@ -124,7 +133,7 @@ function tegn() {
     const udenfor = game.waiting[s] + game.bar[s];
     pulje.querySelector('.tray__label').textContent = NAVNE[s] + ' venter';
     pulje.querySelector('.tray__pieces').innerHTML =
-      udenfor ? brikker(udenfor, s) : '<span class="tray__empty">alle inde</span>';
+      udenfor ? kantBrikker(udenfor, s, false) : '<span class="tray__empty">alle inde</span>';
     pulje.querySelector('.tray__count').textContent =
       game.bar[s] > 0 ? `${udenfor} · ${game.bar[s]} slået hjem` : `${udenfor}`;
     pulje.classList.toggle('is-hit', game.bar[s] > 0);
@@ -134,8 +143,7 @@ function tegn() {
 
     const bakke = el('off-' + s);
     bakke.querySelector('.ridge__label').textContent = `${game.borne[s]}/15`;
-    bakke.querySelector('.ridge__pieces').innerHTML =
-      Array.from({ length: game.borne[s] }, () => `<span class="borne borne--${s}"></span>`).join('');
+    bakke.querySelector('.ridge__pieces').innerHTML = kantBrikker(game.borne[s], s, true);
     bakke.title = `${NAVNE[s]}: ${game.borne[s]} af 15 slået ud`;
     bakke.classList.toggle('is-target', !!målUdslag && s === spiller);
     bakke.disabled = !(målUdslag && s === spiller);
@@ -143,10 +151,6 @@ function tegn() {
 
   el('turn-name').textContent = NAVNE[spiller];
   el('turn-dot').className = 'dot dot--' + spiller;
-  el('numbering').textContent = igang
-    ? `Felterne er nummereret for ${NAVNE[spiller].toLowerCase()}`
-    : 'Slå en terning hver for at se, hvem der begynder';
-
   tegnÅbning();
   tegnTerninger();
   tegnKnapper();
@@ -154,6 +158,7 @@ function tegn() {
 
   el('banner').hidden = !game.winner;
   if (game.winner) el('banner-text').textContent = `${NAVNE[game.winner]} har slået alle 15 brikker ud.`;
+  opdaterMenu();
 
   planlægAI();
 }
@@ -439,6 +444,45 @@ function skiftTilstand(v) {
   tegn();
 }
 
+// ------------------------------------------------------------------ skærme
+
+let spilIGang = false;
+
+function visSkærm(hvilken) {
+  el('skaerm-menu').hidden = hvilken !== 'menu';
+  el('skaerm-spil').hidden = hvilken !== 'spil';
+  if (hvilken === 'menu') opdaterMenu();
+  if (window.scrollY) window.scrollTo(0, 0);
+}
+
+function opdaterMenu() {
+  const knap = el('btn-continue');
+  if (!knap) return;
+  const kan = spilIGang && !game.winner;
+  knap.hidden = !kan;
+  if (kan) {
+    el('continue-sub').textContent = åbning.afgjort
+      ? `${NAVNE[game.turn.player]} er i tur`
+      : 'Spillet er ikke begyndt endnu';
+  }
+  // Kun én knap ad gangen skal være den fremhævede.
+  document.querySelectorAll('.menu__valg .valg').forEach((b) => {
+    b.classList.toggle('valg--stærk', kan ? b.id === 'btn-continue' : b.dataset.start === 'hotseat');
+  });
+}
+
+async function startSpil(hvilken) {
+  skiftTilstand(hvilken);
+  clearTimeout(aiUr); aiUr = null;
+  åbning = { afgjort: false };
+  valgt = null;
+  låst = false;
+  spilIGang = true;
+  await store.nytSpil();
+  visSkærm('spil');
+  tegn();
+}
+
 // ------------------------------------------------------------------ regelarket
 
 function visRegler(åben) {
@@ -449,13 +493,27 @@ function visRegler(åben) {
 
 byggBræt();
 ['A', 'B'].forEach((s) => el('pool-' + s).addEventListener('click', () => tapPulje(s)));
-el('mode').addEventListener('change', (e) => skiftTilstand(e.target.value));
 el('btn-start').addEventListener('click', slåOmStart);
 el('btn-roll').addEventListener('click', kast);
-el('btn-new').addEventListener('click', nytSpil);
+document.querySelectorAll('[data-start]').forEach((b) => {
+  b.addEventListener('click', () => startSpil(b.dataset.start));
+});
+el('btn-continue').addEventListener('click', () => { visSkærm('spil'); tegn(); });
+el('btn-menu').addEventListener('click', () => visSkærm('menu'));
+el('btn-again').addEventListener('click', () => startSpil(tilstand));
 el('btn-rules').addEventListener('click', () => visRegler(true));
+el('btn-rules-2').addEventListener('click', () => visRegler(true));
 el('btn-close').addEventListener('click', () => visRegler(false));
 el('sheet').addEventListener('click', (e) => { if (e.target === el('sheet')) visRegler(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') visRegler(false); });
-sætNavne();
-tegn();
+// Computer mod computer er et testværktøj, ikke et valg i spillet.
+// Den tændes med ?auto=1 i adressen.
+if (/[?&]auto=1\b/.test(location.search)) {
+  tilstand = 'auto';
+  sætNavne();
+  startSpil('auto');
+} else {
+  sætNavne();
+  visSkærm('menu');
+  tegn();
+}

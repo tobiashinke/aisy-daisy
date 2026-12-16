@@ -2,9 +2,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Karla:wght@400;500;700&display=swap">
 <style>
-/* Layout: hovedet øverst, derefter brættet — venstre skinne med de ventende brikker,
-   to rækker à 12 felter, og ophøjningen i midten hvor de udslåede brikker lægges.
-   Betjening under brættet, turlog nederst, spillereglerne i et ark der glider op. */
+/* To skærme: en menu og et spil. Kun én ad gangen.
+   Spilskærmen har kun det, man bruger midt i en tur — resten bor i menuen. */
 :root {
   --paper: #efe9dd;
   --paper-2: #f7f3ea;
@@ -43,36 +42,83 @@
 * { box-sizing: border-box; }
 /* display på en klasse slår browserens egen [hidden]-regel — så den skal sættes her */
 [hidden] { display: none !important; }
-body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+html, body { height: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
 .wrap {
-  max-width: 1120px; margin: 0 auto;
+  max-width: 1120px; margin: 0 auto; min-height: 100%;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 18px 32px;
+  padding-block: 16px 28px;
   display: flex; flex-direction: column; gap: 14px;
 }
 
-/* ---------------------------------------------------------------- hoved */
-.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-h1 { font-family: var(--display); font-weight: 700; font-size: clamp(24px, 4vw, 34px); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
-h1 em { font-style: italic; color: var(--rust); }
-.turn { display: flex; align-items: center; gap: 9px; font-weight: 700; }
-.dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--frame); }
+/* ================================================================= menu */
+.menu {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  gap: 26px; padding-block: 24px; text-align: center;
+}
+.menu__navn {
+  font-family: var(--display); font-weight: 700;
+  font-size: clamp(44px, 13vw, 92px); line-height: .95;
+  letter-spacing: -0.02em; margin: 0; text-wrap: balance;
+}
+.menu__navn em { font-style: italic; color: var(--rust); display: block; }
+.menu__under { color: var(--ink-soft); margin: 12px 0 0; font-size: 14px; }
+.menu__regel { width: 56px; height: 2px; background: var(--rust); margin: 0 auto; opacity: .5; }
+
+.menu__valg { display: flex; flex-direction: column; gap: 10px; max-width: 380px; margin: 0 auto; width: 100%; }
+.valg {
+  appearance: none; font: inherit; text-align: left; cursor: pointer;
+  background: var(--paper-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px 18px; display: flex; flex-direction: column; gap: 2px;
+  transition: border-color .15s, transform .08s;
+}
+.valg:hover { border-color: var(--frame); }
+.valg:active { transform: translateY(1px); }
+.valg b { font-weight: 700; font-size: 16px; }
+.valg small { color: var(--ink-soft); font-size: 13px; }
+.valg--stærk { background: var(--frame); border-color: var(--frame); color: var(--paper-2); }
+.valg--stærk small { color: rgba(247,243,234,.72); }
+
+/* ================================================================= spilskærm */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bar__knap {
+  appearance: none; font: inherit; font-size: 13px; cursor: pointer;
+  background: none; border: 1px solid var(--line); color: var(--ink);
+  border-radius: 999px; padding: 7px 13px;
+}
+.turn { display: flex; align-items: center; gap: 9px; font-weight: 700; min-width: 0; }
+.turn__navn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--frame); flex: none; }
 .dot--A { background: var(--bone); }
 .dot--B { background: var(--coal); }
-.note { color: var(--ink-soft); font-size: 13px; margin: 0; }
 
 /* ---------------------------------------------------------------- bræt */
 .board {
-  display: grid; grid-template-columns: minmax(88px, 0.85fr) 7fr; gap: 8px;
+  display: grid; grid-template-columns: minmax(84px, 0.8fr) 7fr; gap: 8px;
   background: var(--frame); border-radius: 14px; padding: 8px;
   box-shadow: 0 2px 0 rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.06);
 }
 .rail { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; min-width: 0; }
-.field { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; background: var(--felt); border-radius: 8px; padding: 6px; min-width: 0; }
+.field {
+  display: grid; grid-template-rows: 1fr 1fr; gap: 8px;
+  background: var(--felt); border-radius: 8px; padding: 6px; min-width: 0;
+}
 .row { display: grid; grid-template-columns: repeat(6, 1fr) clamp(30px, 4.2vw, 46px) repeat(6, 1fr); min-width: 0; }
 
-.point { position: relative; appearance: none; border: 0; background: none; padding: 0; min-width: 0; height: var(--pt-h); display: flex; flex-direction: column; align-items: center; cursor: default; }
+.point {
+  position: relative; appearance: none; border: 0; background: none; padding: 0;
+  min-width: 0; height: var(--pt-h);
+  display: flex; flex-direction: column; align-items: center; cursor: default;
+}
 .point:not(:disabled) { cursor: pointer; }
 .point--op { justify-content: flex-end; }
 .point__tri { position: absolute; inset: 0; background: var(--felt-2); }
@@ -80,18 +126,26 @@ h1 em { font-style: italic; color: var(--rust); }
 .point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .point--op .point__tri { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .point.is-exit .point__tri { filter: brightness(1.12); }
-.point__nr { position: absolute; font-size: 10px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.5); letter-spacing: .04em; }
+.point__nr {
+  position: absolute; font-size: 10px; font-variant-numeric: tabular-nums;
+  color: rgba(255,255,255,.5); letter-spacing: .04em;
+}
 .point--ned .point__nr { bottom: 2px; }
 .point--op .point__nr { top: 2px; }
 
 .stack { display: flex; flex-direction: column; gap: 1px; z-index: 1; padding: 3px 0; align-items: center; }
 .point--op .stack { flex-direction: column-reverse; }
 
-.piece { display: block; width: var(--piece); height: var(--piece); border-radius: 50%; background: var(--bone); box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 1px 1px rgba(0,0,0,.3); }
+/* En brik set oppefra, som den ligger på brættet */
+.piece {
+  display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
+  background: var(--bone);
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 1px 1px rgba(0,0,0,.3);
+}
 .piece--B { background: var(--coal); box-shadow: inset 0 -2px 0 rgba(0,0,0,.4), 0 1px 1px rgba(0,0,0,.3); }
 .piece--fly { position: fixed; z-index: 50; transition: transform .34s cubic-bezier(.3,.8,.3,1); pointer-events: none; }
 
-/* markeringen for et muligt træk ligger i stakken, så den aldrig gemmer sig under en brik */
+/* Markeringen for et muligt træk ligger i stakken, så den aldrig gemmer sig under en brik */
 .ghost {
   display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
   border: 2px dashed var(--daisy); background: rgba(233,195,63,.18);
@@ -105,44 +159,65 @@ h1 em { font-style: italic; color: var(--rust); }
 .point.is-hit-flash .point__tri { animation: flash .6s ease-out; }
 @keyframes flash { 0% { box-shadow: inset 0 0 0 3px var(--rust); } 100% { box-shadow: none; } }
 
-/* ophøjningen i midten: her lægges de brikker, der er slået ud */
+/* ---------------------------------------------------------------- brikker på højkant
+   I bakkerne står brikkerne oprejst på kant, som de gør i et rigtigt bræt —
+   ikke fladt oppefra. Derfor to former for den samme brik. */
+.kant {
+  display: block; flex: 1 1 auto; min-width: 3px; max-width: 9px; align-self: stretch;
+  border-radius: 2px;
+  background-color: var(--bone);
+  background-image: linear-gradient(90deg, rgba(0,0,0,.24), rgba(255,255,255,.34) 40%, rgba(0,0,0,.2));
+  box-shadow: 0 1px 1px rgba(0,0,0,.3);
+}
+.kant--B { background-color: var(--coal); }
+/* I ophøjningen står de på den anden led, fordi bakken er høj og smal */
+.kant--flad {
+  flex: 0 0 auto; width: auto; max-width: none; height: 6px; min-height: 3px; align-self: auto;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.34), rgba(0,0,0,.24));
+}
+
+.tray {
+  appearance: none; text-align: left; font: inherit; color: var(--ink);
+  background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; min-width: 0; overflow: hidden;
+}
+.tray:not(:disabled) { cursor: pointer; }
+.tray__label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); }
+.tray__pieces { display: flex; gap: 2px; align-items: stretch; flex: 1; min-height: 28px; }
+.tray__count { font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.tray__empty { font-size: 11px; color: var(--ink-soft); align-self: center; }
+.tray.is-source { border-color: var(--stem); }
+.tray.is-selected { border-color: var(--daisy); box-shadow: inset 0 0 0 2px var(--daisy); }
+.tray.is-hit .tray__label { color: var(--rust); }
+
+/* Ophøjningen i midten: her lægges de brikker, der er slået ud */
 .ridge {
   appearance: none; font: inherit; color: inherit;
   background: var(--frame); border: 0; border-radius: 4px;
   margin: 0 4px; padding: 4px 3px;
-  display: flex; flex-direction: column; gap: 2px; align-items: stretch; justify-content: flex-start;
-  min-width: 0; cursor: default;
+  display: flex; flex-direction: column; gap: 3px; align-items: stretch;
+  justify-content: flex-start; min-width: 0; cursor: default;
 }
 .row--op .ridge { justify-content: flex-end; }
 .ridge:not(:disabled) { cursor: pointer; }
 .ridge__label { font-size: 8px; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.4); text-align: center; }
 .ridge__pieces { display: flex; flex-direction: column; gap: 2px; }
 .row--op .ridge__pieces { flex-direction: column-reverse; }
-.borne { display: block; height: 6px; border-radius: 2px; background: var(--bone); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
-.borne--B { background: var(--coal); }
 .ridge.is-target { outline: 2px dashed var(--daisy); outline-offset: -2px; background: rgba(233,195,63,.2); }
 
-/* skinnen: de brikker der venter på at komme ind */
-.tray {
-  appearance: none; text-align: left; font: inherit; color: var(--ink);
-  background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow: hidden;
-}
-.tray:not(:disabled) { cursor: pointer; }
-.tray__label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); }
-.tray__pieces { display: flex; flex-wrap: wrap; gap: 2px; align-items: flex-start; align-content: flex-start; flex: 1; }
-.tray__pieces .piece { width: calc(var(--piece) * .6); height: calc(var(--piece) * .6); }
-.tray__count { font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.tray__empty { font-size: 11px; color: var(--ink-soft); }
-.tray.is-source { border-color: var(--stem); }
-.tray.is-selected { border-color: var(--daisy); box-shadow: inset 0 0 0 2px var(--daisy); }
-.tray.is-hit .tray__label { color: var(--rust); }
-
 /* ---------------------------------------------------------------- betjening */
-.controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
+.controls {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--paper-2); border: 1px solid var(--line);
+  border-radius: var(--r); padding: 10px 12px;
+}
 #dice { display: flex; gap: 8px; align-items: center; min-height: 34px; }
 .dice__hint { color: var(--ink-soft); font-size: 13px; }
-.die { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; width: 34px; height: 34px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; }
+.die {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
+  width: 34px; height: 34px; padding: 4px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 7px;
+}
 .die i { border-radius: 50%; }
 .die i.on { background: var(--ink); }
 .die--used { opacity: .3; }
@@ -154,28 +229,29 @@ h1 em { font-style: italic; color: var(--rust); }
 .moves i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .moves i.on { background: var(--rust); }
 
-button.act { appearance: none; font: inherit; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--frame); background: var(--frame); color: var(--paper-2); cursor: pointer; }
+button.act {
+  appearance: none; font: inherit; font-weight: 700; padding: 9px 16px;
+  border-radius: 999px; border: 1px solid var(--frame);
+  background: var(--frame); color: var(--paper-2); cursor: pointer;
+}
 button.act--ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 button.act:disabled { opacity: .35; cursor: default; }
 .spacer { flex: 1; }
 .pill { font-size: 12px; font-weight: 700; background: rgba(180,80,46,.14); color: var(--rust); padding: 4px 10px; border-radius: 999px; }
 .think { font-size: 13px; color: var(--ink-soft); font-style: italic; }
-.mode { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-soft); }
-.mode select { font: inherit; font-size: 13px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 7px 10px; }
 
-/* ---------------------------------------------------------------- åbningskast */
 .opening { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--paper-2); border: 1px solid var(--stem); border-radius: var(--r); padding: 10px 12px; }
 .opening__text { font-weight: 700; }
 .opening__res { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-soft); }
 .opening__res .die { width: 28px; height: 28px; }
 
-/* ---------------------------------------------------------------- bund */
 .panel { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; min-width: 0; }
 .panel h2 { font-family: var(--display); font-size: 15px; margin: 0 0 8px; letter-spacing: .02em; }
-#log { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow-y: auto; font-size: 13px; }
+#log { list-style: none; margin: 0; padding: 0; max-height: 150px; overflow-y: auto; font-size: 13px; }
 #log li { padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--ink-soft); }
 #log li:first-child { color: var(--ink); font-weight: 500; }
-.banner { background: var(--stem); color: #10210c; border-radius: var(--r); padding: 12px 14px; font-weight: 700; }
+.banner { background: var(--stem); color: #10210c; border-radius: var(--r); padding: 12px 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.banner .act { border-color: #10210c; background: #10210c; color: var(--paper-2); }
 
 /* ---------------------------------------------------------------- regelarket */
 .sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
@@ -200,68 +276,87 @@ button.act:disabled { opacity: .35; cursor: default; }
   .board { grid-template-columns: 1fr; }
   .rail { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
   .point__nr { font-size: 8px; }
-  .borne { height: 4px; }
 }
 :focus-visible { outline: 2px solid var(--daisy); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>
 
 <div class="wrap">
-  <div class="head">
-    <h1>Aisy <em>Daisy</em></h1>
-    <div class="turn"><span class="dot dot--A" id="turn-dot"></span><span id="turn-name">Spiller 1</span></div>
-  </div>
-  <p class="note" id="numbering">Felterne er nummereret for spiller 1</p>
 
-  <div class="banner" hidden id="banner"><span id="banner-text"></span></div>
-
-  <div class="opening" id="opening">
-    <span class="opening__text">Hvem starter? Begge slår én terning.</span>
-    <button class="act" id="btn-start" type="button">Slå</button>
-    <span class="opening__res" id="opening-res"></span>
-  </div>
-
-  <div class="board">
-    <div class="rail">
-      <button class="tray" id="pool-B" type="button">
-        <span class="tray__label">Spiller 2 venter</span>
-        <span class="tray__pieces"></span>
-        <span class="tray__count"></span>
-      </button>
-      <button class="tray" id="pool-A" type="button">
-        <span class="tray__label">Spiller 1 venter</span>
-        <span class="tray__pieces"></span>
-        <span class="tray__count"></span>
-      </button>
+  <!-- ===================================================== menuen ===== -->
+  <section class="menu" id="skaerm-menu">
+    <div>
+      <h1 class="menu__navn">Aisy <em>Daisy</em></h1>
+      <p class="menu__under">Et familiespil for to · ca. en halv time</p>
     </div>
-    <div class="field">
-      <div class="row" id="top-row"></div>
-      <div class="row" id="bottom-row"></div>
+    <div class="menu__regel"></div>
+    <nav class="menu__valg">
+      <button class="valg valg--stærk" type="button" id="btn-continue" hidden>
+        <b>Fortsæt spillet</b><small id="continue-sub">Spillet er i gang</small>
+      </button>
+      <button class="valg valg--stærk" type="button" data-start="hotseat">
+        <b>To spillere</b><small>På den samme skærm, på skift</small>
+      </button>
+      <button class="valg" type="button" data-start="vs">
+        <b>Mod computeren</b><small>Til at øve sig, eller når ingen kan</small>
+      </button>
+      <button class="valg" type="button" id="btn-rules">
+        <b>Spilleregler</b><small>Alle regler, til at slå op i undervejs</small>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ===================================================== spillet ===== -->
+  <section id="skaerm-spil" hidden>
+    <div class="bar">
+      <button class="bar__knap" id="btn-menu" type="button">‹ Menu</button>
+      <div class="turn"><span class="dot dot--A" id="turn-dot"></span><span class="turn__navn" id="turn-name">Spiller 1</span></div>
+      <button class="bar__knap" id="btn-rules-2" type="button">Regler</button>
     </div>
-  </div>
 
-  <div class="controls">
-    <div id="dice"></div>
-    <button class="act" id="btn-roll" type="button">Kast</button>
-    <span class="pill" id="attempts" hidden></span>
-    <span class="think" id="thinking" hidden></span>
-    <span class="spacer"></span>
-    <label class="mode">
-      <span>Modstander</span>
-      <select id="mode">
-        <option value="hotseat">To spillere</option>
-        <option value="vs">Computeren</option>
-        <option value="auto">Computer mod computer</option>
-      </select>
-    </label>
-    <button class="act act--ghost" id="btn-new" type="button">Nyt spil</button>
-    <button class="act act--ghost" id="btn-rules" type="button">Spilleregler</button>
-  </div>
+    <div class="banner" hidden id="banner">
+      <span id="banner-text"></span>
+      <button class="act" id="btn-again" type="button">Spil igen</button>
+    </div>
 
-  <div class="panel">
-    <h2>Turen</h2>
-    <ul id="log"></ul>
-  </div>
+    <div class="opening" id="opening">
+      <span class="opening__text">Hvem starter? Begge slår én terning.</span>
+      <button class="act" id="btn-start" type="button">Slå</button>
+      <span class="opening__res" id="opening-res"></span>
+    </div>
+
+    <div class="board">
+      <div class="rail">
+        <button class="tray" id="pool-B" type="button">
+          <span class="tray__label">Spiller 2 venter</span>
+          <span class="tray__pieces"></span>
+          <span class="tray__count"></span>
+        </button>
+        <button class="tray" id="pool-A" type="button">
+          <span class="tray__label">Spiller 1 venter</span>
+          <span class="tray__pieces"></span>
+          <span class="tray__count"></span>
+        </button>
+      </div>
+      <div class="field">
+        <div class="row" id="top-row"></div>
+        <div class="row" id="bottom-row"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div id="dice"></div>
+      <button class="act" id="btn-roll" type="button">Kast</button>
+      <span class="pill" id="attempts" hidden></span>
+      <span class="think" id="thinking" hidden></span>
+      <span class="spacer"></span>
+    </div>
+
+    <div class="panel">
+      <h2>Turen</h2>
+      <ul id="log"></ul>
+    </div>
+  </section>
 </div>
 
 <div class="sheet" id="sheet" hidden>
@@ -953,9 +1048,18 @@ function byggBræt() {
 
 // ------------------------------------------------------------------ visning
 
+// På brættet ses brikken oppefra. I bakkerne står den oprejst på kant,
+// som den gør i et rigtigt bræt.
 function brikker(antal, ejer) {
   let html = '';
   for (let i = 0; i < antal; i++) html += `<span class="piece piece--${ejer}"></span>`;
+  return html;
+}
+
+function kantBrikker(antal, ejer, flad) {
+  let html = '';
+  const ekstra = flad ? ' kant--flad' : '';
+  for (let i = 0; i < antal; i++) html += `<span class="kant kant--${ejer}${ekstra}"></span>`;
   return html;
 }
 
@@ -1005,7 +1109,7 @@ function tegn() {
     const udenfor = game.waiting[s] + game.bar[s];
     pulje.querySelector('.tray__label').textContent = NAVNE[s] + ' venter';
     pulje.querySelector('.tray__pieces').innerHTML =
-      udenfor ? brikker(udenfor, s) : '<span class="tray__empty">alle inde</span>';
+      udenfor ? kantBrikker(udenfor, s, false) : '<span class="tray__empty">alle inde</span>';
     pulje.querySelector('.tray__count').textContent =
       game.bar[s] > 0 ? `${udenfor} · ${game.bar[s]} slået hjem` : `${udenfor}`;
     pulje.classList.toggle('is-hit', game.bar[s] > 0);
@@ -1015,8 +1119,7 @@ function tegn() {
 
     const bakke = el('off-' + s);
     bakke.querySelector('.ridge__label').textContent = `${game.borne[s]}/15`;
-    bakke.querySelector('.ridge__pieces').innerHTML =
-      Array.from({ length: game.borne[s] }, () => `<span class="borne borne--${s}"></span>`).join('');
+    bakke.querySelector('.ridge__pieces').innerHTML = kantBrikker(game.borne[s], s, true);
     bakke.title = `${NAVNE[s]}: ${game.borne[s]} af 15 slået ud`;
     bakke.classList.toggle('is-target', !!målUdslag && s === spiller);
     bakke.disabled = !(målUdslag && s === spiller);
@@ -1024,10 +1127,6 @@ function tegn() {
 
   el('turn-name').textContent = NAVNE[spiller];
   el('turn-dot').className = 'dot dot--' + spiller;
-  el('numbering').textContent = igang
-    ? `Felterne er nummereret for ${NAVNE[spiller].toLowerCase()}`
-    : 'Slå en terning hver for at se, hvem der begynder';
-
   tegnÅbning();
   tegnTerninger();
   tegnKnapper();
@@ -1035,6 +1134,7 @@ function tegn() {
 
   el('banner').hidden = !game.winner;
   if (game.winner) el('banner-text').textContent = `${NAVNE[game.winner]} har slået alle 15 brikker ud.`;
+  opdaterMenu();
 
   planlægAI();
 }
@@ -1320,6 +1420,45 @@ function skiftTilstand(v) {
   tegn();
 }
 
+// ------------------------------------------------------------------ skærme
+
+let spilIGang = false;
+
+function visSkærm(hvilken) {
+  el('skaerm-menu').hidden = hvilken !== 'menu';
+  el('skaerm-spil').hidden = hvilken !== 'spil';
+  if (hvilken === 'menu') opdaterMenu();
+  if (window.scrollY) window.scrollTo(0, 0);
+}
+
+function opdaterMenu() {
+  const knap = el('btn-continue');
+  if (!knap) return;
+  const kan = spilIGang && !game.winner;
+  knap.hidden = !kan;
+  if (kan) {
+    el('continue-sub').textContent = åbning.afgjort
+      ? `${NAVNE[game.turn.player]} er i tur`
+      : 'Spillet er ikke begyndt endnu';
+  }
+  // Kun én knap ad gangen skal være den fremhævede.
+  document.querySelectorAll('.menu__valg .valg').forEach((b) => {
+    b.classList.toggle('valg--stærk', kan ? b.id === 'btn-continue' : b.dataset.start === 'hotseat');
+  });
+}
+
+async function startSpil(hvilken) {
+  skiftTilstand(hvilken);
+  clearTimeout(aiUr); aiUr = null;
+  åbning = { afgjort: false };
+  valgt = null;
+  låst = false;
+  spilIGang = true;
+  await store.nytSpil();
+  visSkærm('spil');
+  tegn();
+}
+
 // ------------------------------------------------------------------ regelarket
 
 function visRegler(åben) {
@@ -1330,14 +1469,28 @@ function visRegler(åben) {
 
 byggBræt();
 ['A', 'B'].forEach((s) => el('pool-' + s).addEventListener('click', () => tapPulje(s)));
-el('mode').addEventListener('change', (e) => skiftTilstand(e.target.value));
 el('btn-start').addEventListener('click', slåOmStart);
 el('btn-roll').addEventListener('click', kast);
-el('btn-new').addEventListener('click', nytSpil);
+document.querySelectorAll('[data-start]').forEach((b) => {
+  b.addEventListener('click', () => startSpil(b.dataset.start));
+});
+el('btn-continue').addEventListener('click', () => { visSkærm('spil'); tegn(); });
+el('btn-menu').addEventListener('click', () => visSkærm('menu'));
+el('btn-again').addEventListener('click', () => startSpil(tilstand));
 el('btn-rules').addEventListener('click', () => visRegler(true));
+el('btn-rules-2').addEventListener('click', () => visRegler(true));
 el('btn-close').addEventListener('click', () => visRegler(false));
 el('sheet').addEventListener('click', (e) => { if (e.target === el('sheet')) visRegler(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') visRegler(false); });
-sætNavne();
-tegn();
+// Computer mod computer er et testværktøj, ikke et valg i spillet.
+// Den tændes med ?auto=1 i adressen.
+if (/[?&]auto=1\b/.test(location.search)) {
+  tilstand = 'auto';
+  sætNavne();
+  startSpil('auto');
+} else {
+  sætNavne();
+  visSkærm('menu');
+  tegn();
+}
 </script>

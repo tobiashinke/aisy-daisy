@@ -8,7 +8,10 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const page = fs.readFileSync('/home/claude/aisy-daisy.html', 'utf8');
 const fejl = [];
 const vc = new VirtualConsole();
-vc.on('jsdomError', (e) => fejl.push(e.message));
+// "Not implemented" er noget, den hovedløse browser ikke kan — ikke en fejl i siden.
+vc.on('jsdomError', (e) => {
+  if (!/Not implemented/i.test(e.message)) fejl.push(e.message);
+});
 const dom = new JSDOM(
   `<!doctype html><html><head><meta charset="utf-8"></head><body>${page}</body></html>`,
   { runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc }
@@ -26,20 +29,32 @@ function tjek(navn, ok, ekstra) {
 (async () => {
   await vent(400);
 
-  console.log('\nSiden starter');
+  console.log('\nMenuen');
   tjek('ingen scriptfejl', fejl.length === 0, fejl.join(' | '));
-  tjek('24 felter tegnet', d.querySelectorAll('.point').length === 24);
-  tjek('to ophøjninger', d.querySelectorAll('.ridge').length === 2);
-  tjek('regelarket er lukket ved start', !vis('sheet'));
-  tjek('åbningskastet vises', vis('opening'));
-  tjek('kast-knappen er skjult indtil da', !vis('btn-roll'));
+  tjek('menuen vises først', vis('skaerm-menu'));
+  tjek('spillet er skjult', !vis('skaerm-spil'));
+  tjek('fortsæt er skjult, når intet spil er i gang', !vis('btn-continue'));
+  tjek('ingen rullemenu for modstander', !d.getElementById('mode'));
+  tjek('ingen computer mod computer i brugerfladen',
+    !/computer mod computer/i.test(d.getElementById('skaerm-menu').textContent
+      + d.getElementById('skaerm-spil').textContent));
 
-  console.log('\nRegelarket');
+  console.log('\nRegelarket fra menuen');
   d.getElementById('btn-rules').click();
   tjek('arket åbner', vis('sheet'));
   tjek('alle afsnit er med', d.querySelectorAll('.sheet__body h3').length === 9);
   d.getElementById('btn-close').click();
   tjek('arket lukker', !vis('sheet'));
+
+  console.log('\nStart et spil');
+  d.querySelector('[data-start="hotseat"]').click();
+  await vent(300);
+  tjek('spilskærmen vises', vis('skaerm-spil'));
+  tjek('menuen er væk', !vis('skaerm-menu'));
+  tjek('24 felter tegnet', d.querySelectorAll('.point').length === 24);
+  tjek('to ophøjninger', d.querySelectorAll('.ridge').length === 2);
+  tjek('åbningskastet vises', vis('opening'));
+  tjek('kast-knappen er skjult indtil da', !vis('btn-roll'));
 
   console.log('\nHvem starter');
   let n = 0;
@@ -50,8 +65,16 @@ function tjek(navn, ok, ekstra) {
     [...d.querySelectorAll('#log li')].some((l) => /begynder/.test(l.textContent)));
 
   console.log('\nBakkerne');
-  tjek('alle 15 brikker vises', d.querySelectorAll('#pool-A .piece').length === 15);
+  tjek('alle 15 brikker vises', d.querySelectorAll('#pool-A .kant').length === 15);
+  tjek('brikkerne i bakken står på kant', d.querySelectorAll('#pool-A .piece').length === 0);
   tjek('ingen "+N" afkortning', d.querySelectorAll('.piece__more').length === 0);
+
+  console.log('\nTilbage til menuen og ind igen');
+  d.getElementById('btn-menu').click();
+  tjek('menuen vises', vis('skaerm-menu'));
+  tjek('fortsæt tilbydes nu', vis('btn-continue'));
+  d.getElementById('btn-continue').click();
+  tjek('tilbage i spillet', vis('skaerm-spil'));
 
   console.log('\nEn tur gennem laget mellem bræt og tilstand');
   d.getElementById('btn-roll').click();
@@ -78,10 +101,8 @@ function tjek(navn, ok, ekstra) {
     }
   }
 
-  console.log('\nComputeren spiller selv');
-  const mode = d.getElementById('mode');
-  mode.value = 'auto';
-  mode.dispatchEvent(new w.Event('change'));
+  console.log('\nComputeren spiller selv (kun via adressen)');
+  w.skiftTilstand ? w.skiftTilstand('auto') : null;
   const før = d.querySelectorAll('#log li').length;
   await vent(6000);
   const efter = d.querySelectorAll('#log li').length;
