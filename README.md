@@ -1,0 +1,119 @@
+# Aisy Daisy
+
+Familiespillet som app. Spilles på et backgammonbræt, to spillere, 15 brikker hver.
+
+Reglerne er familiens egne og ligger i appen under **Spilleregler**.
+
+---
+
+## Hvad der ligger hvor
+
+| Sti | Hvad |
+|---|---|
+| `index.html` | Hele spillet i én fil. Den, Vercel serverer. Bygget — redigér den ikke i hånden |
+| `src/` | Kilderne. Det er her, man retter |
+| `src/engine.js` | Regelmotoren. Ren logik — ingen skærm, intet netværk |
+| `src/store.js` | Laget mellem bræt og spiltilstand. Lokalt eller over serveren |
+| `src/ui.js` | Brættet: tegning og berøring |
+| `src/page.html` | Siden uden om, med regelarket |
+| `api/` | Serverruterne |
+| `lib/` | Fælles serverlogik og en kopi af motoren |
+| `supabase/skema.sql` | Databasen |
+
+### Byg og test
+
+```bash
+npm install
+node src/byg.js      # sætter engine + store + ui ind i page.html -> index.html
+node src/test.js     # 47 regeltests
+node src/dom-test.js # 21 tests af hele siden i en hovedløs browser
+```
+
+`index.html` bliver skrevet af `byg.js`. Retter man direkte i den, forsvinder
+rettelsen ved næste byg.
+
+---
+
+## Opsætning
+
+### 1. Supabase
+
+Opret et projekt. Gå til **SQL Editor → New query**, indsæt hele
+`supabase/skema.sql`, og kør den.
+
+Hent derefter under **Project Settings → API**:
+
+- Project URL
+- `service_role`-nøglen
+
+> `service_role` omgår alle adgangsregler. Den må kun ligge i Vercel og i din
+> egen `.env.local`. Aldrig i en side, aldrig i et commit.
+
+### 2. Vercel
+
+Forbind repoet. Der er ingen byggeproces — Vercel serverer `index.html` som
+den er og gør `api/`-filerne til funktioner.
+
+Læg de to værdier ind under **Settings → Environment Variables**:
+
+```
+SUPABASE_URL
+SUPABASE_SERVICE_ROLE_KEY
+```
+
+### 3. Lokalt
+
+```bash
+cp .env.example .env.local   # udfyld
+npx vercel dev
+```
+
+---
+
+## Hvordan et spil hænger sammen
+
+Et spil har én kort kode, der står i adressen, og to **pladskoder** — én til
+hver spiller. Pladskoden afgør, hvilken side man sidder på. Der er ingen konti
+og ingen adgangskoder: linket er adgangen.
+
+```
+https://…/?spil=K7M4PQ&plads=R9XT2WBN4KQA
+```
+
+Pladskoderne ligger i deres egen tabel, som ingen browser kan læse. Havde de
+ligget sammen med spillet, kunne enhver med linket se modstanderens kode i
+realtidsopdateringen.
+
+### Terningerne slås på serveren
+
+Det er grunden til, at der overhovedet er en server.
+
+Browseren beder om et kast. Serveren slår terningerne med `crypto.randomInt`,
+kører motoren, gemmer resultatet og sender den nye tilstand tilbage. Siden
+regner aldrig selv — den animerer kun det, serveren allerede har bestemt.
+
+Derfor kan man ikke genindlæse midt i et kast og få et nyt. Databasen har med
+vilje ingen skrivepolitik: `anon`-nøglen må læse et spil og aldrig ændre det.
+Kun serviceneøglen i API-ruterne skriver.
+
+### Der er ingen fortryd
+
+Et træk står fast, så snart brikken er sluppet. Spiller man hver for sig, er
+trækket hos modstanderen i samme øjeblik, og et kast, man kan rulle om, er
+ikke et kast.
+
+---
+
+## Hvis spillet skal ændres
+
+Regelændringer hører hjemme i `src/engine.js` og ingen andre steder. Motoren
+kører både i browseren og på serveren — `lib/engine.js` er en kopi, og den
+skal holdes i trit:
+
+```bash
+cp src/engine.js lib/engine.js
+```
+
+Kør `src/test.js` efter enhver regelændring. Testene dækker indslag,
+spærring, hjemslåning, genindslag med tre forsøg, dobbeltslag, Aisy Daisy i
+alle tre trin, udslag med præcis værdi og et helt gennemspillet parti.

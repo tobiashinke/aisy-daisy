@@ -1,0 +1,1343 @@
+<title>Aisy Daisy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Karla:wght@400;500;700&display=swap">
+<style>
+/* Layout: hovedet øverst, derefter brættet — venstre skinne med de ventende brikker,
+   to rækker à 12 felter, og ophøjningen i midten hvor de udslåede brikker lægges.
+   Betjening under brættet, turlog nederst, spillereglerne i et ark der glider op. */
+:root {
+  --paper: #efe9dd;
+  --paper-2: #f7f3ea;
+  --ink: #221d1a;
+  --ink-soft: #6d635a;
+  --line: #d6cdbc;
+  --felt: #22493c;
+  --felt-2: #1a3a30;
+  --frame: #33271f;
+  --bone: #f0e8d8;
+  --coal: #332d2a;
+  --daisy: #e9c33f;
+  --stem: #7da368;
+  --rust: #b4502e;
+
+  --display: 'Fraunces', 'Hoefler Text', Georgia, serif;
+  --body: 'Karla', 'Helvetica Neue', Arial, sans-serif;
+
+  --piece: clamp(15px, 2.5vw, 28px);
+  --pt-h: calc(var(--piece) * 5 + 26px);
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #16130f; --paper-2: #1f1b16; --ink: #ece4d6; --ink-soft: #9b9083;
+    --line: #342d25; --felt: #1c3d33; --felt-2: #15302a; --frame: #241c17;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #16130f; --paper-2: #1f1b16; --ink: #ece4d6; --ink-soft: #9b9083;
+  --line: #342d25; --felt: #1c3d33; --felt-2: #15302a; --frame: #241c17;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+/* display på en klasse slår browserens egen [hidden]-regel — så den skal sættes her */
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 32px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* ---------------------------------------------------------------- hoved */
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(24px, 4vw, 34px); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+h1 em { font-style: italic; color: var(--rust); }
+.turn { display: flex; align-items: center; gap: 9px; font-weight: 700; }
+.dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--frame); }
+.dot--A { background: var(--bone); }
+.dot--B { background: var(--coal); }
+.note { color: var(--ink-soft); font-size: 13px; margin: 0; }
+
+/* ---------------------------------------------------------------- bræt */
+.board {
+  display: grid; grid-template-columns: minmax(88px, 0.85fr) 7fr; gap: 8px;
+  background: var(--frame); border-radius: 14px; padding: 8px;
+  box-shadow: 0 2px 0 rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.rail { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; min-width: 0; }
+.field { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; background: var(--felt); border-radius: 8px; padding: 6px; min-width: 0; }
+.row { display: grid; grid-template-columns: repeat(6, 1fr) clamp(30px, 4.2vw, 46px) repeat(6, 1fr); min-width: 0; }
+
+.point { position: relative; appearance: none; border: 0; background: none; padding: 0; min-width: 0; height: var(--pt-h); display: flex; flex-direction: column; align-items: center; cursor: default; }
+.point:not(:disabled) { cursor: pointer; }
+.point--op { justify-content: flex-end; }
+.point__tri { position: absolute; inset: 0; background: var(--felt-2); }
+.point--alt .point__tri { background: color-mix(in srgb, var(--bone) 16%, var(--felt)); }
+.point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.point--op .point__tri { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.point.is-exit .point__tri { filter: brightness(1.12); }
+.point__nr { position: absolute; font-size: 10px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.5); letter-spacing: .04em; }
+.point--ned .point__nr { bottom: 2px; }
+.point--op .point__nr { top: 2px; }
+
+.stack { display: flex; flex-direction: column; gap: 1px; z-index: 1; padding: 3px 0; align-items: center; }
+.point--op .stack { flex-direction: column-reverse; }
+
+.piece { display: block; width: var(--piece); height: var(--piece); border-radius: 50%; background: var(--bone); box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 1px 1px rgba(0,0,0,.3); }
+.piece--B { background: var(--coal); box-shadow: inset 0 -2px 0 rgba(0,0,0,.4), 0 1px 1px rgba(0,0,0,.3); }
+.piece--fly { position: fixed; z-index: 50; transition: transform .34s cubic-bezier(.3,.8,.3,1); pointer-events: none; }
+
+/* markeringen for et muligt træk ligger i stakken, så den aldrig gemmer sig under en brik */
+.ghost {
+  display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
+  border: 2px dashed var(--daisy); background: rgba(233,195,63,.18);
+  animation: puls 1.4s ease-in-out infinite;
+}
+@keyframes puls { 50% { background: rgba(233,195,63,.34); } }
+
+.point.is-source .point__tri { box-shadow: inset 0 0 0 2px var(--stem); }
+.point.is-selected .point__tri { box-shadow: inset 0 0 0 3px var(--daisy); }
+.point.is-target .point__tri { box-shadow: inset 0 0 0 2px rgba(233,195,63,.6); }
+.point.is-hit-flash .point__tri { animation: flash .6s ease-out; }
+@keyframes flash { 0% { box-shadow: inset 0 0 0 3px var(--rust); } 100% { box-shadow: none; } }
+
+/* ophøjningen i midten: her lægges de brikker, der er slået ud */
+.ridge {
+  appearance: none; font: inherit; color: inherit;
+  background: var(--frame); border: 0; border-radius: 4px;
+  margin: 0 4px; padding: 4px 3px;
+  display: flex; flex-direction: column; gap: 2px; align-items: stretch; justify-content: flex-start;
+  min-width: 0; cursor: default;
+}
+.row--op .ridge { justify-content: flex-end; }
+.ridge:not(:disabled) { cursor: pointer; }
+.ridge__label { font-size: 8px; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.4); text-align: center; }
+.ridge__pieces { display: flex; flex-direction: column; gap: 2px; }
+.row--op .ridge__pieces { flex-direction: column-reverse; }
+.borne { display: block; height: 6px; border-radius: 2px; background: var(--bone); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.borne--B { background: var(--coal); }
+.ridge.is-target { outline: 2px dashed var(--daisy); outline-offset: -2px; background: rgba(233,195,63,.2); }
+
+/* skinnen: de brikker der venter på at komme ind */
+.tray {
+  appearance: none; text-align: left; font: inherit; color: var(--ink);
+  background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow: hidden;
+}
+.tray:not(:disabled) { cursor: pointer; }
+.tray__label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); }
+.tray__pieces { display: flex; flex-wrap: wrap; gap: 2px; align-items: flex-start; align-content: flex-start; flex: 1; }
+.tray__pieces .piece { width: calc(var(--piece) * .6); height: calc(var(--piece) * .6); }
+.tray__count { font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.tray__empty { font-size: 11px; color: var(--ink-soft); }
+.tray.is-source { border-color: var(--stem); }
+.tray.is-selected { border-color: var(--daisy); box-shadow: inset 0 0 0 2px var(--daisy); }
+.tray.is-hit .tray__label { color: var(--rust); }
+
+/* ---------------------------------------------------------------- betjening */
+.controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
+#dice { display: flex; gap: 8px; align-items: center; min-height: 34px; }
+.dice__hint { color: var(--ink-soft); font-size: 13px; }
+.die { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; width: 34px; height: 34px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; }
+.die i { border-radius: 50%; }
+.die i.on { background: var(--ink); }
+.die--used { opacity: .3; }
+#dice.is-rolling .die { animation: tumble .42s ease-in-out; }
+@keyframes tumble { 50% { transform: rotate(14deg) scale(.9); } }
+
+.moves { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+.moves u { display: flex; gap: 3px; }
+.moves i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.moves i.on { background: var(--rust); }
+
+button.act { appearance: none; font: inherit; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--frame); background: var(--frame); color: var(--paper-2); cursor: pointer; }
+button.act--ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+button.act:disabled { opacity: .35; cursor: default; }
+.spacer { flex: 1; }
+.pill { font-size: 12px; font-weight: 700; background: rgba(180,80,46,.14); color: var(--rust); padding: 4px 10px; border-radius: 999px; }
+.think { font-size: 13px; color: var(--ink-soft); font-style: italic; }
+.mode { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-soft); }
+.mode select { font: inherit; font-size: 13px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 7px 10px; }
+
+/* ---------------------------------------------------------------- åbningskast */
+.opening { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--paper-2); border: 1px solid var(--stem); border-radius: var(--r); padding: 10px 12px; }
+.opening__text { font-weight: 700; }
+.opening__res { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-soft); }
+.opening__res .die { width: 28px; height: 28px; }
+
+/* ---------------------------------------------------------------- bund */
+.panel { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; min-width: 0; }
+.panel h2 { font-family: var(--display); font-size: 15px; margin: 0 0 8px; letter-spacing: .02em; }
+#log { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow-y: auto; font-size: 13px; }
+#log li { padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--ink-soft); }
+#log li:first-child { color: var(--ink); font-weight: 500; }
+.banner { background: var(--stem); color: #10210c; border-radius: var(--r); padding: 12px 14px; font-weight: 700; }
+
+/* ---------------------------------------------------------------- regelarket */
+.sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
+.sheet__inner {
+  background: var(--paper); color: var(--ink);
+  width: min(720px, 100%); max-height: 86vh; display: flex; flex-direction: column;
+  border-radius: 16px 16px 0 0; border: 1px solid var(--line); border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.sheet__bar h2 { font-family: var(--display); font-size: 18px; margin: 0; }
+.sheet__body { overflow-y: auto; padding: 4px 18px 24px; -webkit-overflow-scrolling: touch; }
+.sheet__body h3 { font-family: var(--display); font-size: 16px; margin: 20px 0 6px; }
+.sheet__body h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-soft); margin: 14px 0 4px; }
+.sheet__body p, .sheet__body li { font-size: 14px; }
+.sheet__body table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+.sheet__body th, .sheet__body td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.sheet__body th { color: var(--ink-soft); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.sheet__body em { color: var(--ink-soft); }
+
+@media (max-width: 720px) {
+  .board { grid-template-columns: 1fr; }
+  .rail { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+  .point__nr { font-size: 8px; }
+  .borne { height: 4px; }
+}
+:focus-visible { outline: 2px solid var(--daisy); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <h1>Aisy <em>Daisy</em></h1>
+    <div class="turn"><span class="dot dot--A" id="turn-dot"></span><span id="turn-name">Spiller 1</span></div>
+  </div>
+  <p class="note" id="numbering">Felterne er nummereret for spiller 1</p>
+
+  <div class="banner" hidden id="banner"><span id="banner-text"></span></div>
+
+  <div class="opening" id="opening">
+    <span class="opening__text">Hvem starter? Begge slår én terning.</span>
+    <button class="act" id="btn-start" type="button">Slå</button>
+    <span class="opening__res" id="opening-res"></span>
+  </div>
+
+  <div class="board">
+    <div class="rail">
+      <button class="tray" id="pool-B" type="button">
+        <span class="tray__label">Spiller 2 venter</span>
+        <span class="tray__pieces"></span>
+        <span class="tray__count"></span>
+      </button>
+      <button class="tray" id="pool-A" type="button">
+        <span class="tray__label">Spiller 1 venter</span>
+        <span class="tray__pieces"></span>
+        <span class="tray__count"></span>
+      </button>
+    </div>
+    <div class="field">
+      <div class="row" id="top-row"></div>
+      <div class="row" id="bottom-row"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div id="dice"></div>
+    <button class="act" id="btn-roll" type="button">Kast</button>
+    <span class="pill" id="attempts" hidden></span>
+    <span class="think" id="thinking" hidden></span>
+    <span class="spacer"></span>
+    <label class="mode">
+      <span>Modstander</span>
+      <select id="mode">
+        <option value="hotseat">To spillere</option>
+        <option value="vs">Computeren</option>
+        <option value="auto">Computer mod computer</option>
+      </select>
+    </label>
+    <button class="act act--ghost" id="btn-new" type="button">Nyt spil</button>
+    <button class="act act--ghost" id="btn-rules" type="button">Spilleregler</button>
+  </div>
+
+  <div class="panel">
+    <h2>Turen</h2>
+    <ul id="log"></ul>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet__inner" role="dialog" aria-label="Spilleregler">
+    <div class="sheet__bar">
+      <h2>Aisy Daisy – Spilleregler</h2>
+      <button class="act act--ghost" id="btn-close" type="button">Luk</button>
+    </div>
+    <div class="sheet__body">
+      <p><em>Et familiespil for 2 spillere · ca. 30 minutter</em></p>
+
+      <h3>1. Om spillet</h3>
+      <p>I Aisy Daisy kæmper to spillere om at føre deres brikker hele spillepladen rundt. Brikkerne skal først slås ind, derefter rejse gennem alle fire sektioner og til sidst slås ud igen.</p>
+      <p><b>Målet:</b> Vær den første til at slå alle dine 15 brikker ud.</p>
+      <p><b>Du skal bruge:</b></p>
+      <ul>
+        <li>Et backgammonbræt (fire sektioner á seks felter)</li>
+        <li>15 brikker til hver spiller</li>
+        <li>2 terninger</li>
+      </ul>
+
+      <h3>2. Forberedelse</h3>
+      <p>Sæt jer på hver sin side af brættet. Alle brikker starter uden for spillepladen.</p>
+      <p>Du slår dine brikker ind i din egen første sektion og bevæger dig rundt om pladen mod modstanderens startsektion. I bevæger jer altså i hver sin retning og møder hinanden undervejs.</p>
+      <p><b>Hvem starter?</b> Begge spillere kaster én terning – højeste værdi starter.</p>
+
+      <h3>3. Sådan forløber en tur</h3>
+      <p>På din tur kaster du to terninger. Hver terning giver ét træk med den viste værdi. Hvad et træk bruges til, afhænger af hvilken fase dine brikker er i:</p>
+      <table>
+        <tr><th>Fase</th><th>Træk bruges til</th></tr>
+        <tr><td><b>1. Indslag</b></td><td>Slå en brik ind på feltet med terningens værdi</td></tr>
+        <tr><td><b>2. Rejsen</b></td><td>Flytte en brik fremad med terningens værdi</td></tr>
+        <tr><td><b>3. Udslag</b></td><td>Slå en brik ud fra feltet med terningens værdi</td></tr>
+      </table>
+      <p>Når begge træk er brugt, går turen videre til modstanderen.</p>
+      <p><b>Trækkeregler:</b></p>
+      <ul>
+        <li>Der må højst stå fem brikker på samme felt.</li>
+        <li>Du skal bruge dine træk, når det er muligt – også når det ikke er en fordel. Træk, der ikke kan bruges, går tabt.</li>
+        <li>Kan kun den ene terning bruges, vælger du selv hvilken.</li>
+      </ul>
+
+      <h3>4. Specialslag</h3>
+      <p>To kast har særlige regler. De gælder i alle spillets faser.</p>
+      <h4>Dobbeltslag</h4>
+      <p>Slår du to ens, får du <b>fire træk</b> med terningens værdi i stedet for to. Fordel dem frit mellem dine brikker.</p>
+      <p>Når alle fire træk er brugt, <b>kaster du igen</b>. Det gælder også, hvis trækkene ikke kunne bruges og gik tabt.</p>
+      <h4>Aisy Daisy</h4>
+      <p>Slår du 1 og 2, har du slået Aisy Daisy – og det skal siges højt!</p>
+      <ol>
+        <li>Brug 1'eren og 2'eren som normalt.</li>
+        <li>Kast én terning – værdien gælder som et dobbeltslag.</li>
+        <li>Kast to terninger, og fortsæt turen.</li>
+      </ol>
+      <p>Kan hverken 1'eren eller 2'eren bruges, går de to træk tabt – men du kaster stadig den ene terning i trin 2.</p>
+
+      <h3>5. Spillets tre faser</h3>
+      <h4>Fase 1: Indslag</h4>
+      <p>Slå dine brikker ind i din første sektion. Terningens værdi bestemmer feltet: En 2'er og en 5'er sætter én brik på felt 2 og én på felt 5.</p>
+      <p>Alle 15 brikker skal være inde, før nogen af dem må rejse videre. I denne fase kan terningerne kun bruges til at slå ind – heller ikke til at flytte brikker rundt inde i første sektion.</p>
+      <h4>Fase 2: Rejsen rundt</h4>
+      <p>Flyt dine brikker fremad gennem sektionerne. De to træk kan bruges på to forskellige brikker eller på den samme brik i to trin.</p>
+      <p>En brik må ikke lande – heller ikke mellemlande – på et felt, som modstanderen spærrer.</p>
+      <h4>Fase 3: Udslag</h4>
+      <p>Udslaget begynder først, når alle 15 brikker står i sidste sektion.</p>
+      <p>I den fjerde og sidste sektion kan brikker ikke længere flyttes – de kan kun slås ud. Spred derfor dine brikker, inden de kommer ind.</p>
+      <p>En brik slås ud, når terningens værdi passer <b>præcist</b> til dens felt. Højere værdier kan ikke bruges.</p>
+      <p>Sidste sektion tælles fra udgangen og tilbage – spejlvendt af indslaget: feltet nærmest udgangen slås ud med en 1'er, det fjerneste med en 6'er.</p>
+
+      <h3>6. Kampen om felterne</h3>
+      <p><b>Slå hjem:</b> Lander du på et felt med præcis én af modstanderens brikker, slås den hjem. Den fjernes fra pladen og skal slås ind forfra.</p>
+      <p><b>Beskyttelse:</b> Står to eller flere af dine brikker på samme felt, er de beskyttede – og feltet er spærret: Modstanderen kan hverken lande eller mellemlande der.</p>
+      <p><b>Slå ind igen:</b> En hjemslået brik kan kun slås ind på et dobbeltslag eller Aisy Daisy. Du har op til tre kast pr. tur til at slå mindst én brik ind. Lykkes det ikke, går turen videre. Kan et dobbeltslag ikke bruges, fordi feltet er spærret, går kastet tabt.</p>
+      <p><b>Førsteret:</b> Så længe du har en brik slået hjem, kan du ikke lave andre træk. Alle dine hjemslåede brikker skal ind, før du må slå nye ind eller flytte dem, der står på pladen.</p>
+      <p><em>Eksempel: Har du tre brikker slået hjem og slår Aisy Daisy, slår du én ind på felt 1 og én på felt 2. Dobbeltslaget kan derefter slå den tredje ind – det tæller som ét af de fire træk.</em></p>
+
+      <h3>7. Vinderen</h3>
+      <p>Den spiller, der først har slået alle 15 brikker ud, vinder.</p>
+
+      <h3>Hurtig oversigt</h3>
+      <table>
+        <tr><th>Situation</th><th>Regel</th></tr>
+        <tr><td>Maks pr. felt</td><td>5 brikker</td></tr>
+        <tr><td>Under indslag</td><td>Kun indslag – ingen flytning inde i første sektion</td></tr>
+        <tr><td>Rykke til næste sektion</td><td>Først når alle 15 brikker er inde</td></tr>
+        <tr><td>Modstander står alene</td><td>Lander du der, slås brikken hjem</td></tr>
+        <tr><td>2+ brikker sammen</td><td>Beskyttet og spærret felt</td></tr>
+        <tr><td>Slået hjem</td><td>Kun ind igen på dobbeltslag eller Aisy Daisy – 3 forsøg pr. tur</td></tr>
+        <tr><td>Brik slået hjem på brættet</td><td>Ingen andre træk, før den er inde</td></tr>
+        <tr><td>Kun én terning kan bruges</td><td>Du vælger selv hvilken</td></tr>
+        <tr><td>To ens</td><td>4 træk + kast igen</td></tr>
+        <tr><td>1 og 2</td><td>Aisy Daisy! Ryk, kast én terning (= dobbeltslag), kast igen</td></tr>
+        <tr><td>Sidste sektion</td><td>Ingen flytning – kun udslag med præcis værdi</td></tr>
+        <tr><td>Udslag begynder</td><td>Først når alle 15 brikker er i sidste sektion</td></tr>
+        <tr><td>Udslagets felter</td><td>Tælles fra udgangen: nærmest = 1'er, fjernest = 6'er</td></tr>
+      </table>
+
+      <h3>Når I spiller i appen</h3>
+      <p>Der er ingen fortryd. Et træk står fast, så snart brikken er sluppet – præcis som ved bordet.</p>
+      <p>Det er ikke en mangel, men en nødvendighed: spiller I hver for sig, er trækket hos modstanderen i samme øjeblik, og et kast, man kan rulle om, er ikke et kast.</p>
+      <p><em>God fornøjelse – og husk at sige "Aisy Daisy!"</em></p>
+    </div>
+  </div>
+</div>
+
+<script>/* Aisy Daisy — regelmotor
+ *
+ * Ren logik. Ingen DOM, ingen grafik, ingen netværk.
+ * Alt der kan afgøres af reglerne, afgøres her.
+ *
+ * Brættet
+ * -------
+ * 24 fysiske felter (0-23). Hver spiller har sin egen nummerering 1-24,
+ * og de to nummereringer løber modsat:
+ *   A: felt n  ->  fysisk n-1       (A1 = 0,  A24 = 23)
+ *   B: felt n  ->  fysisk 24-n      (B1 = 23, B24 = 0)
+ * Derfor er A's indslagssektion identisk med B's udslagssektion.
+ *
+ * Sektioner (i egen nummerering): 1-6, 7-12, 13-18, 19-24.
+ * Sektion 1 = indslag. Sektion 4 = udslag.
+ */
+
+const START_PIECES = 15;
+const MAX_PER_FIELD = 5;
+
+// ---------------------------------------------------------------- hjælpere
+
+function other(player) {
+  return player === 'A' ? 'B' : 'A';
+}
+
+function phys(player, field) {
+  return player === 'A' ? field - 1 : 24 - field;
+}
+
+function fieldOf(player, physical) {
+  return player === 'A' ? physical + 1 : 24 - physical;
+}
+
+function inLastSection(field) {
+  return field >= 19 && field <= 24;
+}
+
+// Terningværdi der kræves for at slå en brik ud fra et felt.
+// Felt 24 ligger nærmest udgangen og slås ud med 1'er; felt 19 med 6'er.
+function bearOffDie(field) {
+  return 25 - field;
+}
+
+// ---------------------------------------------------------------- terninger
+
+function makeRng(seed) {
+  // En færdig terningefunktion kan gives udefra. Det er sådan serveren slår
+  // terningerne: browseren får aldrig lov at bestemme et slag.
+  if (typeof seed === 'function') return seed;
+  if (seed === undefined) {
+    return () => 1 + Math.floor(Math.random() * 6);
+  }
+  // Deterministisk til tests
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return 1 + (s >>> 16) % 6;
+  };
+}
+
+// ---------------------------------------------------------------- tilstand
+
+function createGame(options = {}) {
+  const rng = makeRng(options.seed);
+  const points = [];
+  for (let i = 0; i < 24; i++) points.push({ owner: null, count: 0 });
+
+  const state = {
+    points,
+    waiting: { A: START_PIECES, B: START_PIECES }, // endnu ikke slået ind
+    bar: { A: 0, B: 0 },                            // slået hjem
+    borne: { A: 0, B: 0 },                          // slået ud
+    current: options.starts || 'A',
+    winner: null,
+    turn: null,
+    log: [],
+    _rng: rng,
+  };
+
+  startTurn(state, state.current);
+  return state;
+}
+
+function startTurn(state, player) {
+  state.current = player;
+  state.turn = {
+    player,
+    stage: 'await-roll',   // await-roll | await-roll-one | moving | over
+    pending: [],           // terningværdier der mangler at blive brugt
+    followUp: null,        // null | 'roll2' | 'roll1AsDouble'
+    barAttempts: 0,        // forsøg på at slå ind igen (max 3)
+    enteredFromBar: false, // er mindst én brik slået ind i denne tur
+    rolls: [],             // til turloggen
+    moves: [],             // træk udført i denne tur (til animation)
+  };
+}
+
+// ---------------------------------------------------------------- feltregler
+
+function fieldState(state, player, field) {
+  const p = state.points[phys(player, field)];
+  if (p.count === 0) return { kind: 'tom', count: 0 };
+  if (p.owner === player) return { kind: 'egen', count: p.count };
+  if (p.count === 1) return { kind: 'enlig-modstander', count: 1 };
+  return { kind: 'spærret', count: p.count };
+}
+
+function canLandOn(state, player, field) {
+  if (field < 1 || field > 24) return false;
+  const f = fieldState(state, player, field);
+  if (f.kind === 'tom') return true;
+  if (f.kind === 'egen') return f.count < MAX_PER_FIELD;
+  if (f.kind === 'enlig-modstander') return true; // slås hjem
+  return false; // spærret
+}
+
+function allHome(state, player) {
+  if (state.waiting[player] > 0 || state.bar[player] > 0) return false;
+  let inLast = 0;
+  for (let field = 19; field <= 24; field++) {
+    const p = state.points[phys(player, field)];
+    if (p.owner === player) inLast += p.count;
+  }
+  return inLast + state.borne[player] === START_PIECES;
+}
+
+// ---------------------------------------------------------------- lovlige træk
+
+function legalMoves(state) {
+  const t = state.turn;
+  if (!t || t.stage !== 'moving' || state.winner) return [];
+  const player = t.player;
+  const dice = [...new Set(t.pending)];
+  const moves = [];
+
+  for (const die of dice) {
+    // 1. Brikker slået hjem skal ind først.
+    if (state.bar[player] > 0) {
+      if (canLandOn(state, player, die)) {
+        moves.push({ type: 'reenter', from: null, to: die, die });
+      }
+      continue; // intet andet er muligt, så længe en brik er slået hjem
+    }
+
+    // 2. Indslagsfasen: alle 15 skal ind, før nogen rejser videre.
+    if (state.waiting[player] > 0) {
+      if (canLandOn(state, player, die)) {
+        moves.push({ type: 'enter', from: null, to: die, die });
+      }
+      continue;
+    }
+
+    // 3. Rejsen og udslaget.
+    for (let field = 1; field <= 24; field++) {
+      const p = state.points[phys(player, field)];
+      if (p.owner !== player || p.count === 0) continue;
+
+      if (inLastSection(field)) {
+        // Brikker i sidste sektion kan kun slås ud, ikke flyttes.
+        if (allHome(state, player) && bearOffDie(field) === die) {
+          moves.push({ type: 'bearoff', from: field, to: null, die });
+        }
+        continue;
+      }
+
+      const target = field + die;
+      if (target <= 24 && canLandOn(state, player, target)) {
+        moves.push({ type: 'move', from: field, to: target, die });
+      }
+    }
+  }
+  return moves;
+}
+
+// ---------------------------------------------------------------- kast
+
+function roll(state) {
+  const t = state.turn;
+  if (state.winner) throw new Error('Spillet er slut');
+  if (t.stage === 'await-roll-one') return rollOne(state);
+  if (t.stage !== 'await-roll') throw new Error('Der er træk tilbage at bruge');
+
+  const player = t.player;
+  const d1 = state._rng();
+  const d2 = state._rng();
+  const isDouble = d1 === d2;
+  const isAisy = (d1 === 1 && d2 === 2) || (d1 === 2 && d2 === 1);
+  t.rolls.push({ dice: [d1, d2], isDouble, isAisy });
+
+  // Brik slået hjem: kun dobbeltslag eller Aisy Daisy hjælper. Tre forsøg.
+  if (state.bar[player] > 0 && !t.enteredFromBar) {
+    if (isAisy) {
+      t.pending = [1, 2];
+      t.followUp = 'roll1AsDouble';
+      t.stage = 'moving';
+      log(state, `${player} slog Aisy Daisy og kan slå ind`);
+      // Er både felt 1 og 2 spærret, går de to træk tabt — men trin 2 gælder stadig.
+      return settleIfStuck(state);
+    }
+    if (isDouble) {
+      if (canLandOn(state, player, d1)) {
+        t.pending = [d1, d1, d1, d1];
+        t.followUp = 'roll2';
+        t.stage = 'moving';
+        log(state, `${player} slog dobbelt ${d1} og kan slå ind`);
+        return state;
+      }
+      // Dobbeltslaget kan ikke bruges, fordi feltet er spærret: kastet går tabt.
+      t.barAttempts++;
+      log(state, `${player} slog dobbelt ${d1}, men felt ${d1} er spærret — kastet går tabt`);
+      return afterFailedBarRoll(state);
+    }
+    t.barAttempts++;
+    log(state, `${player} slog ${d1} og ${d2} — ingen indslag`);
+    return afterFailedBarRoll(state);
+  }
+
+  if (isAisy) {
+    t.pending = [1, 2];
+    t.followUp = 'roll1AsDouble';
+    t.stage = 'moving';
+    log(state, `${player} slog Aisy Daisy!`);
+  } else if (isDouble) {
+    t.pending = [d1, d1, d1, d1];
+    t.followUp = 'roll2';
+    t.stage = 'moving';
+    log(state, `${player} slog dobbelt ${d1} — fire træk`);
+  } else {
+    t.pending = [d1, d2];
+    t.followUp = null;
+    t.stage = 'moving';
+    log(state, `${player} slog ${d1} og ${d2}`);
+  }
+  settleIfStuck(state);
+  return state;
+}
+
+function afterFailedBarRoll(state) {
+  const t = state.turn;
+  if (t.barAttempts >= 3) {
+    log(state, `${t.player} brugte alle tre forsøg — turen går videre`);
+    return endTurn(state);
+  }
+  t.stage = 'await-roll';
+  return state;
+}
+
+// Aisy Daisy trin 2: én terning, der gælder som et dobbeltslag.
+function rollOne(state) {
+  const t = state.turn;
+  const v = state._rng();
+  t.rolls.push({ dice: [v], isDouble: true, isAisy: false, single: true });
+  t.pending = [v, v, v, v];
+  t.followUp = 'roll2';
+  t.stage = 'moving';
+  log(state, `${t.player} kastede én terning: ${v} — gælder som dobbelt`);
+  settleIfStuck(state);
+  return state;
+}
+
+// ---------------------------------------------------------------- træk
+
+function applyMove(state, move) {
+  const t = state.turn;
+  if (t.stage !== 'moving') throw new Error('Der skal kastes først');
+
+  const legal = legalMoves(state);
+  const match = legal.find(
+    (m) => m.type === move.type && m.from === move.from && m.to === move.to && m.die === move.die
+  );
+  if (!match) throw new Error('Ulovligt træk');
+
+  const player = t.player;
+  let hit = false;
+
+  if (match.type === 'reenter' || match.type === 'enter') {
+    if (match.type === 'reenter') state.bar[player]--;
+    else state.waiting[player]--;
+    hit = placeOn(state, player, match.to);
+    if (match.type === 'reenter') t.enteredFromBar = true;
+  } else if (match.type === 'move') {
+    removeFrom(state, player, match.from);
+    hit = placeOn(state, player, match.to);
+  } else if (match.type === 'bearoff') {
+    removeFrom(state, player, match.from);
+    state.borne[player]++;
+  }
+
+  t.pending.splice(t.pending.indexOf(match.die), 1);
+  t.moves.push({ ...match, hit });
+
+  if (state.borne[player] === START_PIECES) {
+    state.winner = player;
+    t.stage = 'over';
+    log(state, `${player} har slået alle brikker ud og vinder!`);
+    return state;
+  }
+
+  if (t.pending.length === 0) return resolveFollowUp(state);
+  settleIfStuck(state);
+  return state;
+}
+
+function placeOn(state, player, field) {
+  const p = state.points[phys(player, field)];
+  if (p.owner && p.owner !== player) {
+    // Præcis én modstanderbrik: den slås hjem.
+    state.bar[p.owner] += p.count;
+    p.count = 0;
+    p.owner = null;
+    p.owner = player;
+    p.count = 1;
+    return true;
+  }
+  p.owner = player;
+  p.count++;
+  return false;
+}
+
+function removeFrom(state, player, field) {
+  const p = state.points[phys(player, field)];
+  p.count--;
+  if (p.count === 0) p.owner = null;
+}
+
+// Hvis ingen af de resterende terninger kan bruges, går de tabt.
+function settleIfStuck(state) {
+  const t = state.turn;
+  if (t.stage !== 'moving') return state;
+  if (legalMoves(state).length > 0) return state;
+  if (t.pending.length > 0) {
+    log(state, `${t.player} kan ikke bruge resten af slaget — trækkene går tabt`);
+    t.pending = [];
+  }
+  return resolveFollowUp(state);
+}
+
+function resolveFollowUp(state) {
+  const t = state.turn;
+  if (t.followUp === 'roll1AsDouble') {
+    t.followUp = 'roll2';
+    t.stage = 'await-roll-one';
+    return state;
+  }
+  if (t.followUp === 'roll2') {
+    t.followUp = null;
+    t.stage = 'await-roll';
+    return state;
+  }
+  return endTurn(state);
+}
+
+function endTurn(state) {
+  state.turn.stage = 'over';
+  startTurn(state, other(state.current));
+  return state;
+}
+
+function log(state, text) {
+  state.log.push(text);
+  return state;
+}
+
+// ---------------------------------------------------------------- eksport
+
+// Spiltilstanden gemmes som JSON. Terningefunktionen kan ikke gemmes med,
+// så den sættes på igen, når tilstanden hentes op fra databasen.
+function hydrate(obj, rng) {
+  const state = typeof obj === 'string' ? JSON.parse(obj) : obj;
+  state._rng = makeRng(rng);
+  return state;
+}
+
+function dehydrate(state) {
+  const { _rng, ...rest } = state;
+  return JSON.parse(JSON.stringify(rest));
+}
+
+const Engine = {
+  createGame, roll, applyMove, legalMoves, settle: settleIfStuck,
+  hydrate, dehydrate,
+  fieldState, allHome, phys, fieldOf, bearOffDie, inLastSection, other,
+  START_PIECES, MAX_PER_FIELD,
+};
+
+if (typeof module !== 'undefined') module.exports = Engine;
+if (typeof window !== 'undefined') window.Engine = Engine;
+</script>
+<script>/* Aisy Daisy — laget mellem brættet og spiltilstanden.
+ *
+ * Brættet må ikke vide, om tilstanden ligger i hukommelsen eller på en server.
+ * Derfor går alt, der ændrer et spil, gennem et store med den samme flade.
+ * Der er ingen fortryd: et træk står fast, præcis som ved bordet når brikken
+ * er sluppet.
+ *
+ *   store.game          den aktuelle spiltilstand (læs kun)
+ *   store.kast()        slå terningerne
+ *   store.træk(m)       udfør et træk
+ *   store.nytSpil(o)
+ *   store.kanHandle(p)  må denne skærm flytte for spiller p?
+ *   store.lyt(f)        kaldes hver gang tilstanden ændrer sig
+ *
+ * Alle handlinger er async. Lokalt svarer de med det samme; over netværket
+ * svarer de, når serveren har godkendt. Brættet mærker ikke forskellen.
+ */
+
+// ------------------------------------------------------------------ lokalt
+
+function createLocalStore(options = {}) {
+  let game = Engine.createGame(options);
+  const lyttere = new Set();
+  const meld = () => lyttere.forEach((f) => f(game));
+
+  return {
+    slags: 'lokal',
+    get game() { return game; },
+    get fejl() { return null; },
+
+    // På én skærm spiller man begge sider.
+    kanHandle() { return true; },
+    minSide() { return game.turn.player; },
+
+    async nytSpil(o = {}) { game = Engine.createGame(o); meld(); return game; },
+    async kast() { Engine.roll(game); meld(); return game; },
+    async træk(m) { Engine.applyMove(game, m); meld(); return game; },
+    lyt(f) { lyttere.add(f); return () => lyttere.delete(f); },
+  };
+}
+
+// ------------------------------------------------------------------ server
+/* Serveren er eneste skribent. Skærmen beder om et kast eller et træk og får
+ * den nye tilstand tilbage — den regner den aldrig selv ud. Derfor kan en
+ * genindlæsning midt i et kast ikke give et nyt slag.
+ *
+ * `plads` er koden fra linket. Den afgør, hvilken side man sidder på.
+ * `abonner` er valgfri: en funktion, der kalder tilbage, når rækken ændrer
+ * sig (Supabase realtime), så modstanderens træk kommer af sig selv.
+ */
+
+function createRemoteStore({ kode, plads, basis = '', abonner = null }) {
+  let game = null;
+  let side = null;      // 'A' | 'B' — hvilken side denne skærm sidder på
+  let fejl = null;
+  let sidsteSeq = -1;
+  const lyttere = new Set();
+  const meld = () => lyttere.forEach((f) => f(game));
+
+  async function kald(rute, krop) {
+    const adresse = krop
+      ? `${basis}/api/${rute}`
+      : `${basis}/api/${rute}?kode=${encodeURIComponent(kode)}&plads=${encodeURIComponent(plads)}`;
+    const svar = await fetch(adresse, {
+      method: krop ? 'POST' : 'GET',
+      headers: { 'content-type': 'application/json' },
+      body: krop ? JSON.stringify({ kode, plads, ...krop }) : undefined,
+    });
+    const data = await svar.json().catch(() => ({}));
+    if (!svar.ok) {
+      fejl = data.fejl || 'Serveren svarede ikke som forventet.';
+      meld();
+      throw new Error(fejl);
+    }
+    fejl = null;
+    if (typeof data.seq === 'number') {
+      // Et ældre svar må ikke overskrive en nyere tilstand.
+      if (data.seq < sidsteSeq) return game;
+      sidsteSeq = data.seq;
+    }
+    side = data.side ?? side;
+    game = data.game;
+    meld();
+    return game;
+  }
+
+  return {
+    slags: 'server',
+    get game() { return game; },
+    get fejl() { return fejl; },
+
+    // Man må kun flytte for sin egen side, og kun når det er ens tur.
+    kanHandle(p) { return side !== null && p === side; },
+    minSide() { return side; },
+
+    async hent() { return kald('spil', null); },
+    async nytSpil() { return kald('nyt', {}); },
+    async kast() { return kald('kast', {}); },
+    async træk(m) { return kald('traek', { move: m }); },
+
+    lyt(f) {
+      lyttere.add(f);
+      return () => lyttere.delete(f);
+    },
+
+    start() {
+      if (abonner) {
+        abonner((række) => {
+          if (!række || typeof række.seq !== 'number') return;
+          if (række.seq <= sidsteSeq) return;
+          sidsteSeq = række.seq;
+          game = række.game;
+          meld();
+        });
+      }
+      return this.hent();
+    },
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = { createLocalStore, createRemoteStore };
+if (typeof window !== 'undefined') Object.assign(window, { createLocalStore, createRemoteStore });
+</script>
+<script>/* Aisy Daisy — brættet.
+ * Al regellogik ligger i Engine. Her er kun visning og berøring.
+ *
+ * Brættets geometri på skærmen:
+ *   Nederste række, venstre -> højre: fysisk felt 0..11
+ *   Øverste række,  venstre -> højre: fysisk felt 23..12
+ * Så løber rejsen uafbrudt: ud ad bunden, op i højre side, tilbage langs toppen.
+ * A slår ind nederst til venstre og slår ud øverst til venstre. B gør det modsatte.
+ * Midt i hver række sidder ophøjningen, hvor de udslåede brikker lægges.
+ *
+ * Navnene nedenfor må ikke hedde top eller bund alene: `top` findes allerede som
+ * indbygget egenskab i browseren, og en const med samme navn stopper hele scriptet.
+ */
+
+const NAVNE = { A: 'Spiller 1', B: 'Spiller 2' };
+const nederstRække = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const øverstRække = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12];
+
+// Alt, der ændrer spillet, går gennem store — ikke direkte i motoren.
+// Det er dét, der gør, at det samme bræt kan køre lokalt og over en server.
+let store = createLocalStore();
+let game = store.game;
+store.lyt((g) => { game = g; });
+
+let valgt = null;          // null | {slags:'pulje'} | {slags:'felt', felt:n}
+let låst = false;          // mens en brik glider
+let tilstand = 'hotseat';  // hotseat | vs | auto
+let aiUr = null;
+let åbning = { afgjort: false };
+
+const el = (id) => document.getElementById(id);
+
+function erAI(p) { return tilstand === 'auto' || (tilstand === 'vs' && p === 'B'); }
+
+function sætNavne() {
+  NAVNE.A = tilstand === 'auto' ? 'Computer 1' : 'Spiller 1';
+  NAVNE.B = tilstand === 'hotseat' ? 'Spiller 2' : tilstand === 'auto' ? 'Computer 2' : 'Computeren';
+}
+
+// ------------------------------------------------------------------ opbygning
+
+function byggBræt() {
+  const lav = (fysiske, retning, bakkeId) => {
+    const række = document.createElement('div');
+    række.className = 'row row--' + retning;
+    fysiske.forEach((f, i) => {
+      if (i === 6) {
+        const bakke = document.createElement('button');
+        bakke.className = 'ridge';
+        bakke.id = bakkeId;
+        bakke.type = 'button';
+        bakke.innerHTML = '<span class="ridge__label"></span><span class="ridge__pieces"></span>';
+        bakke.addEventListener('click', () => tapBakke(bakkeId.slice(-1)));
+        række.appendChild(bakke);
+      }
+      const p = document.createElement('button');
+      p.className = 'point point--' + retning + (i % 2 ? ' point--alt' : '');
+      p.dataset.phys = f;
+      p.type = 'button';
+      p.innerHTML = '<span class="point__tri"></span><span class="point__nr"></span><span class="stack"></span>';
+      p.addEventListener('click', () => tapFelt(f));
+      række.appendChild(p);
+    });
+    return række;
+  };
+  el('top-row').replaceWith(lav(øverstRække, 'ned', 'off-A'));
+  el('bottom-row').replaceWith(lav(nederstRække, 'op', 'off-B'));
+  const rækker = document.querySelectorAll('.row');
+  rækker[0].id = 'top-row';
+  rækker[1].id = 'bottom-row';
+}
+
+// ------------------------------------------------------------------ visning
+
+function brikker(antal, ejer) {
+  let html = '';
+  for (let i = 0; i < antal; i++) html += `<span class="piece piece--${ejer}"></span>`;
+  return html;
+}
+
+function tegn() {
+  const t = game.turn;
+  const spiller = t.player;
+  const igang = åbning.afgjort;
+  const træk = (låst || !igang) ? [] : Engine.legalMoves(game);
+
+  const kanVælges = new Set();
+  const puljeKanVælges = træk.some((m) => m.type === 'enter' || m.type === 'reenter');
+  træk.forEach((m) => { if (m.from !== null) kanVælges.add(m.from); });
+
+  let mål = [];
+  if (valgt && valgt.slags === 'pulje') {
+    mål = træk.filter((m) => m.type === 'enter' || m.type === 'reenter');
+  } else if (valgt && valgt.slags === 'felt') {
+    mål = træk.filter((m) => m.from === valgt.felt);
+  }
+  const målFelter = new Map();
+  let målUdslag = null;
+  mål.forEach((m) => {
+    if (m.type === 'bearoff') målUdslag = m;
+    else målFelter.set(m.to, m);
+  });
+
+  // Felterne
+  document.querySelectorAll('.point').forEach((p) => {
+    const fys = +p.dataset.phys;
+    const felt = Engine.fieldOf(spiller, fys);
+    const punkt = game.points[fys];
+    const erMål = målFelter.has(felt);
+    p.querySelector('.point__nr').textContent = felt;
+    // Markeringen lægges sidst i stakken, så den altid ligger oven på de brikker der står der
+    p.querySelector('.stack').innerHTML =
+      (punkt.count ? brikker(punkt.count, punkt.owner) : '') + (erMål ? '<span class="ghost"></span>' : '');
+    p.classList.toggle('is-source', kanVælges.has(felt) && !valgt);
+    p.classList.toggle('is-selected', !!valgt && valgt.slags === 'felt' && valgt.felt === felt);
+    p.classList.toggle('is-target', erMål);
+    p.classList.toggle('is-exit', felt >= 19);
+    p.disabled = !(kanVælges.has(felt) || erMål || (valgt && valgt.slags === 'felt' && valgt.felt === felt));
+  });
+
+  // De ventende brikker i skinnen, og de udslåede på ophøjningen
+  for (const s of ['A', 'B']) {
+    const pulje = el('pool-' + s);
+    const udenfor = game.waiting[s] + game.bar[s];
+    pulje.querySelector('.tray__label').textContent = NAVNE[s] + ' venter';
+    pulje.querySelector('.tray__pieces').innerHTML =
+      udenfor ? brikker(udenfor, s) : '<span class="tray__empty">alle inde</span>';
+    pulje.querySelector('.tray__count').textContent =
+      game.bar[s] > 0 ? `${udenfor} · ${game.bar[s]} slået hjem` : `${udenfor}`;
+    pulje.classList.toggle('is-hit', game.bar[s] > 0);
+    pulje.classList.toggle('is-source', s === spiller && puljeKanVælges && !valgt);
+    pulje.classList.toggle('is-selected', s === spiller && !!valgt && valgt.slags === 'pulje');
+    pulje.disabled = !(s === spiller && (puljeKanVælges || (valgt && valgt.slags === 'pulje')));
+
+    const bakke = el('off-' + s);
+    bakke.querySelector('.ridge__label').textContent = `${game.borne[s]}/15`;
+    bakke.querySelector('.ridge__pieces').innerHTML =
+      Array.from({ length: game.borne[s] }, () => `<span class="borne borne--${s}"></span>`).join('');
+    bakke.title = `${NAVNE[s]}: ${game.borne[s]} af 15 slået ud`;
+    bakke.classList.toggle('is-target', !!målUdslag && s === spiller);
+    bakke.disabled = !(målUdslag && s === spiller);
+  }
+
+  el('turn-name').textContent = NAVNE[spiller];
+  el('turn-dot').className = 'dot dot--' + spiller;
+  el('numbering').textContent = igang
+    ? `Felterne er nummereret for ${NAVNE[spiller].toLowerCase()}`
+    : 'Slå en terning hver for at se, hvem der begynder';
+
+  tegnÅbning();
+  tegnTerninger();
+  tegnKnapper();
+  tegnLog();
+
+  el('banner').hidden = !game.winner;
+  if (game.winner) el('banner-text').textContent = `${NAVNE[game.winner]} har slået alle 15 brikker ud.`;
+
+  planlægAI();
+}
+
+function tegnÅbning() {
+  const p = el('opening');
+  p.hidden = åbning.afgjort;
+  if (åbning.afgjort) return;
+  const res = el('opening-res');
+  if (!åbning.A) { res.innerHTML = ''; return; }
+  res.innerHTML =
+    `${NAVNE.A} ${terning(åbning.A)} &nbsp; ${NAVNE.B} ${terning(åbning.B)}` +
+    (åbning.besked ? ` &nbsp; <b>${åbning.besked}</b>` : '');
+}
+
+// Terningerne vises som de blev slået — to ved et dobbeltslag, ikke fire.
+// Antallet af træk, der er tilbage, står ved siden af.
+function tegnTerninger() {
+  const t = game.turn;
+  const boks = el('dice');
+  const sidste = t.rolls[t.rolls.length - 1];
+  if (!sidste || !åbning.afgjort) {
+    boks.innerHTML = '<span class="dice__hint">' +
+      (åbning.afgjort ? 'Kast for at begynde' : 'Spillet er ikke begyndt') + '</span>';
+    return;
+  }
+  const fireTræk = sidste.isDouble || sidste.single;
+  const tilbage = t.pending.length;
+  let html = sidste.dice.map((v) => terning(v, !t.pending.includes(v))).join('');
+  if (fireTræk) {
+    let prikker = '';
+    for (let i = 0; i < 4; i++) prikker += `<i${i < tilbage ? ' class="on"' : ''}></i>`;
+    html += `<span class="moves"><u>${prikker}</u>${tilbage} tilbage</span>`;
+  }
+  boks.innerHTML = html;
+}
+
+function terning(v, brugt) {
+  const pips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][v];
+  let celler = '';
+  for (let i = 0; i < 9; i++) celler += `<i${pips.includes(i) ? ' class="on"' : ''}></i>`;
+  return `<span class="die${brugt ? ' die--used' : ''}" aria-label="${v}">${celler}</span>`;
+}
+
+function tegnKnapper() {
+  const t = game.turn;
+  const kast = el('btn-roll');
+  if (!åbning.afgjort) {
+    kast.hidden = true;
+  } else {
+    const slut = !!game.winner || erAI(t.player);
+    if (t.stage === 'await-roll-one') {
+      kast.hidden = false; kast.disabled = slut; kast.textContent = 'Kast én terning';
+    } else if (t.stage === 'await-roll') {
+      kast.hidden = false; kast.disabled = slut; kast.textContent = t.rolls.length ? 'Kast igen' : 'Kast';
+    } else {
+      kast.hidden = true;
+    }
+  }
+  el('thinking').hidden = !(åbning.afgjort && erAI(t.player) && !game.winner);
+  el('thinking').textContent = `${NAVNE[t.player]} tænker…`;
+  el('attempts').hidden = !(åbning.afgjort && game.bar[t.player] > 0 && t.barAttempts > 0 && !t.enteredFromBar);
+  el('attempts').textContent = `Forsøg ${Math.min(t.barAttempts + 1, 3)} af 3`;
+}
+
+function tegnLog() {
+  el('log').innerHTML = game.log.slice(-40).reverse()
+    .map((l) => `<li>${l.replace(/\bA\b/g, NAVNE.A).replace(/\bB\b/g, NAVNE.B)}</li>`).join('');
+}
+
+// ------------------------------------------------------------------ åbningskast
+
+async function slåOmStart() {
+  const a = 1 + Math.floor(Math.random() * 6);
+  const b = 1 + Math.floor(Math.random() * 6);
+  åbning.A = a; åbning.B = b;
+  if (a === b) {
+    åbning.besked = 'Lige mange øjne – slå igen.';
+    tegn();
+    return;
+  }
+  const starter = a > b ? 'A' : 'B';
+  åbning.besked = '';
+  åbning.afgjort = true;
+  valgt = null;
+  await store.nytSpil({ starts: starter });
+  game.log.push(`${starter} slog højest og begynder`);
+  tegn();
+}
+
+// ------------------------------------------------------------------ berøring
+
+function spilbar() {
+  return åbning.afgjort && !låst && !game.winner
+    && !erAI(game.turn.player)
+    && store.kanHandle(game.turn.player);
+}
+
+function tapFelt(fys) {
+  if (!spilbar()) return;
+  const spiller = game.turn.player;
+  const felt = Engine.fieldOf(spiller, fys);
+  const træk = Engine.legalMoves(game);
+
+  if (valgt) {
+    const kilde = valgt.slags === 'pulje' ? null : valgt.felt;
+    const m = træk.find((x) => x.from === kilde && x.to === felt);
+    if (m) return udfør(m);
+  }
+  if (træk.some((m) => m.from === felt)) {
+    valgt = { slags: 'felt', felt };
+    tegn();
+    return;
+  }
+  valgt = null;
+  tegn();
+}
+
+function tapPulje(s) {
+  if (!spilbar() || s !== game.turn.player) return;
+  const træk = Engine.legalMoves(game);
+  if (!træk.some((m) => m.type === 'enter' || m.type === 'reenter')) return;
+  valgt = valgt && valgt.slags === 'pulje' ? null : { slags: 'pulje' };
+  tegn();
+}
+
+function tapBakke(s) {
+  if (!spilbar() || s !== game.turn.player) return;
+  if (!valgt || valgt.slags !== 'felt') return;
+  const m = Engine.legalMoves(game).find((x) => x.type === 'bearoff' && x.from === valgt.felt);
+  if (m) udfør(m);
+}
+
+async function udfør(m) {
+  const spiller = game.turn.player;
+  const fraEl = m.from === null
+    ? el('pool-' + spiller)
+    : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.from)}"]`);
+  const fraRect = fraEl.getBoundingClientRect();
+
+  valgt = null;
+  try {
+    await store.træk(m);
+  } catch (e) {
+    tegn();
+    return;
+  }
+  tegn();
+
+  const tilEl = m.type === 'bearoff'
+    ? el('off-' + spiller)
+    : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
+  glid(fraRect, tilEl, spiller, m.hit);
+}
+
+// Brikken glider fra sit gamle sted til sit nye.
+function glid(fraRect, tilEl, spiller, ramte) {
+  const dæmpet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (dæmpet) return;
+  const brik = tilEl.querySelector('.piece:last-of-type') || tilEl.querySelector('.borne:last-of-type');
+  const tilRect = (brik || tilEl).getBoundingClientRect();
+  const fly = document.createElement('span');
+  fly.className = 'piece piece--' + spiller + ' piece--fly';
+  const str = Math.max(12, brik ? brik.offsetWidth : 24);
+  fly.style.width = fly.style.height = str + 'px';
+  fly.style.left = (fraRect.left + fraRect.width / 2 - str / 2) + 'px';
+  fly.style.top = (fraRect.top + fraRect.height / 2 - str / 2) + 'px';
+  document.body.appendChild(fly);
+  if (brik) brik.style.visibility = 'hidden';
+  låst = true;
+  tegnKnapper();
+
+  const dx = tilRect.left + tilRect.width / 2 - (fraRect.left + fraRect.width / 2);
+  const dy = tilRect.top + tilRect.height / 2 - (fraRect.top + fraRect.height / 2);
+  requestAnimationFrame(() => { fly.style.transform = `translate(${dx}px, ${dy}px)`; });
+
+  const færdig = () => {
+    fly.remove();
+    if (brik) brik.style.visibility = '';
+    if (ramte) {
+      tilEl.classList.add('is-hit-flash');
+      setTimeout(() => tilEl.classList.remove('is-hit-flash'), 600);
+    }
+    låst = false;
+    tegn();
+  };
+  fly.addEventListener('transitionend', færdig, { once: true });
+  setTimeout(() => { if (document.body.contains(fly)) færdig(); }, 600);
+}
+
+function kast() {
+  if (låst || game.winner || !åbning.afgjort) return;
+  const boks = el('dice');
+  boks.classList.add('is-rolling');
+  låst = true;
+  tegnKnapper();
+  setTimeout(async () => {
+    // Terningerne ruller, mens svaret er på vej. Over netværket er det
+    // serveren, der slår dem — animationen lander på det, den har bestemt.
+    try {
+      await store.kast();
+    } catch (e) {
+      // fejlen vises af tegn() via store.fejl
+    }
+    valgt = null;
+    låst = false;
+    boks.classList.remove('is-rolling');
+    tegn();
+  }, 420);
+}
+
+async function nytSpil() {
+  clearTimeout(aiUr); aiUr = null;
+  åbning = { afgjort: false };
+  valgt = null;
+  låst = false;
+  await store.nytSpil();
+  tegn();
+}
+
+// ------------------------------------------------------------------ modstander
+/* Computeren vælger ét træk ad gangen efter en håndfuld tommelfingerregler.
+ * Den tænker ikke flere træk frem — den er en sparringspartner, ikke en mester. */
+
+function vurder(m, spiller) {
+  if (m.type === 'bearoff') return 1000;
+  if (m.type === 'reenter') return 800;
+
+  const mål = Engine.fieldState(game, spiller, m.to);
+  let s = 0;
+
+  if (mål.kind === 'enlig-modstander') s += 130;
+  if (mål.kind === 'egen' && mål.count === 1) s += 50;
+  if (mål.kind === 'tom') s -= 14;
+  if (mål.kind === 'egen' && mål.count >= 4) s -= 20;
+
+  if (m.from !== null) {
+    const fra = Engine.fieldState(game, spiller, m.from);
+    if (fra.count === 2) s -= 40;
+    if (fra.count === 1) s += 18;
+  }
+
+  if (m.type === 'move') {
+    s += m.to * 0.7;
+    if (m.to >= 19) s += 10;
+  }
+  if (m.type === 'enter') s += 4 - Math.abs(m.to - 4) * 0.5;
+  return s;
+}
+
+function planlægAI() {
+  if (aiUr || låst || game.winner) return;
+  if (!åbning.afgjort) {
+    if (tilstand === 'auto') aiUr = setTimeout(() => { aiUr = null; slåOmStart(); }, 400);
+    return;
+  }
+  if (!erAI(game.turn.player)) return;
+  aiUr = setTimeout(aiTræk, tilstand === 'auto' ? 260 : 520);
+}
+
+function aiTræk() {
+  aiUr = null;
+  if (låst || game.winner || !åbning.afgjort || !erAI(game.turn.player)) return;
+  const t = game.turn;
+  if (t.stage === 'await-roll' || t.stage === 'await-roll-one') return kast();
+
+  const spiller = t.player;
+  const træk = Engine.legalMoves(game);
+  if (!træk.length) return;
+  let bedst = træk[0], top = -Infinity;
+  træk.forEach((m) => {
+    const s = vurder(m, spiller) + Math.random() * 9;
+    if (s > top) { top = s; bedst = m; }
+  });
+  udfør(bedst);
+}
+
+function skiftTilstand(v) {
+  clearTimeout(aiUr); aiUr = null;
+  tilstand = v;
+  sætNavne();
+  valgt = null;
+  tegn();
+}
+
+// ------------------------------------------------------------------ regelarket
+
+function visRegler(åben) {
+  el('sheet').hidden = !åben;
+}
+
+// ------------------------------------------------------------------ opstart
+
+byggBræt();
+['A', 'B'].forEach((s) => el('pool-' + s).addEventListener('click', () => tapPulje(s)));
+el('mode').addEventListener('change', (e) => skiftTilstand(e.target.value));
+el('btn-start').addEventListener('click', slåOmStart);
+el('btn-roll').addEventListener('click', kast);
+el('btn-new').addEventListener('click', nytSpil);
+el('btn-rules').addEventListener('click', () => visRegler(true));
+el('btn-close').addEventListener('click', () => visRegler(false));
+el('sheet').addEventListener('click', (e) => { if (e.target === el('sheet')) visRegler(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') visRegler(false); });
+sætNavne();
+tegn();
+</script>

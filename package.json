@@ -1,0 +1,16 @@
+{
+  "name": "aisy-daisy",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Aisy Daisy — familiespillet, som app",
+  "scripts": {
+    "byg": "node src/byg.js && cp src/../index.html . 2>/dev/null || true",
+    "test": "node src/test.js && node src/dom-test.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.45.4"
+  },
+  "devDependencies": {
+    "jsdom": "25.0.1"
+  }
+}

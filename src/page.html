@@ -1,0 +1,372 @@
+<title>Aisy Daisy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Karla:wght@400;500;700&display=swap">
+<style>
+/* Layout: hovedet øverst, derefter brættet — venstre skinne med de ventende brikker,
+   to rækker à 12 felter, og ophøjningen i midten hvor de udslåede brikker lægges.
+   Betjening under brættet, turlog nederst, spillereglerne i et ark der glider op. */
+:root {
+  --paper: #efe9dd;
+  --paper-2: #f7f3ea;
+  --ink: #221d1a;
+  --ink-soft: #6d635a;
+  --line: #d6cdbc;
+  --felt: #22493c;
+  --felt-2: #1a3a30;
+  --frame: #33271f;
+  --bone: #f0e8d8;
+  --coal: #332d2a;
+  --daisy: #e9c33f;
+  --stem: #7da368;
+  --rust: #b4502e;
+
+  --display: 'Fraunces', 'Hoefler Text', Georgia, serif;
+  --body: 'Karla', 'Helvetica Neue', Arial, sans-serif;
+
+  --piece: clamp(15px, 2.5vw, 28px);
+  --pt-h: calc(var(--piece) * 5 + 26px);
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #16130f; --paper-2: #1f1b16; --ink: #ece4d6; --ink-soft: #9b9083;
+    --line: #342d25; --felt: #1c3d33; --felt-2: #15302a; --frame: #241c17;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #16130f; --paper-2: #1f1b16; --ink: #ece4d6; --ink-soft: #9b9083;
+  --line: #342d25; --felt: #1c3d33; --felt-2: #15302a; --frame: #241c17;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+/* display på en klasse slår browserens egen [hidden]-regel — så den skal sættes her */
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 32px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* ---------------------------------------------------------------- hoved */
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(24px, 4vw, 34px); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+h1 em { font-style: italic; color: var(--rust); }
+.turn { display: flex; align-items: center; gap: 9px; font-weight: 700; }
+.dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--frame); }
+.dot--A { background: var(--bone); }
+.dot--B { background: var(--coal); }
+.note { color: var(--ink-soft); font-size: 13px; margin: 0; }
+
+/* ---------------------------------------------------------------- bræt */
+.board {
+  display: grid; grid-template-columns: minmax(88px, 0.85fr) 7fr; gap: 8px;
+  background: var(--frame); border-radius: 14px; padding: 8px;
+  box-shadow: 0 2px 0 rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.rail { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; min-width: 0; }
+.field { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; background: var(--felt); border-radius: 8px; padding: 6px; min-width: 0; }
+.row { display: grid; grid-template-columns: repeat(6, 1fr) clamp(30px, 4.2vw, 46px) repeat(6, 1fr); min-width: 0; }
+
+.point { position: relative; appearance: none; border: 0; background: none; padding: 0; min-width: 0; height: var(--pt-h); display: flex; flex-direction: column; align-items: center; cursor: default; }
+.point:not(:disabled) { cursor: pointer; }
+.point--op { justify-content: flex-end; }
+.point__tri { position: absolute; inset: 0; background: var(--felt-2); }
+.point--alt .point__tri { background: color-mix(in srgb, var(--bone) 16%, var(--felt)); }
+.point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.point--op .point__tri { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.point.is-exit .point__tri { filter: brightness(1.12); }
+.point__nr { position: absolute; font-size: 10px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.5); letter-spacing: .04em; }
+.point--ned .point__nr { bottom: 2px; }
+.point--op .point__nr { top: 2px; }
+
+.stack { display: flex; flex-direction: column; gap: 1px; z-index: 1; padding: 3px 0; align-items: center; }
+.point--op .stack { flex-direction: column-reverse; }
+
+.piece { display: block; width: var(--piece); height: var(--piece); border-radius: 50%; background: var(--bone); box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 1px 1px rgba(0,0,0,.3); }
+.piece--B { background: var(--coal); box-shadow: inset 0 -2px 0 rgba(0,0,0,.4), 0 1px 1px rgba(0,0,0,.3); }
+.piece--fly { position: fixed; z-index: 50; transition: transform .34s cubic-bezier(.3,.8,.3,1); pointer-events: none; }
+
+/* markeringen for et muligt træk ligger i stakken, så den aldrig gemmer sig under en brik */
+.ghost {
+  display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
+  border: 2px dashed var(--daisy); background: rgba(233,195,63,.18);
+  animation: puls 1.4s ease-in-out infinite;
+}
+@keyframes puls { 50% { background: rgba(233,195,63,.34); } }
+
+.point.is-source .point__tri { box-shadow: inset 0 0 0 2px var(--stem); }
+.point.is-selected .point__tri { box-shadow: inset 0 0 0 3px var(--daisy); }
+.point.is-target .point__tri { box-shadow: inset 0 0 0 2px rgba(233,195,63,.6); }
+.point.is-hit-flash .point__tri { animation: flash .6s ease-out; }
+@keyframes flash { 0% { box-shadow: inset 0 0 0 3px var(--rust); } 100% { box-shadow: none; } }
+
+/* ophøjningen i midten: her lægges de brikker, der er slået ud */
+.ridge {
+  appearance: none; font: inherit; color: inherit;
+  background: var(--frame); border: 0; border-radius: 4px;
+  margin: 0 4px; padding: 4px 3px;
+  display: flex; flex-direction: column; gap: 2px; align-items: stretch; justify-content: flex-start;
+  min-width: 0; cursor: default;
+}
+.row--op .ridge { justify-content: flex-end; }
+.ridge:not(:disabled) { cursor: pointer; }
+.ridge__label { font-size: 8px; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.4); text-align: center; }
+.ridge__pieces { display: flex; flex-direction: column; gap: 2px; }
+.row--op .ridge__pieces { flex-direction: column-reverse; }
+.borne { display: block; height: 6px; border-radius: 2px; background: var(--bone); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.borne--B { background: var(--coal); }
+.ridge.is-target { outline: 2px dashed var(--daisy); outline-offset: -2px; background: rgba(233,195,63,.2); }
+
+/* skinnen: de brikker der venter på at komme ind */
+.tray {
+  appearance: none; text-align: left; font: inherit; color: var(--ink);
+  background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow: hidden;
+}
+.tray:not(:disabled) { cursor: pointer; }
+.tray__label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); }
+.tray__pieces { display: flex; flex-wrap: wrap; gap: 2px; align-items: flex-start; align-content: flex-start; flex: 1; }
+.tray__pieces .piece { width: calc(var(--piece) * .6); height: calc(var(--piece) * .6); }
+.tray__count { font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.tray__empty { font-size: 11px; color: var(--ink-soft); }
+.tray.is-source { border-color: var(--stem); }
+.tray.is-selected { border-color: var(--daisy); box-shadow: inset 0 0 0 2px var(--daisy); }
+.tray.is-hit .tray__label { color: var(--rust); }
+
+/* ---------------------------------------------------------------- betjening */
+.controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
+#dice { display: flex; gap: 8px; align-items: center; min-height: 34px; }
+.dice__hint { color: var(--ink-soft); font-size: 13px; }
+.die { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; width: 34px; height: 34px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; }
+.die i { border-radius: 50%; }
+.die i.on { background: var(--ink); }
+.die--used { opacity: .3; }
+#dice.is-rolling .die { animation: tumble .42s ease-in-out; }
+@keyframes tumble { 50% { transform: rotate(14deg) scale(.9); } }
+
+.moves { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+.moves u { display: flex; gap: 3px; }
+.moves i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.moves i.on { background: var(--rust); }
+
+button.act { appearance: none; font: inherit; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--frame); background: var(--frame); color: var(--paper-2); cursor: pointer; }
+button.act--ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+button.act:disabled { opacity: .35; cursor: default; }
+.spacer { flex: 1; }
+.pill { font-size: 12px; font-weight: 700; background: rgba(180,80,46,.14); color: var(--rust); padding: 4px 10px; border-radius: 999px; }
+.think { font-size: 13px; color: var(--ink-soft); font-style: italic; }
+.mode { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-soft); }
+.mode select { font: inherit; font-size: 13px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 7px 10px; }
+
+/* ---------------------------------------------------------------- åbningskast */
+.opening { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--paper-2); border: 1px solid var(--stem); border-radius: var(--r); padding: 10px 12px; }
+.opening__text { font-weight: 700; }
+.opening__res { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-soft); }
+.opening__res .die { width: 28px; height: 28px; }
+
+/* ---------------------------------------------------------------- bund */
+.panel { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; min-width: 0; }
+.panel h2 { font-family: var(--display); font-size: 15px; margin: 0 0 8px; letter-spacing: .02em; }
+#log { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow-y: auto; font-size: 13px; }
+#log li { padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--ink-soft); }
+#log li:first-child { color: var(--ink); font-weight: 500; }
+.banner { background: var(--stem); color: #10210c; border-radius: var(--r); padding: 12px 14px; font-weight: 700; }
+
+/* ---------------------------------------------------------------- regelarket */
+.sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
+.sheet__inner {
+  background: var(--paper); color: var(--ink);
+  width: min(720px, 100%); max-height: 86vh; display: flex; flex-direction: column;
+  border-radius: 16px 16px 0 0; border: 1px solid var(--line); border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.sheet__bar h2 { font-family: var(--display); font-size: 18px; margin: 0; }
+.sheet__body { overflow-y: auto; padding: 4px 18px 24px; -webkit-overflow-scrolling: touch; }
+.sheet__body h3 { font-family: var(--display); font-size: 16px; margin: 20px 0 6px; }
+.sheet__body h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-soft); margin: 14px 0 4px; }
+.sheet__body p, .sheet__body li { font-size: 14px; }
+.sheet__body table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+.sheet__body th, .sheet__body td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.sheet__body th { color: var(--ink-soft); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.sheet__body em { color: var(--ink-soft); }
+
+@media (max-width: 720px) {
+  .board { grid-template-columns: 1fr; }
+  .rail { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+  .point__nr { font-size: 8px; }
+  .borne { height: 4px; }
+}
+:focus-visible { outline: 2px solid var(--daisy); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <h1>Aisy <em>Daisy</em></h1>
+    <div class="turn"><span class="dot dot--A" id="turn-dot"></span><span id="turn-name">Spiller 1</span></div>
+  </div>
+  <p class="note" id="numbering">Felterne er nummereret for spiller 1</p>
+
+  <div class="banner" hidden id="banner"><span id="banner-text"></span></div>
+
+  <div class="opening" id="opening">
+    <span class="opening__text">Hvem starter? Begge slår én terning.</span>
+    <button class="act" id="btn-start" type="button">Slå</button>
+    <span class="opening__res" id="opening-res"></span>
+  </div>
+
+  <div class="board">
+    <div class="rail">
+      <button class="tray" id="pool-B" type="button">
+        <span class="tray__label">Spiller 2 venter</span>
+        <span class="tray__pieces"></span>
+        <span class="tray__count"></span>
+      </button>
+      <button class="tray" id="pool-A" type="button">
+        <span class="tray__label">Spiller 1 venter</span>
+        <span class="tray__pieces"></span>
+        <span class="tray__count"></span>
+      </button>
+    </div>
+    <div class="field">
+      <div class="row" id="top-row"></div>
+      <div class="row" id="bottom-row"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div id="dice"></div>
+    <button class="act" id="btn-roll" type="button">Kast</button>
+    <span class="pill" id="attempts" hidden></span>
+    <span class="think" id="thinking" hidden></span>
+    <span class="spacer"></span>
+    <label class="mode">
+      <span>Modstander</span>
+      <select id="mode">
+        <option value="hotseat">To spillere</option>
+        <option value="vs">Computeren</option>
+        <option value="auto">Computer mod computer</option>
+      </select>
+    </label>
+    <button class="act act--ghost" id="btn-new" type="button">Nyt spil</button>
+    <button class="act act--ghost" id="btn-rules" type="button">Spilleregler</button>
+  </div>
+
+  <div class="panel">
+    <h2>Turen</h2>
+    <ul id="log"></ul>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet__inner" role="dialog" aria-label="Spilleregler">
+    <div class="sheet__bar">
+      <h2>Aisy Daisy – Spilleregler</h2>
+      <button class="act act--ghost" id="btn-close" type="button">Luk</button>
+    </div>
+    <div class="sheet__body">
+      <p><em>Et familiespil for 2 spillere · ca. 30 minutter</em></p>
+
+      <h3>1. Om spillet</h3>
+      <p>I Aisy Daisy kæmper to spillere om at føre deres brikker hele spillepladen rundt. Brikkerne skal først slås ind, derefter rejse gennem alle fire sektioner og til sidst slås ud igen.</p>
+      <p><b>Målet:</b> Vær den første til at slå alle dine 15 brikker ud.</p>
+      <p><b>Du skal bruge:</b></p>
+      <ul>
+        <li>Et backgammonbræt (fire sektioner á seks felter)</li>
+        <li>15 brikker til hver spiller</li>
+        <li>2 terninger</li>
+      </ul>
+
+      <h3>2. Forberedelse</h3>
+      <p>Sæt jer på hver sin side af brættet. Alle brikker starter uden for spillepladen.</p>
+      <p>Du slår dine brikker ind i din egen første sektion og bevæger dig rundt om pladen mod modstanderens startsektion. I bevæger jer altså i hver sin retning og møder hinanden undervejs.</p>
+      <p><b>Hvem starter?</b> Begge spillere kaster én terning – højeste værdi starter.</p>
+
+      <h3>3. Sådan forløber en tur</h3>
+      <p>På din tur kaster du to terninger. Hver terning giver ét træk med den viste værdi. Hvad et træk bruges til, afhænger af hvilken fase dine brikker er i:</p>
+      <table>
+        <tr><th>Fase</th><th>Træk bruges til</th></tr>
+        <tr><td><b>1. Indslag</b></td><td>Slå en brik ind på feltet med terningens værdi</td></tr>
+        <tr><td><b>2. Rejsen</b></td><td>Flytte en brik fremad med terningens værdi</td></tr>
+        <tr><td><b>3. Udslag</b></td><td>Slå en brik ud fra feltet med terningens værdi</td></tr>
+      </table>
+      <p>Når begge træk er brugt, går turen videre til modstanderen.</p>
+      <p><b>Trækkeregler:</b></p>
+      <ul>
+        <li>Der må højst stå fem brikker på samme felt.</li>
+        <li>Du skal bruge dine træk, når det er muligt – også når det ikke er en fordel. Træk, der ikke kan bruges, går tabt.</li>
+        <li>Kan kun den ene terning bruges, vælger du selv hvilken.</li>
+      </ul>
+
+      <h3>4. Specialslag</h3>
+      <p>To kast har særlige regler. De gælder i alle spillets faser.</p>
+      <h4>Dobbeltslag</h4>
+      <p>Slår du to ens, får du <b>fire træk</b> med terningens værdi i stedet for to. Fordel dem frit mellem dine brikker.</p>
+      <p>Når alle fire træk er brugt, <b>kaster du igen</b>. Det gælder også, hvis trækkene ikke kunne bruges og gik tabt.</p>
+      <h4>Aisy Daisy</h4>
+      <p>Slår du 1 og 2, har du slået Aisy Daisy – og det skal siges højt!</p>
+      <ol>
+        <li>Brug 1'eren og 2'eren som normalt.</li>
+        <li>Kast én terning – værdien gælder som et dobbeltslag.</li>
+        <li>Kast to terninger, og fortsæt turen.</li>
+      </ol>
+      <p>Kan hverken 1'eren eller 2'eren bruges, går de to træk tabt – men du kaster stadig den ene terning i trin 2.</p>
+
+      <h3>5. Spillets tre faser</h3>
+      <h4>Fase 1: Indslag</h4>
+      <p>Slå dine brikker ind i din første sektion. Terningens værdi bestemmer feltet: En 2'er og en 5'er sætter én brik på felt 2 og én på felt 5.</p>
+      <p>Alle 15 brikker skal være inde, før nogen af dem må rejse videre. I denne fase kan terningerne kun bruges til at slå ind – heller ikke til at flytte brikker rundt inde i første sektion.</p>
+      <h4>Fase 2: Rejsen rundt</h4>
+      <p>Flyt dine brikker fremad gennem sektionerne. De to træk kan bruges på to forskellige brikker eller på den samme brik i to trin.</p>
+      <p>En brik må ikke lande – heller ikke mellemlande – på et felt, som modstanderen spærrer.</p>
+      <h4>Fase 3: Udslag</h4>
+      <p>Udslaget begynder først, når alle 15 brikker står i sidste sektion.</p>
+      <p>I den fjerde og sidste sektion kan brikker ikke længere flyttes – de kan kun slås ud. Spred derfor dine brikker, inden de kommer ind.</p>
+      <p>En brik slås ud, når terningens værdi passer <b>præcist</b> til dens felt. Højere værdier kan ikke bruges.</p>
+      <p>Sidste sektion tælles fra udgangen og tilbage – spejlvendt af indslaget: feltet nærmest udgangen slås ud med en 1'er, det fjerneste med en 6'er.</p>
+
+      <h3>6. Kampen om felterne</h3>
+      <p><b>Slå hjem:</b> Lander du på et felt med præcis én af modstanderens brikker, slås den hjem. Den fjernes fra pladen og skal slås ind forfra.</p>
+      <p><b>Beskyttelse:</b> Står to eller flere af dine brikker på samme felt, er de beskyttede – og feltet er spærret: Modstanderen kan hverken lande eller mellemlande der.</p>
+      <p><b>Slå ind igen:</b> En hjemslået brik kan kun slås ind på et dobbeltslag eller Aisy Daisy. Du har op til tre kast pr. tur til at slå mindst én brik ind. Lykkes det ikke, går turen videre. Kan et dobbeltslag ikke bruges, fordi feltet er spærret, går kastet tabt.</p>
+      <p><b>Førsteret:</b> Så længe du har en brik slået hjem, kan du ikke lave andre træk. Alle dine hjemslåede brikker skal ind, før du må slå nye ind eller flytte dem, der står på pladen.</p>
+      <p><em>Eksempel: Har du tre brikker slået hjem og slår Aisy Daisy, slår du én ind på felt 1 og én på felt 2. Dobbeltslaget kan derefter slå den tredje ind – det tæller som ét af de fire træk.</em></p>
+
+      <h3>7. Vinderen</h3>
+      <p>Den spiller, der først har slået alle 15 brikker ud, vinder.</p>
+
+      <h3>Hurtig oversigt</h3>
+      <table>
+        <tr><th>Situation</th><th>Regel</th></tr>
+        <tr><td>Maks pr. felt</td><td>5 brikker</td></tr>
+        <tr><td>Under indslag</td><td>Kun indslag – ingen flytning inde i første sektion</td></tr>
+        <tr><td>Rykke til næste sektion</td><td>Først når alle 15 brikker er inde</td></tr>
+        <tr><td>Modstander står alene</td><td>Lander du der, slås brikken hjem</td></tr>
+        <tr><td>2+ brikker sammen</td><td>Beskyttet og spærret felt</td></tr>
+        <tr><td>Slået hjem</td><td>Kun ind igen på dobbeltslag eller Aisy Daisy – 3 forsøg pr. tur</td></tr>
+        <tr><td>Brik slået hjem på brættet</td><td>Ingen andre træk, før den er inde</td></tr>
+        <tr><td>Kun én terning kan bruges</td><td>Du vælger selv hvilken</td></tr>
+        <tr><td>To ens</td><td>4 træk + kast igen</td></tr>
+        <tr><td>1 og 2</td><td>Aisy Daisy! Ryk, kast én terning (= dobbeltslag), kast igen</td></tr>
+        <tr><td>Sidste sektion</td><td>Ingen flytning – kun udslag med præcis værdi</td></tr>
+        <tr><td>Udslag begynder</td><td>Først når alle 15 brikker er i sidste sektion</td></tr>
+        <tr><td>Udslagets felter</td><td>Tælles fra udgangen: nærmest = 1'er, fjernest = 6'er</td></tr>
+      </table>
+
+      <h3>Når I spiller i appen</h3>
+      <p>Der er ingen fortryd. Et træk står fast, så snart brikken er sluppet – præcis som ved bordet.</p>
+      <p>Det er ikke en mangel, men en nødvendighed: spiller I hver for sig, er trækket hos modstanderen i samme øjeblik, og et kast, man kan rulle om, er ikke et kast.</p>
+      <p><em>God fornøjelse – og husk at sige "Aisy Daisy!"</em></p>
+    </div>
+  </div>
+</div>
+
+<script>/*ENGINE*/</script>
+<script>/*STORE*/</script>
+<script>/*UI*/</script>

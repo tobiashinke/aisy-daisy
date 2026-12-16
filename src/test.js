@@ -1,0 +1,262 @@
+const E = require('./engine.js');
+
+let pass = 0, fail = 0;
+function check(name, cond, extra) {
+  if (cond) { pass++; console.log('  ok   ' + name); }
+  else { fail++; console.log('  FEJL ' + name + (extra ? '  -> ' + extra : '')); }
+}
+
+// Hjælper: sæt brættet op direkte, uden at spille sig derhen.
+function setup(spec = {}) {
+  const g = E.createGame({ seed: 1 });
+  for (let i = 0; i < 24; i++) { g.points[i] = { owner: null, count: 0 }; }
+  g.waiting = { A: 0, B: 0 };
+  g.bar = { A: 0, B: 0 };
+  g.borne = { A: 0, B: 0 };
+  for (const [player, fields] of Object.entries(spec.pieces || {})) {
+    for (const [field, count] of Object.entries(fields)) {
+      g.points[E.phys(player, +field)] = { owner: player, count };
+    }
+  }
+  Object.assign(g.waiting, spec.waiting || {});
+  Object.assign(g.bar, spec.bar || {});
+  Object.assign(g.borne, spec.borne || {});
+  g.current = spec.current || 'A';
+  g.turn.player = g.current;
+  g.turn.stage = 'moving';
+  g.turn.pending = spec.pending || [];
+  g.turn.followUp = spec.followUp || null;
+  return g;
+}
+
+function moveSet(g) {
+  return legal(g).map(m => `${m.type}:${m.from ?? '-'}>${m.to ?? 'ud'}(${m.die})`).sort();
+}
+const legal = E.legalMoves;
+
+console.log('\nBrættets geometri');
+check('A1 og B24 er samme felt', E.phys('A', 1) === E.phys('B', 24));
+check('A24 og B1 er samme felt', E.phys('A', 24) === E.phys('B', 1));
+check('A og B bevæger sig modsat', E.phys('A', 5) === 4 && E.phys('B', 5) === 19);
+check('felt 24 slås ud med 1er', E.bearOffDie(24) === 1);
+check('felt 19 slås ud med 6er', E.bearOffDie(19) === 6);
+
+console.log('\nIndslag');
+{
+  const g = setup({ waiting: { A: 15 }, pending: [2, 5] });
+  const m = moveSet(g);
+  check('2 og 5 giver indslag på felt 2 og 5', m.join() === 'enter:->2(2),enter:->5(5)', m.join());
+  E.applyMove(g, { type: 'enter', from: null, to: 2, die: 2 });
+  check('brik landet på felt 2', g.points[E.phys('A', 2)].count === 1);
+  check('14 brikker venter stadig', g.waiting.A === 14);
+}
+{
+  const g = setup({ waiting: { A: 15 }, pieces: { B: { 23: 2 } }, pending: [2, 5] });
+  // B's felt 23 = fysisk 1 = A's felt 2 -> spærret for A
+  check('spærret felt kan ikke slås ind på',
+    legal(g).every(m => m.to !== 2), JSON.stringify(moveSet(g)));
+}
+{
+  const g = setup({ waiting: { A: 10 }, pieces: { A: { 3: 5 } }, pending: [3, 4] });
+  check('maks 5 brikker pr. felt', legal(g).every(m => m.to !== 3), JSON.stringify(moveSet(g)));
+}
+{
+  const g = setup({ waiting: { A: 1 }, pieces: { A: { 4: 3 } }, pending: [6, 2] });
+  check('under indslag kan brikker ikke rejse videre',
+    legal(g).every(m => m.type === 'enter'), JSON.stringify(moveSet(g)));
+}
+
+console.log('\nRejsen, spærring og hjemslåning');
+{
+  const g = setup({ pieces: { A: { 5: 1 }, B: { 20: 1 } }, pending: [4] });
+  // B's felt 20 = fysisk 4 = A's felt 5? nej: phys(B,20)=4 -> A's felt 5. Brug felt 9 i stedet.
+  const g2 = setup({ pieces: { A: { 5: 1 }, B: { 16: 1 } }, pending: [4] });
+  // phys(B,16) = 8 = A's felt 9
+  check('kan lande på enlig modstanderbrik',
+    legal(g2).some(m => m.to === 9), JSON.stringify(moveSet(g2)));
+  E.applyMove(g2, { type: 'move', from: 5, to: 9, die: 4 });
+  check('modstanderbrik slået hjem', g2.bar.B === 1);
+  check('feltet er nu A\'s', g2.points[E.phys('A', 9)].owner === 'A');
+}
+{
+  const g = setup({ pieces: { A: { 5: 1 }, B: { 16: 2 } }, pending: [4] });
+  check('to modstanderbrikker spærrer', legal(g).length === 0, JSON.stringify(moveSet(g)));
+}
+{
+  const g = setup({ pieces: { A: { 5: 1 } }, pending: [4, 3] });
+  // Samme brik med begge terninger skal gå i to trin
+  E.applyMove(g, { type: 'move', from: 5, to: 9, die: 4 });
+  check('andet trin tilbydes fra det nye felt',
+    legal(g).some(m => m.from === 9 && m.to === 12), JSON.stringify(moveSet(g)));
+}
+
+console.log('\nSlå ind igen');
+{
+  const g = E.createGame({ seed: 7 });
+  g.bar.A = 1; g.waiting.A = 14;
+  g.turn.stage = 'await-roll';
+  // Rul til vi rammer et kast
+  const before = g.current;
+  E.roll(g);
+  check('tur med hjemslået brik bruger forsøg eller giver træk',
+    g.turn.barAttempts > 0 || g.turn.pending.length > 0 || g.current !== before);
+}
+{
+  const g = setup({ bar: { A: 2 }, waiting: { A: 5 }, pending: [3, 3, 3, 3] });
+  check('kun genindslag er muligt, når en brik er slået hjem',
+    legal(g).every(m => m.type === 'reenter'), JSON.stringify(moveSet(g)));
+  E.applyMove(g, { type: 'reenter', from: null, to: 3, die: 3 });
+  check('én brik ind igen', g.bar.A === 1);
+  check('stadig kun genindslag', legal(g).every(m => m.type === 'reenter'));
+  E.applyMove(g, { type: 'reenter', from: null, to: 3, die: 3 });
+  check('begge brikker inde', g.bar.A === 0);
+  check('nu er almindeligt indslag muligt',
+    legal(g).some(m => m.type === 'enter'), JSON.stringify(moveSet(g)));
+}
+
+console.log('\nTre forsøg');
+{
+  // Konstrueret kast: ingen dobbelt, ingen Aisy Daisy -> tre forsøg og turen går videre
+  const g = E.createGame();
+  g.bar.A = 1; g.waiting.A = 14; g.current = 'A';
+  g.turn = { player: 'A', stage: 'await-roll', pending: [], followUp: null,
+             barAttempts: 0, enteredFromBar: false, rolls: [], moves: [] };
+  let dice = [[3, 4], [5, 6], [2, 6]];
+  let i = 0;
+  g._rng = () => { const pair = dice[Math.floor(i / 2)]; const v = pair[i % 2]; i++; return v; };
+  E.roll(g); check('forsøg 1 brugt', g.turn.barAttempts === 1);
+  E.roll(g); check('forsøg 2 brugt', g.turn.barAttempts === 2);
+  E.roll(g); check('efter tre forsøg går turen videre', g.current === 'B');
+}
+{
+  // Dobbeltslag på spærret felt: kastet går tabt og tæller som et forsøg
+  const g = E.createGame();
+  g.bar.A = 1; g.waiting.A = 14;
+  g.points[E.phys('B', 20)] = { owner: 'B', count: 3 }; // = A's felt 5
+  g.turn = { player: 'A', stage: 'await-roll', pending: [], followUp: null,
+             barAttempts: 0, enteredFromBar: false, rolls: [], moves: [] };
+  g._rng = () => 5;
+  E.roll(g);
+  check('spærret dobbeltslag går tabt', g.turn.barAttempts === 1 && g.turn.pending.length === 0);
+}
+
+console.log('\nDobbeltslag');
+{
+  const g = E.createGame();
+  g.waiting.A = 15; g.waiting.B = 15;
+  g.turn.stage = 'await-roll';
+  g._rng = () => 4;
+  E.roll(g);
+  check('dobbelt giver fire træk', g.turn.pending.length === 4);
+  check('dobbelt fører til nyt kast bagefter', g.turn.followUp === 'roll2');
+  for (let n = 0; n < 4; n++) {
+    E.applyMove(g, { type: 'enter', from: null, to: 4, die: 4 });
+  }
+  check('fire brikker slået ind på felt 4', g.points[E.phys('A', 4)].count === 4);
+  check('spilleren skal kaste igen', g.turn.stage === 'await-roll' && g.current === 'A');
+}
+
+console.log('\nAisy Daisy');
+{
+  const g = E.createGame();
+  g.waiting.A = 15; g.waiting.B = 15;
+  g.turn.stage = 'await-roll';
+  const seq = [1, 2, 5];
+  let i = 0;
+  g._rng = () => seq[i++];
+  E.roll(g);
+  check('Aisy Daisy giver 1 og 2', g.turn.pending.join() === '1,2');
+  E.applyMove(g, { type: 'enter', from: null, to: 1, die: 1 });
+  E.applyMove(g, { type: 'enter', from: null, to: 2, die: 2 });
+  check('derefter kastes én terning', g.turn.stage === 'await-roll-one');
+  E.roll(g);
+  check('den ene terning gælder som dobbelt', g.turn.pending.join() === '5,5,5,5');
+  check('og turen fortsætter med to terninger bagefter', g.turn.followUp === 'roll2');
+}
+{
+  // Eksemplet fra reglerne: tre brikker slået hjem, Aisy Daisy slår alle tre ind
+  const g = E.createGame();
+  g.bar.A = 3; g.waiting.A = 12;
+  g.turn = { player: 'A', stage: 'await-roll', pending: [], followUp: null,
+             barAttempts: 0, enteredFromBar: false, rolls: [], moves: [] };
+  const seq = [1, 2, 6];
+  let i = 0;
+  g._rng = () => seq[i++];
+  E.roll(g);
+  E.applyMove(g, { type: 'reenter', from: null, to: 1, die: 1 });
+  E.applyMove(g, { type: 'reenter', from: null, to: 2, die: 2 });
+  check('to brikker ind på 1 og 2', g.bar.A === 1);
+  E.roll(g); // den ene terning = dobbelt 6
+  E.applyMove(g, { type: 'reenter', from: null, to: 6, die: 6 });
+  check('tredje brik ind med dobbeltslaget', g.bar.A === 0);
+  check('tre træk tilbage af dobbeltslaget', g.turn.pending.length === 3);
+}
+
+console.log('\nUdslag');
+{
+  const g = setup({ pieces: { A: { 20: 2, 22: 1 } }, borne: { A: 12 }, pending: [5, 3] });
+  check('felt 20 slås ud med 5er', legal(g).some(m => m.type === 'bearoff' && m.from === 20 && m.die === 5),
+    JSON.stringify(moveSet(g)));
+  check('felt 22 slås ud med 3er', legal(g).some(m => m.type === 'bearoff' && m.from === 22 && m.die === 3));
+  check('ingen flytning inde i sidste sektion', legal(g).every(m => m.type === 'bearoff'),
+    JSON.stringify(moveSet(g)));
+}
+{
+  const g = setup({ pieces: { A: { 20: 1 } }, borne: { A: 14 }, pending: [6] });
+  check('højere værdi kan ikke bruges til udslag', legal(g).length === 0, JSON.stringify(moveSet(g)));
+}
+{
+  const g = setup({ pieces: { A: { 12: 1, 20: 1 } }, borne: { A: 13 }, pending: [5] });
+  check('ingen udslag før alle brikker er i sidste sektion',
+    legal(g).every(m => m.type !== 'bearoff'), JSON.stringify(moveSet(g)));
+}
+{
+  const g = setup({ pieces: { A: { 24: 1 } }, borne: { A: 14 }, pending: [1, 4] });
+  E.applyMove(g, { type: 'bearoff', from: 24, to: null, die: 1 });
+  check('sidste brik ude giver sejr', g.winner === 'A');
+}
+
+console.log('\nTabte træk');
+{
+  const g = setup({ pieces: { A: { 5: 1 }, B: { 16: 2, 15: 2 } }, pending: [4, 5] });
+  // A's felt 9 og 10 er begge spærret
+  check('ingen lovlige træk findes', legal(g).length === 0, JSON.stringify(moveSet(g)));
+  E.settle(g);
+  check('ingen lovlige træk -> turen går videre', g.current === 'B');
+}
+{
+  // Aisy Daisy hvor både felt 1 og 2 er spærret: de to træk går tabt,
+  // men trin 2 (den ene terning som dobbeltslag) gælder stadig.
+  const g = E.createGame();
+  g.bar.A = 1; g.waiting.A = 14;
+  g.points[E.phys('B', 24)] = { owner: 'B', count: 2 }; // = A's felt 1
+  g.points[E.phys('B', 23)] = { owner: 'B', count: 2 }; // = A's felt 2
+  g.turn = { player: 'A', stage: 'await-roll', pending: [], followUp: null,
+             barAttempts: 0, enteredFromBar: false, rolls: [], moves: [] };
+  const seq = [1, 2];
+  let i = 0;
+  g._rng = () => seq[i++] ?? 4;
+  E.roll(g);
+  check('spærret Aisy Daisy går videre til den ene terning', g.turn.stage === 'await-roll-one',
+    g.turn.stage);
+}
+console.log('\nHelt spil (to tilfældige spillere, 200 ture)');
+{
+  const g = E.createGame({ seed: 42 });
+  let guard = 0;
+  while (!g.winner && guard < 20000) {
+    guard++;
+    if (g.turn.stage === 'await-roll' || g.turn.stage === 'await-roll-one') {
+      E.roll(g);
+      continue;
+    }
+    const ms = E.legalMoves(g);
+    if (ms.length === 0) break;
+    E.applyMove(g, ms[Math.floor(Math.random() * ms.length)]);
+  }
+  check('spillet når frem til en vinder uden at gå i stå', !!g.winner,
+    'stoppede efter ' + guard + ' skridt, A ude: ' + g.borne.A + ', B ude: ' + g.borne.B);
+}
+
+console.log(`\n${pass} bestået, ${fail} fejlet\n`);
+process.exit(fail ? 1 : 0);
