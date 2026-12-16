@@ -220,7 +220,7 @@ function tegn() {
   el('turn-dot').hidden = !igang;
   tegnTerninger();
   tegnKnapper();
-  tegnLog();
+  meldNytILoggen();
 
   el('banner').hidden = !game.winner;
   if (game.winner) el('banner-text').textContent = `${NAVNE[game.winner]} har slået alle 15 brikker ud.`;
@@ -229,77 +229,136 @@ function tegn() {
   planlægAI();
 }
 
-// Terningerne vises som de blev slået — to ved et dobbeltslag, ikke fire.
-// Antallet af træk, der er tilbage, står ved siden af.
-function tegnTerninger() {
-  const t = game.turn;
-  const boks = el('dice');
-  const træk = el('moves');
-  const sidste = t.rolls[t.rolls.length - 1];
+/* Terningerne ligger på brættet som genstande, ikke som ikoner i en linje.
+ * De er ægte terninger i rummet: seks sider, og den side, der skal vises,
+ * drejes frem. Det er dét, der gør, at de kan trille undervejs. */
 
-  // Før det første rigtige kast viser terningerne åbningskastet.
-  if (!sidste) {
-    if (åbning.A) {
-      boks.innerHTML = terning(åbning.A) + terning(åbning.B);
-      træk.className = 'moves moves--start';
-      træk.textContent = åbning.besked || '';
-    } else {
-      boks.innerHTML = terning(0) + terning(0);
-      træk.className = 'moves';
-      træk.innerHTML = '';
+const SIDER = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+
+// Hvordan terningen skal drejes, for at en given side vender frem
+const DREJ = {
+  1: [0, 0], 2: [0, -90], 3: [-90, 0],
+  4: [90, 0], 5: [0, 90], 6: [0, 180],
+};
+
+function lavTerning() {
+  const t = document.createElement('span');
+  t.className = 'd3';
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    const side = document.createElement('i');
+    side.className = 's s' + n;
+    for (let i = 0; i < 9; i++) {
+      const pip = document.createElement('i');
+      if (SIDER[n].includes(i)) pip.className = 'on';
+      side.appendChild(pip);
     }
-    return;
+    t.appendChild(side);
   }
-  træk.className = 'moves';
-
-  const fireTræk = sidste.isDouble || sidste.single;
-  const tilbage = t.pending.length;
-  boks.innerHTML = sidste.dice.map((v) => terning(v, !t.pending.includes(v))).join('');
-  if (fireTræk) {
-    let prikker = '';
-    for (let i = 0; i < 4; i++) prikker += `<i${i < tilbage ? ' class="on"' : ''}></i>`;
-    træk.innerHTML = `<u>${prikker}</u>${tilbage} tilbage`;
-  } else {
-    træk.innerHTML = '';
-  }
+  return t;
 }
 
-function terning(v, brugt) {
-  const pips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][v];
-  let celler = '';
-  for (let i = 0; i < 9; i++) celler += `<i${pips.includes(i) ? ' class="on"' : ''}></i>`;
-  return `<span class="die${brugt ? ' die--used' : ''}" aria-label="${v}">${celler}</span>`;
+// Grundhældningen gør, at man ser et hjørne og to sider — så ligner den en terning
+function drej(v, ekstra = 0) {
+  const [x, y] = DREJ[v] || DREJ[1];
+  return `rotateX(-14deg) rotateY(18deg) rotateX(${x + ekstra * 0.4}deg) rotateY(${y + ekstra}deg)`;
+}
+
+// Hvor terningerne ligger. Ens egen halvdel er altid den nederste.
+let terningSteder = [{ x: 62, y: 68 }, { x: 76, y: 72 }];
+
+function tegnTerninger() {
+  const t = game.turn;
+  const lag = el('dice');
+  const sidste = t.rolls[t.rolls.length - 1];
+
+  // Hvilke værdier vises? Før første kast viser de noget, så man kan se hvad det er.
+  let værdier;
+  if (!sidste) værdier = åbning.A ? [åbning.A, åbning.B] : [5, 2];
+  else if (sidste.single) værdier = [sidste.dice[0]];
+  else værdier = sidste.dice;
+
+  while (lag.querySelectorAll('.d3').length > værdier.length) lag.querySelector('.d3').remove();
+  while (lag.querySelectorAll('.d3').length < værdier.length) lag.appendChild(lavTerning());
+
+  const kastbar = kanKaste();
+  lag.classList.toggle('kan', kastbar);
+
+  const rest = sidste ? [...t.pending] : [];
+  lag.querySelectorAll('.d3').forEach((d, i) => {
+    const v = værdier[i];
+    const sted = terningSteder[i] || terningSteder[0];
+    d.style.left = sted.x + '%';
+    d.style.top = sted.y + '%';
+    if (!greb) d.style.transform = drej(v, sted.vri || 0);
+    d.dataset.v = v;
+
+    // En brugt terning falmer. Ved dobbeltslag tæller prikkerne i stedet.
+    let brugt = false;
+    if (sidste && !sidste.isDouble && !sidste.single) {
+      const j = rest.indexOf(v);
+      if (j >= 0) rest.splice(j, 1); else brugt = true;
+    }
+    d.classList.toggle('brugt', brugt);
+    d.classList.toggle('klar', kastbar);
+  });
+
+  tegnTrækTilbage(sidste, t.pending.length);
+}
+
+function tegnTrækTilbage(sidste, tilbage) {
+  const lag = el('dice');
+  let prikker = lag.querySelector('.traek-tilbage');
+  const fire = sidste && (sidste.isDouble || sidste.single);
+  if (!fire) { if (prikker) prikker.remove(); return; }
+  if (!prikker) {
+    prikker = document.createElement('span');
+    prikker.className = 'traek-tilbage';
+    lag.appendChild(prikker);
+  }
+  const sted = terningSteder[0];
+  prikker.style.left = sted.x + '%';
+  prikker.style.top = (sted.y + 13) + '%';
+  prikker.innerHTML = Array.from({ length: 4 }, (_, i) => `<i${i < tilbage ? ' class="on"' : ''}></i>`).join('');
+}
+
+// ------------------------------------------------------------------ meldinger
+/* En kort besked hen over brættet, når noget sker. Den erstatter turloggen:
+ * man får at vide hvad der skete, i det øjeblik det sker, i stedet for at
+ * skulle lede efter det i en liste. */
+
+let sidsteLog = 0;
+let meldeUr = null;
+
+function meld(tekst, stor) {
+  const m = el('melding');
+  m.textContent = tekst;
+  m.className = 'melding' + (stor ? ' stor' : '');
+  m.hidden = false;
+  clearTimeout(meldeUr);
+  meldeUr = setTimeout(() => { m.hidden = true; }, stor ? 2600 : 2000);
+}
+
+function meldNytILoggen() {
+  if (game.log.length <= sidsteLog) { sidsteLog = game.log.length; return; }
+  const linje = game.log[game.log.length - 1]
+    .replace(/\bA\b/g, NAVNE.A).replace(/\bB\b/g, NAVNE.B);
+  sidsteLog = game.log.length;
+  // Kun det, der er værd at afbryde for
+  if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
+  if (/begynder|går videre|går tabt|vinder|forsøg/i.test(linje)) meld(linje);
 }
 
 function tegnKnapper() {
   const t = game.turn;
-  const kastbar = kanKaste();
-  const kaster = el('throw');
-  kaster.disabled = !kastbar;
-  kaster.classList.toggle('is-ready', kastbar);
-
-  const vink = el('dice-hint');
-  if (!åbning.afgjort) {
-    vink.hidden = !kastbar;
-    vink.textContent = åbning.A
-      ? 'Kast igen — I slog lige mange'
-      : 'Kast om hvem der begynder: tag terningerne, og slip';
-  } else {
-    vink.hidden = !(kastbar && !harKastet);
-    vink.textContent = t.stage === 'await-roll-one'
-      ? 'Tag den ene terning, og slip'
-      : 'Tag terningerne, og slip for at kaste';
+  // Betjeningslinjen er væk. Terningerne er den eneste knap, og de ligger
+  // på brættet. Det, der skete, står i en kort melding i stedet for i en log.
+  if (!åbning.afgjort && kanKaste() && !harKastet) {
+    const m = el('melding');
+    if (m.hidden) meld('Kast om hvem der begynder: tag terningerne');
   }
-
-  el('thinking').hidden = !(åbning.afgjort && erAI(t.player) && !game.winner);
-  el('thinking').textContent = `${NAVNE[t.player]} tænker…`;
-  el('attempts').hidden = !(åbning.afgjort && game.bar[t.player] > 0 && t.barAttempts > 0 && !t.enteredFromBar);
-  el('attempts').textContent = `Forsøg ${Math.min(t.barAttempts + 1, 3)} af 3`;
-}
-
-function tegnLog() {
-  el('log').innerHTML = game.log.slice(-40).reverse()
-    .map((l) => `<li>${l.replace(/\bA\b/g, NAVNE.A).replace(/\bB\b/g, NAVNE.B)}</li>`).join('');
+  if (åbning.afgjort && erAI(t.player) && !game.winner) {
+    el('turn-name').textContent = NAVNE[t.player] + ' tænker…';
+  }
 }
 
 // ------------------------------------------------------------------ åbningskast
@@ -421,21 +480,22 @@ function glid(fraRect, tilEl, spiller, ramte) {
   setTimeout(() => { if (document.body.contains(fly)) færdig(); }, 600);
 }
 
-/* Terningerne tages op, følger fingeren og kastes, når man slipper.
+/* Terningerne tages op fra brættet, følger fingeren og kastes, når man slipper.
+ * De lander dér, hvor de blev kastet hen, og bliver liggende, indtil slaget
+ * er brugt — som de gør ved et rigtigt bord.
  *
  * Kastet er afgjort, før de lander: det er store.kast(), der bestemmer, og
- * over netværket sker det på serveren. Animationen viser kun resultatet —
- * den finder det ikke på. Derfor kan man ikke ryste sig til et bedre slag.
+ * over netværket sker det på serveren. Animationen viser kun resultatet.
  */
 
-let harKastet = false;   // skjuler vinket, når man har forstået det
-let greb = null;         // terningerne mens de er i hånden
-let hånd = null;         // det element, der følger fingeren
+let harKastet = false;
+let greb = null;
+let hånd = null;
 let rulleUr = null;
+let rammeUr = null;
 
 function kanKaste() {
   if (låst || game.winner) return false;
-  // Åbningskastet: alle må tage terningerne, for ingen har tur endnu.
   if (!åbning.afgjort) return tilstand !== 'auto';
   if (erAI(game.turn.player)) return false;
   if (!store.kanHandle(game.turn.player)) return false;
@@ -444,39 +504,34 @@ function kanKaste() {
 }
 
 function antalTerninger() {
-  if (!åbning.afgjort) return 2;      // én til hver spiller
+  if (!åbning.afgjort) return 2;
   return game.turn.stage === 'await-roll-one' ? 1 : 2;
 }
 
-// --- hånden ---------------------------------------------------------
+// --- i hånden -------------------------------------------------------
 
 function tagOp(x, y) {
-  const hjem = el('dice').getBoundingClientRect();
+  const antal = antalTerninger();
+  const fra = el('dice').querySelectorAll('.d3');
+
   hånd = document.createElement('div');
   hånd.className = 'haand';
-  hånd.innerHTML = Array.from({ length: antalTerninger() }, () => terning(1 + Math.floor(Math.random() * 6))).join('');
+  for (let i = 0; i < antal; i++) hånd.appendChild(lavTerning());
   document.body.appendChild(hånd);
-  el('throw').classList.add('er-i-haanden');
+  fra.forEach((d) => { d.style.visibility = 'hidden'; });
 
-  greb = {
-    hjem,
-    mål: { x, y },
-    nu: { x, y },
-    vinkel: 0,
-    spor: [{ t: performance.now(), x, y }],
-    flyttet: false,
-  };
+  greb = { mål: { x, y }, nu: { x, y }, vinkel: 0, spor: [{ t: performance.now(), x, y }] };
   flyt();
-  rulleUr = setInterval(ryst, 70);
+  rulleUr = setInterval(ryst, 90);
+  ryst();
   rammeUr = requestAnimationFrame(følg);
 }
 
-let rammeUr = null;
-
 function ryst() {
   if (!hånd) return;
-  hånd.querySelectorAll('.die').forEach((d) => {
-    d.outerHTML = terning(1 + Math.floor(Math.random() * 6));
+  hånd.querySelectorAll('.d3').forEach((d) => {
+    d.style.transition = 'transform .12s linear';
+    d.style.transform = drej(1 + Math.floor(Math.random() * 6), Math.random() * 60 - 30);
   });
 }
 
@@ -485,7 +540,6 @@ function flyt() {
   const b = hånd.getBoundingClientRect();
   hånd.style.left = (greb.nu.x - b.width / 2) + 'px';
   hånd.style.top = (greb.nu.y - b.height / 2) + 'px';
-  hånd.style.transform = `rotate(${greb.vinkel}deg) scale(1.12)`;
 }
 
 // Terningerne hænger en smule efter fingeren. Det er dét, der får dem til at
@@ -494,7 +548,6 @@ function følg() {
   if (!greb) return;
   greb.nu.x += (greb.mål.x - greb.nu.x) * 0.3;
   greb.nu.y += (greb.mål.y - greb.nu.y) * 0.3;
-  greb.vinkel = Math.max(-18, Math.min(18, (greb.mål.x - greb.nu.x) * 1.4));
   flyt();
   rammeUr = requestAnimationFrame(følg);
 }
@@ -512,26 +565,36 @@ function fart() {
 
 async function kastes(v) {
   if (!greb) return;
-  const hjem = greb.hjem;
   const fra = { x: greb.nu.x, y: greb.nu.y };
   greb = null;
   cancelAnimationFrame(rammeUr);
 
   låst = true;
   harKastet = true;
-  tegnKnapper();
 
-  // Slaget bestilles nu. Resultatet er afgjort, mens terningerne er i luften.
   const erÅbning = !åbning.afgjort;
   const svar = erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null);
 
-  const længde = Math.min(190, Math.hypot(v.x, v.y) * 7);
-  const retning = Math.hypot(v.x, v.y) < 0.6 ? { x: 0.3, y: -1 } : { x: v.x, y: v.y };
-  const n = Math.hypot(retning.x, retning.y) || 1;
-  const top = { x: fra.x + retning.x / n * længde, y: fra.y + retning.y / n * længde - 40 };
-  const slut = { x: hjem.left + hjem.width / 2, y: hjem.top + hjem.height / 2 };
+  // Hvor lander de? Der, hvor de blev kastet hen — men inde på ens egen halvdel.
+  const plade = document.querySelector('.field').getBoundingClientRect();
+  const harMål = plade.width > 0 && plade.height > 0;
+  const længde = Math.min(260, Math.hypot(v.x, v.y) * 9);
+  const n = Math.hypot(v.x, v.y) || 1;
+  const sigte = Math.hypot(v.x, v.y) < 0.6
+    ? { x: plade.left + plade.width * 0.7, y: plade.top + plade.height * 0.72 }
+    : { x: fra.x + v.x / n * længde, y: fra.y + v.y / n * længde };
 
-  await animerFlugt(fra, top, slut);
+  const pct = (værdi, lav, høj) => Math.max(lav, Math.min(høj, værdi));
+  const landing = harMål
+    ? [0, 1].map((i) => ({
+        x: pct((sigte.x - plade.left) / plade.width * 100 + (i ? 11 : -2), 6, 84),
+        y: pct((sigte.y - plade.top) / plade.height * 100 + (i ? 4 : -2), 54, 80),
+        vri: Math.random() * 50 - 25,
+      }))
+    : [0, 1].map((i) => ({ x: 58 + i * 12, y: 64 + i * 5, vri: Math.random() * 50 - 25 }));
+
+  const top = { x: (fra.x + sigte.x) / 2, y: Math.min(fra.y, sigte.y) - 70 };
+  await animerFlugt(fra, top, sigte);
   clearInterval(rulleUr); rulleUr = null;
 
   const starter = await svar;
@@ -539,32 +602,30 @@ async function kastes(v) {
     await store.nytSpil({ starts: starter });
     game.log.push(åbning.besked);
   }
+
+  terningSteder = landing;
   if (hånd) { hånd.remove(); hånd = null; }
-  el('throw').classList.remove('er-i-haanden');
+  el('dice').querySelectorAll('.d3').forEach((d) => { d.style.visibility = ''; });
 
   valgt = null;
   låst = false;
   tegn();
-  el('dice').querySelectorAll('.die').forEach((d) => d.classList.add('die--landet'));
 }
 
 function animerFlugt(fra, top, slut) {
   return new Promise((færdig) => {
     const start = performance.now();
-    const tid = 620;
+    const tid = 640;
     const skridt = (nu) => {
       const t = Math.min(1, (nu - start) / tid);
-      // en blød bue: ud mod toppunktet, derefter ned i bakken
-      const e = t < 1 ? 1 - Math.pow(1 - t, 2.2) : 1;
-      const p1 = { x: fra.x + (top.x - fra.x) * Math.min(1, e * 2), y: fra.y + (top.y - fra.y) * Math.min(1, e * 2) };
-      const k = Math.max(0, (e - 0.5) * 2);
-      const x = p1.x + (slut.x - p1.x) * k;
-      const y = p1.y + (slut.y - p1.y) * k;
+      const e = 1 - Math.pow(1 - t, 2.2);
+      // bue: op mod toppunktet, derefter ned i bordet
+      const x = (1 - e) * (1 - e) * fra.x + 2 * (1 - e) * e * top.x + e * e * slut.x;
+      const y = (1 - e) * (1 - e) * fra.y + 2 * (1 - e) * e * top.y + e * e * slut.y;
       if (hånd) {
         const b = hånd.getBoundingClientRect();
         hånd.style.left = (x - b.width / 2) + 'px';
         hånd.style.top = (y - b.height / 2) + 'px';
-        hånd.style.transform = `rotate(${(1 - e) * 420}deg) scale(${1.12 - e * 0.12})`;
       }
       if (t < 1) requestAnimationFrame(skridt);
       else færdig();
@@ -575,40 +636,34 @@ function animerFlugt(fra, top, slut) {
 
 // Computeren kaster også — bare uden en finger.
 function kast() {
-  if (!åbning.afgjort || låst || game.winner) return;
-  const r = el('dice').getBoundingClientRect();
-  tagOp(r.left + r.width / 2, r.top + r.height / 2);
-  setTimeout(() => kastes({ x: (Math.random() - 0.5) * 6, y: -3 }), 160);
+  if (låst || game.winner || greb) return;
+  const plade = document.querySelector('.field').getBoundingClientRect();
+  tagOp(plade.left + plade.width * 0.66, plade.top + plade.height * 0.7);
+  setTimeout(() => kastes({ x: (Math.random() - 0.5) * 7, y: -2.5 }), 220);
 }
 
 // --- berøring -------------------------------------------------------
 
 function kobTerninger() {
-  const kaster = el('throw');
+  const lag = el('dice');
 
-  kaster.addEventListener('pointerdown', (e) => {
-    if (!kanKaste()) return;
+  lag.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.d3') || !kanKaste()) return;
     e.preventDefault();
-    try { kaster.setPointerCapture(e.pointerId); } catch (err) { /* ikke alle visninger */ }
+    try { lag.setPointerCapture(e.pointerId); } catch (err) { /* ikke alle visninger */ }
     tagOp(e.clientX, e.clientY);
   });
 
-  kaster.addEventListener('pointermove', (e) => {
+  lag.addEventListener('pointermove', (e) => {
     if (!greb) return;
     greb.mål = { x: e.clientX, y: e.clientY };
     greb.spor.push({ t: performance.now(), x: e.clientX, y: e.clientY });
     if (greb.spor.length > 8) greb.spor.shift();
-    if (Math.hypot(e.clientX - greb.spor[0].x, e.clientY - greb.spor[0].y) > 6) greb.flyttet = true;
   });
 
   const slip = () => { if (greb) kastes(fart()); };
-  kaster.addEventListener('pointerup', slip);
-  kaster.addEventListener('pointercancel', slip);
-
-  // Tastatur og hjælpeteknologi: et almindeligt tryk kaster også.
-  kaster.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && kanKaste()) { e.preventDefault(); kast(); }
-  });
+  lag.addEventListener('pointerup', slip);
+  lag.addEventListener('pointercancel', slip);
 }
 
 async function nytSpil() {
@@ -743,7 +798,6 @@ document.querySelectorAll('[data-start]').forEach((b) => {
 });
 el('btn-continue').addEventListener('click', () => { visSkærm('spil'); tegn(); });
 el('btn-menu').addEventListener('click', () => visSkærm('menu'));
-el('btn-again').addEventListener('click', () => startSpil(tilstand));
 el('btn-rules').addEventListener('click', () => visRegler(true));
 el('btn-rules-2').addEventListener('click', () => visRegler(true));
 el('btn-close').addEventListener('click', () => visRegler(false));

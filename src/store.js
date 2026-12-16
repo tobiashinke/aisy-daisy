@@ -1,16 +1,16 @@
 /* Aisy Daisy — laget mellem brættet og spiltilstanden.
  *
  * Brættet må ikke vide, om tilstanden ligger i hukommelsen eller på en server.
- * Derfor går alt, der ændrer et spil, gennem et store med den samme flade.
- * Der er ingen fortryd: et træk står fast, præcis som ved bordet når brikken
- * er sluppet.
+ * Derfor går alt, der ændrer et spil, gennem et store med den samme flade:
  *
  *   store.game          den aktuelle spiltilstand (læs kun)
  *   store.kast()        slå terningerne
  *   store.træk(m)       udfør et træk
- *   store.nytSpil(o)
  *   store.kanHandle(p)  må denne skærm flytte for spiller p?
  *   store.lyt(f)        kaldes hver gang tilstanden ændrer sig
+ *
+ * Der er ingen fortryd: et træk står fast, præcis som ved bordet når brikken
+ * er sluppet.
  *
  * Alle handlinger er async. Lokalt svarer de med det samme; over netværket
  * svarer de, når serveren har godkendt. Brættet mærker ikke forskellen.
@@ -27,96 +27,135 @@ function createLocalStore(options = {}) {
     slags: 'lokal',
     get game() { return game; },
     get fejl() { return null; },
+    get navne() { return null; },
+    get venter() { return false; },
 
-    // På én skærm spiller man begge sider.
-    kanHandle() { return true; },
+    kanHandle() { return true; },     // på én skærm spiller man begge sider
     minSide() { return game.turn.player; },
 
     async nytSpil(o = {}) { game = Engine.createGame(o); meld(); return game; },
     async kast() { Engine.roll(game); meld(); return game; },
     async træk(m) { Engine.applyMove(game, m); meld(); return game; },
+
     lyt(f) { lyttere.add(f); return () => lyttere.delete(f); },
+    start() { return Promise.resolve(game); },
+    stop() {},
   };
 }
 
-// ------------------------------------------------------------------ server
+// ------------------------------------------------------------------ serveren
+
+const API = {
+  async kald(rute, krop) {
+    const svar = await fetch('/api/' + rute, {
+      method: krop ? 'POST' : 'GET',
+      headers: { 'content-type': 'application/json' },
+      body: krop ? JSON.stringify(krop) : undefined,
+    });
+    let data = {};
+    try { data = await svar.json(); } catch (e) { /* ikke JSON */ }
+    if (!svar.ok) throw new Error(data.fejl || 'Serveren svarede ikke som forventet.');
+    return data;
+  },
+
+  opret(navn) { return API.kald('nyt', { navn }); },
+  deltag(kode, navn) { return API.kald('deltag', { kode, navn }); },
+  hent(kode, plads) {
+    return API.kald('spil?kode=' + encodeURIComponent(kode) + '&plads=' + encodeURIComponent(plads || ''));
+  },
+
+  // Findes serveren overhovedet? Udgaven, der kun er en side, har ingen API.
+  async findes() {
+    try {
+      const svar = await fetch('/api/spil?kode=_', { headers: { accept: 'application/json' } });
+      return (svar.headers.get('content-type') || '').includes('json');
+    } catch (e) {
+      return false;
+    }
+  },
+};
+
 /* Serveren er eneste skribent. Skærmen beder om et kast eller et træk og får
  * den nye tilstand tilbage — den regner den aldrig selv ud. Derfor kan en
  * genindlæsning midt i et kast ikke give et nyt slag.
  *
- * `plads` er koden fra linket. Den afgør, hvilken side man sidder på.
- * `abonner` er valgfri: en funktion, der kalder tilbage, når rækken ændrer
- * sig (Supabase realtime), så modstanderens træk kommer af sig selv.
+ * Modstanderens træk hentes ved at spørge serveren med jævne mellemrum.
+ * Det er ikke så elegant som en åben forbindelse, men det har ingen
+ * afhængigheder, det fejler forudsigeligt, og i et spil hvor man skiftes, er
+ * to sekunder ikke til at mærke.
  */
-
-function createRemoteStore({ kode, plads, basis = '', abonner = null }) {
-  let game = null;
-  let side = null;      // 'A' | 'B' — hvilken side denne skærm sidder på
+function createRemoteStore({ kode, plads, start }) {
+  let game = start && start.game ? start.game : null;
+  let side = start && start.side ? start.side : null;
+  let navne = start && start.navne ? start.navne : { A: null, B: null };
+  let seq = start && typeof start.seq === 'number' ? start.seq : -1;
   let fejl = null;
-  let sidsteSeq = -1;
+  let ur = null;
   const lyttere = new Set();
   const meld = () => lyttere.forEach((f) => f(game));
 
-  async function kald(rute, krop) {
-    const adresse = krop
-      ? `${basis}/api/${rute}`
-      : `${basis}/api/${rute}?kode=${encodeURIComponent(kode)}&plads=${encodeURIComponent(plads)}`;
-    const svar = await fetch(adresse, {
-      method: krop ? 'POST' : 'GET',
-      headers: { 'content-type': 'application/json' },
-      body: krop ? JSON.stringify({ kode, plads, ...krop }) : undefined,
-    });
-    const data = await svar.json().catch(() => ({}));
-    if (!svar.ok) {
-      fejl = data.fejl || 'Serveren svarede ikke som forventet.';
-      meld();
-      throw new Error(fejl);
-    }
+  function modtag(data) {
+    if (!data) return;
+    if (typeof data.seq === 'number' && data.seq < seq) return;   // et ældre svar
+    if (typeof data.seq === 'number') seq = data.seq;
+    if (data.side) side = data.side;
+    if (data.navne) navne = data.navne;
+    if (data.game) game = data.game;
     fejl = null;
-    if (typeof data.seq === 'number') {
-      // Et ældre svar må ikke overskrive en nyere tilstand.
-      if (data.seq < sidsteSeq) return game;
-      sidsteSeq = data.seq;
-    }
-    side = data.side ?? side;
-    game = data.game;
     meld();
-    return game;
+  }
+
+  async function hent() {
+    try { modtag(await API.hent(kode, plads)); }
+    catch (e) { fejl = e.message; meld(); }
+  }
+
+  // Spørg tit, mens man venter på den anden. Spørg sjældent, når man selv er i tur.
+  function planlæg() {
+    clearTimeout(ur);
+    const skjult = typeof document !== 'undefined' && document.hidden;
+    const minTur = game && side && game.turn.player === side;
+    const pause = skjult ? 15000 : (minTur ? 9000 : 2200);
+    ur = setTimeout(async () => { await hent(); planlæg(); }, pause);
   }
 
   return {
     slags: 'server',
+    kode,
     get game() { return game; },
     get fejl() { return fejl; },
+    get navne() { return navne; },
+    get venter() { return !navne || !navne.B; },   // modstanderen er ikke kommet endnu
 
-    // Man må kun flytte for sin egen side, og kun når det er ens tur.
-    kanHandle(p) { return side !== null && p === side; },
+    kanHandle(p) { return side !== null && p === side && !!navne && !!navne.B; },
     minSide() { return side; },
 
-    async hent() { return kald('spil', null); },
-    async nytSpil() { return kald('nyt', {}); },
-    async kast() { return kald('kast', {}); },
-    async træk(m) { return kald('traek', { move: m }); },
+    async nytSpil() { return game; },   // online oprettes et nyt spil fra menuen
 
-    lyt(f) {
-      lyttere.add(f);
-      return () => lyttere.delete(f);
+    async kast() {
+      try { modtag(await API.kald('kast', { kode, plads })); }
+      catch (e) { fejl = e.message; meld(); }
+      return game;
     },
+
+    async træk(m) {
+      try { modtag(await API.kald('traek', { kode, plads, move: m })); }
+      catch (e) { fejl = e.message; meld(); }
+      return game;
+    },
+
+    lyt(f) { lyttere.add(f); return () => lyttere.delete(f); },
 
     start() {
-      if (abonner) {
-        abonner((række) => {
-          if (!række || typeof række.seq !== 'number') return;
-          if (række.seq <= sidsteSeq) return;
-          sidsteSeq = række.seq;
-          game = række.game;
-          meld();
-        });
+      planlæg();
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) hent(); });
       }
-      return this.hent();
+      return hent();
     },
+    stop() { clearTimeout(ur); ur = null; },
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { createLocalStore, createRemoteStore };
-if (typeof window !== 'undefined') Object.assign(window, { createLocalStore, createRemoteStore });
+if (typeof module !== 'undefined') module.exports = { createLocalStore, createRemoteStore, API };
+if (typeof window !== 'undefined') Object.assign(window, { createLocalStore, createRemoteStore, API });

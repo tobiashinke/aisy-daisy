@@ -34,7 +34,7 @@ create table if not exists spil_pladser (
   spil_id uuid not null references spil(id) on delete cascade,
   plads   text not null check (plads in ('A', 'B')),
   kode    text not null,
-  navn    text,
+  taget   boolean not null default false,   -- er pladsen optaget af nogen?
   primary key (spil_id, plads)
 );
 

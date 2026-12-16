@@ -111,6 +111,7 @@ body {
 .field {
   display: grid; grid-template-rows: 1fr 1fr; gap: 8px;
   background: var(--felt); border-radius: 8px; padding: 6px; min-width: 0;
+  position: relative;
 }
 /* Delt skærm: pladen drejes mod den, der har tur. Vendingen er turskiftet. */
 .board { perspective: 1600px; }
@@ -218,51 +219,69 @@ body {
 .row--op .ridge__pieces { flex-direction: column-reverse; }
 .ridge.is-target { outline: 2px dashed var(--daisy); outline-offset: -2px; background: rgba(233,195,63,.2); }
 
-/* ---------------------------------------------------------------- betjening */
-.controls {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  background: var(--paper-2); border: 1px solid var(--line);
-  border-radius: var(--r); padding: 10px 12px;
-}
-/* Terningerne ER knappen. Man kan trykke, eller tage fat og slippe. */
-.throw {
-  appearance: none; border: 0; background: none; padding: 4px; margin: -4px;
-  border-radius: 12px; cursor: default; touch-action: none;
-  display: flex; align-items: center; min-height: 42px;
-}
-.throw.is-ready { cursor: grab; }
-.throw.is-ready:active { cursor: grabbing; }
-.throw__dice { display: flex; gap: 8px; align-items: center; }
-.throw:disabled .die { opacity: .45; }
-.throw.is-ready .die { box-shadow: 0 2px 0 var(--line), 0 3px 6px rgba(0,0,0,.14); }
-.throw.is-ready:hover .die { transform: translateY(-1px); }
-.throw.er-i-haanden .throw__dice { opacity: 0; }
-.die { transition: transform .12s; }
-.dice__hint { color: var(--ink-soft); font-size: 13px; }
-
-/* Terningerne, mens de er i hånden og i luften */
 .haand {
-  position: fixed; z-index: 70; pointer-events: none;
-  display: flex; gap: 10px; transform-origin: 50% 50%;
-  filter: drop-shadow(0 10px 14px rgba(0,0,0,.3));
+  position: fixed; z-index: 70; pointer-events: none; display: flex; gap: 12px;
+  perspective: 700px;
 }
-.haand .die { width: 40px; height: 40px; border-radius: 9px; transition: none; }
-.die {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
-  width: 34px; height: 34px; padding: 4px;
-  background: var(--paper); border: 1px solid var(--line); border-radius: 7px;
-}
-.die i { border-radius: 50%; }
-.die i.on { background: var(--ink); }
-.die--used { opacity: .3; }
-.die--landet { animation: lander .34s cubic-bezier(.2,1.5,.4,1); }
-@keyframes lander { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.haand .d3 { position: relative; --d: 44px; transition: none; }
 
-.moves { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); font-weight: 700; }
-.moves--start { color: var(--ink); }
-.moves u { display: flex; gap: 3px; }
-.moves i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
-.moves i.on { background: var(--rust); }
+/* ---------------------------------------------------------------- terningerne
+   De ligger på brættet. Man tager dem op, de følger fingeren, og de bliver
+   liggende der, hvor de lander, indtil slaget er brugt. */
+.terninger {
+  position: absolute; inset: 0; pointer-events: none;
+  perspective: 620px;   /* skal sidde her: terningerne er direkte børn af dette lag */
+}
+.terninger.kan { cursor: grab; }
+
+.d3 {
+  position: absolute; width: var(--d); height: var(--d);
+  --d: clamp(30px, 4vw, 44px);
+  transform-style: preserve-3d; pointer-events: auto; touch-action: none;
+  transition: transform .45s cubic-bezier(.2,.9,.3,1), left .45s, top .45s, opacity .2s;
+  /* ingen filter her: filter fladgør preserve-3d, og så falder terningens
+     seks sider sammen til ét lag. Skyggen lægges på siderne i stedet. */
+}
+.d3 .s {
+  position: absolute; inset: 0; display: grid; gap: 2px; padding: 15%;
+  grid-template-columns: repeat(3, 1fr);
+  background: linear-gradient(145deg, #fffdf8, #e4dccb);
+  border-radius: 18%;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), 0 3px 5px rgba(0,0,0,.4);
+  transition: box-shadow .4s;
+}
+.d3 .s i { border-radius: 50%; }
+.d3 .s i.on { background: #2a2320; box-shadow: inset 0 -1px 0 rgba(255,255,255,.35); }
+.d3 .s1 { transform: translateZ(calc(var(--d) / 2)); }
+.d3 .s6 { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+.d3 .s2 { transform: rotateY(90deg)  translateZ(calc(var(--d) / 2)); }
+.d3 .s5 { transform: rotateY(-90deg) translateZ(calc(var(--d) / 2)); }
+.d3 .s3 { transform: rotateX(90deg)  translateZ(calc(var(--d) / 2)); }
+.d3 .s4 { transform: rotateX(-90deg) translateZ(calc(var(--d) / 2)); }
+.d3.brugt { opacity: .34; }
+.d3.klar .s { animation: vink 2.8s ease-in-out infinite; }
+@keyframes vink {
+  0%, 86%, 100% { box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), 0 3px 5px rgba(0,0,0,.4); }
+  93% { box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), 0 8px 11px rgba(0,0,0,.45), 0 0 0 3px rgba(233,195,63,.45); }
+}
+
+/* Antallet af træk tilbage ved et dobbeltslag */
+.traek-tilbage {
+  position: absolute; display: flex; gap: 4px; pointer-events: none;
+}
+.traek-tilbage i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.3); }
+.traek-tilbage i.on { background: var(--daisy); }
+
+/* En kort besked hen over brættet, når noget sker */
+.melding {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  background: rgba(20,16,12,.86); color: var(--paper-2);
+  padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 14px;
+  white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
+  animation: melder .3s ease-out; pointer-events: none;
+}
+.melding.stor { background: var(--rust); font-size: 16px; }
+@keyframes melder { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 button.act {
   appearance: none; font: inherit; font-weight: 700; padding: 9px 16px;
@@ -271,15 +290,7 @@ button.act {
 }
 button.act--ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 button.act:disabled { opacity: .35; cursor: default; }
-.spacer { flex: 1; }
-.pill { font-size: 12px; font-weight: 700; background: rgba(180,80,46,.14); color: var(--rust); padding: 4px 10px; border-radius: 999px; }
-.think { font-size: 13px; color: var(--ink-soft); font-style: italic; }
 
-.panel { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; min-width: 0; }
-.panel h2 { font-family: var(--display); font-size: 15px; margin: 0 0 8px; letter-spacing: .02em; }
-#log { list-style: none; margin: 0; padding: 0; max-height: 150px; overflow-y: auto; font-size: 13px; }
-#log li { padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--ink-soft); }
-#log li:first-child { color: var(--ink); font-weight: 500; }
 .banner { background: var(--stem); color: #10210c; border-radius: var(--r); padding: 12px 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .banner .act { border-color: #10210c; background: #10210c; color: var(--paper-2); }
 
@@ -365,24 +376,12 @@ button.act:disabled { opacity: .35; cursor: default; }
       <div class="field">
         <div class="row" id="top-row"></div>
         <div class="row" id="bottom-row"></div>
+        <!-- Terningerne ligger på brættet, som de gør ved et rigtigt bord -->
+        <div class="terninger" id="dice"></div>
+        <div class="melding" id="melding" hidden></div>
       </div>
     </div>
 
-    <div class="controls">
-      <button class="throw" id="throw" type="button" aria-label="Kast terningerne">
-        <span class="throw__dice" id="dice"></span>
-      </button>
-      <span class="moves" id="moves"></span>
-      <span class="dice__hint" id="dice-hint" hidden></span>
-      <span class="pill" id="attempts" hidden></span>
-      <span class="think" id="thinking" hidden></span>
-      <span class="spacer"></span>
-    </div>
-
-    <div class="panel">
-      <h2>Turen</h2>
-      <ul id="log"></ul>
-    </div>
   </section>
 </div>
 
