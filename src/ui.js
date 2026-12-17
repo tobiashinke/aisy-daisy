@@ -330,9 +330,14 @@ function tegnTerninger() {
   // Hvilke værdier vises? Før første kast viser de noget, så man kan se hvad det er.
   let værdier, ejere, steder;
   if (åbner) {
-    værdier = [åbning.A || 5, åbning.B || 2];
-    ejere = ['A', 'B'];
-    steder = åbningsSteder();
+    // Under opgøret ligger kun de terninger, der er slået — og den, der
+    // skal slås nu. Modstanderens kommer først frem, når det er dens tur.
+    const kaster = åbning.kaster || 'A';
+    const med = ['A', 'B'].filter((p) => åbning[p] !== null || p === kaster);
+    const alle = åbningsSteder();
+    ejere = med;
+    værdier = med.map((p) => åbning[p] || (p === 'A' ? 5 : 2));
+    steder = med.map((p) => alle.find((x) => x.ejer === p));
   } else {
     værdier = sidste ? (sidste.single ? [sidste.dice[0]] : sidste.dice) : [5, 2];
     ejere = værdier.map(() => t.player);
