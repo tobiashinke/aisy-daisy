@@ -271,7 +271,7 @@ function lavTerning(ejer) {
  * man ikke læse, hvad den landede på — og det er hele pointen med den. */
 function drej(v, ekstra = 0) {
   const [x, y] = DREJ[v] || DREJ[1];
-  return `perspective(900px) rotateX(-7deg) rotateY(9deg) rotateX(${x + ekstra * 0.3}deg) rotateY(${y + ekstra}deg)`;
+  return `rotateX(-7deg) rotateY(9deg) rotateX(${x + ekstra * 0.3}deg) rotateY(${y + ekstra}deg)`;
 }
 
 // Hvor terningerne ligger. Ens egen halvdel er altid den nederste.
@@ -293,13 +293,21 @@ function åbningsSteder() {
  * ikke er terninger at se. */
 let terningSkifte = null;
 
-/* Elementerne huskes hver for sig, så en terning fra det næste kast ikke
- * bliver fjernet sammen med de gamle. */
+/* Toningen ligger på LAGET, aldrig på terningen selv: gennemsigtighed
+ * under 1 slår 3D fra på det element, den sidder på, og så falder kuben
+ * sammen til en streg. Elementerne huskes hver for sig, så en terning
+ * fra det næste kast ikke bliver fjernet sammen med de gamle. */
 function fjernTerninger(lag) {
-  const gamle = [...lag.querySelectorAll('.d3:not(.forsvinder)')];
+  if (lag.classList.contains('forsvinder')) return;
+  const gamle = [...lag.querySelectorAll('.d3')];
   if (!gamle.length) return;
-  gamle.forEach((d) => d.classList.add('forsvinder'));
-  setTimeout(() => gamle.forEach((d) => d.remove()), 240);
+  lag.classList.add('forsvinder');
+  setTimeout(() => gamle.forEach((d) => d.remove()), 260);
+}
+
+/* De terninger, man faktisk kan se — et lag på vej ud tæller ikke med. */
+function synligeTerninger(lag) {
+  return lag.classList.contains('forsvinder') ? [] : [...lag.querySelectorAll('.d3')];
 }
 
 function tegnTerninger() {
@@ -323,13 +331,12 @@ function tegnTerninger() {
 
   // Ingen terninger er slået endnu i denne tur. Ligger der stadig nogen
   // fra den forrige spiller, skal de væk, før de nye kommer frem.
-  let frem = false;
   if (!åbner && !sidste) {
-    const liggende = [...lag.querySelectorAll('.d3:not(.forsvinder)')];
+    const liggende = synligeTerninger(lag);
     if (liggende.length && liggende[0].dataset.ejer !== t.player) {
       fjernTerninger(lag);
       clearTimeout(terningSkifte);
-      terningSkifte = setTimeout(() => { terningSkifte = null; tegn(); }, 260);
+      terningSkifte = setTimeout(() => { terningSkifte = null; tegn(); }, 280);
       tegnTrækTilbage(null, 0);
       return;
     }
@@ -337,15 +344,11 @@ function tegnTerninger() {
       tegnTrækTilbage(null, 0);
       return;
     }
-    frem = !liggende.length;
   }
+  lag.classList.remove('forsvinder');   // noget skal vises: laget er fremme
 
   while (lag.querySelectorAll('.d3').length > værdier.length) lag.querySelector('.d3').remove();
-  while (lag.querySelectorAll('.d3').length < værdier.length) {
-    const ny = lavTerning();
-    if (frem) ny.classList.add('frem');   // den nye spillers terninger tones ind
-    lag.appendChild(ny);
-  }
+  while (lag.querySelectorAll('.d3').length < værdier.length) lag.appendChild(lavTerning());
 
   lag.classList.toggle('kan', kanKaste());
 
@@ -362,13 +365,6 @@ function tegnTerninger() {
     // Ved åbningen er det kun ens egen terning, man kan tage fat i
     d.classList.toggle('d3--fremmed', !åbning.afgjort && ejere[i] !== visning);
 
-    // En brugt terning falmer. Ved dobbeltslag tæller prikkerne i stedet.
-    let brugt = false;
-    if (sidste && !åbner && !sidste.isDouble && !sidste.single) {
-      const j = rest.indexOf(v);
-      if (j >= 0) rest.splice(j, 1); else brugt = true;
-    }
-    d.classList.toggle('brugt', brugt);
   });
 
   tegnTrækTilbage(sidste, t.pending.length);
@@ -882,7 +878,7 @@ function tegnFlyvere() {
     d.el.style.top = d.y + 'px';
     const løft = Math.max(0, d.z);
     d.kube.style.transform =
-      `translateY(${-løft}px) perspective(900px) rotateX(-7deg) rotateY(9deg) rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
+      `translateY(${-løft}px) rotateX(-7deg) rotateY(9deg) rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
     const n = Math.max(0, 1 - løft / 160);
     d.skygge.style.transform = `scale(${0.55 + n * 0.45})`;
     d.skygge.style.opacity = 0.12 + n * 0.3;
