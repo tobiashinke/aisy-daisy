@@ -428,6 +428,26 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     <button class="menu__link" type="button" id="btn-rules">Læs spillereglerne</button>
   </section>
 
+  <section class="opsaet" id="skaerm-navne" hidden>
+    <div class="opsaet__top">
+      <button class="bar__knap" id="navne-tilbage" type="button">‹ Menu</button>
+    </div>
+    <h2 class="opsaet__titel">Hvem spiller?</h2>
+    <p class="opsaet__under" id="navne-under">Navnene står på brættet, mens I spiller.</p>
+
+    <label class="felt">
+      <span id="navne-a-mærkat">Spiller 1</span>
+      <input id="navne-a" type="text" maxlength="18" autocomplete="name" placeholder="Spiller 1" enterkeyhint="next">
+    </label>
+
+    <label class="felt" id="navne-b-felt">
+      <span>Spiller 2</span>
+      <input id="navne-b" type="text" maxlength="18" autocomplete="off" placeholder="Spiller 2" enterkeyhint="go">
+    </label>
+
+    <button class="act stor" id="navne-start" type="button">Start spillet</button>
+  </section>
+
   <section class="opsaet" id="skaerm-online" hidden>
     <div class="opsaet__top">
       <button class="bar__knap" id="online-tilbage" type="button">‹ Menu</button>

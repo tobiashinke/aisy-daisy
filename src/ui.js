@@ -42,8 +42,13 @@ function sætNavne() {
     NAVNE.B = n.B || 'Modstanderen';
     return;
   }
-  NAVNE.A = tilstand === 'auto' ? 'Computer 1' : 'Spiller 1';
-  NAVNE.B = tilstand === 'hotseat' ? 'Spiller 2' : tilstand === 'auto' ? 'Computer 2' : 'Computeren';
+  // Spillerne kan skrive deres egne navne. Ens eget navn er det samme
+  // overalt — også det, man spiller online under.
+  const mit = (HUSK.læs('navn') || '').trim();
+  const andens = (HUSK.læs('navn2') || '').trim();
+  NAVNE.A = tilstand === 'auto' ? 'Computer 1' : (mit || 'Spiller 1');
+  NAVNE.B = tilstand === 'hotseat' ? (andens || 'Spiller 2')
+    : tilstand === 'auto' ? 'Computer 2' : 'Computeren';
 }
 
 // ------------------------------------------------------------------ opbygning
@@ -1297,7 +1302,7 @@ let spilIGang = false;
 function visSkærm(hvilken) {
   // Ingen tilstand fra brættet må følge med over på en anden skærm
   if (hvilken !== 'spil') slipGrebet();
-  ['menu', 'online', 'venter', 'spil'].forEach((navn) => {
+  ['menu', 'navne', 'online', 'venter', 'spil'].forEach((navn) => {
     el('skaerm-' + navn).hidden = hvilken !== navn;
   });
   if (hvilken === 'menu') opdaterMenu();
@@ -1346,9 +1351,21 @@ async function startSpil(hvilken) {
 
 let harServer = null;   // null = ikke undersøgt endnu
 
+/* Gemmer i browseren, men husker det også i selve sessionen: et privat
+ * vindue må ikke betyde, at navnene forsvinder, mens man spiller. */
 const HUSK = {
-  læs(nøgle) { try { return localStorage.getItem('aisy.' + nøgle); } catch (e) { return null; } },
-  skriv(nøgle, værdi) { try { localStorage.setItem('aisy.' + nøgle, værdi); } catch (e) { /* privat vindue */ } },
+  _her: {},
+  læs(nøgle) {
+    try {
+      const v = localStorage.getItem('aisy.' + nøgle);
+      if (v !== null) return v;
+    } catch (e) { /* privat vindue */ }
+    return nøgle in this._her ? this._her[nøgle] : null;
+  },
+  skriv(nøgle, værdi) {
+    this._her[nøgle] = værdi;
+    try { localStorage.setItem('aisy.' + nøgle, værdi); } catch (e) { /* privat vindue */ }
+  },
 };
 
 function mitNavn() {
@@ -1497,9 +1514,40 @@ byggBræt();
 kobTerninger();
 kobBrikker();
 el('kast-knap').addEventListener('click', kast);
+/* Hvem spiller? Et lille trin før spillet, hvor man skriver navnene.
+ * De huskes, så det kun er ét tryk næste gang. */
+let ventendeForm = 'hotseat';
+
+function spørgOmNavne(form) {
+  ventendeForm = form;
+  const toSpillere = form === 'hotseat';
+  el('navne-b-felt').hidden = !toSpillere;
+  el('navne-a-mærkat').textContent = toSpillere ? 'Spiller 1' : 'Dit navn';
+  el('navne-under').textContent = toSpillere
+    ? 'Navnene står på brættet, mens I spiller.'
+    : 'Så står der dit navn på brættet i stedet for Spiller 1.';
+  el('navne-a').value = HUSK.læs('navn') || '';
+  el('navne-b').value = HUSK.læs('navn2') || '';
+  visSkærm('navne');
+  el('navne-a').focus();
+}
+
+function startMedNavne() {
+  HUSK.skriv('navn', (el('navne-a').value || '').trim());
+  if (ventendeForm === 'hotseat') HUSK.skriv('navn2', (el('navne-b').value || '').trim());
+  startSpil(ventendeForm);
+}
+
 document.querySelectorAll('[data-start]').forEach((b) => {
-  b.addEventListener('click', () => startSpil(b.dataset.start));
+  b.addEventListener('click', () => spørgOmNavne(b.dataset.start));
 });
+el('navne-start').addEventListener('click', startMedNavne);
+el('navne-tilbage').addEventListener('click', () => visSkærm('menu'));
+el('navne-a').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  if (ventendeForm === 'hotseat') el('navne-b').focus(); else startMedNavne();
+});
+el('navne-b').addEventListener('keydown', (e) => { if (e.key === 'Enter') startMedNavne(); });
 el('btn-continue').addEventListener('click', () => { visSkærm('spil'); tegn(); });
 el('btn-menu').addEventListener('click', () => visSkærm('menu'));
 el('btn-online').addEventListener('click', visOnline);
