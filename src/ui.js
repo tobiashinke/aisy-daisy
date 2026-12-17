@@ -425,7 +425,7 @@ function meldNytILoggen() {
   sidsteLog = game.log.length;
   // Kun det, der er værd at afbryde for
   if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
-  if (/begynder|går videre|går tabt|vinder|forsøg/i.test(linje)) meld(linje);
+  if (/begynder|slå om|går videre|går tabt|vinder|forsøg/i.test(linje)) meld(linje);
 }
 
 function tegnKnapper() {
@@ -471,7 +471,7 @@ function afgørStart() {
     // Tallene bliver stående, til næste slag begynder: ellers har
     // terningen i luften intet tal at lande på
     åbning.slåOm = true;
-    åbning.kaster = hverSinTerning() ? mig : 'A';
+    åbning.kaster = 'A';          // opgøret begynder forfra hos spiller 1
     åbning.besked = 'Lige mange øjne – slå om';
     return null;
   }
@@ -1120,9 +1120,11 @@ async function kastes(v) {
   // Slaget afgøres, mens de er i luften. Terningerne lægger sig først,
   // når svaret er der — så animationen kan ikke finde på et tal.
   const starter = await svar;
-  if (erÅbning && starter) {
-    await store.nytSpil({ starts: starter });
-    game.log.push(åbning.besked);
+  if (erÅbning) {
+    if (starter) await store.nytSpil({ starts: starter });
+    // Også et uafgjort opgør skal siges højt — før blev beskeden kun
+    // lagt frem, når der VAR fundet en starter, så "slå om" sagde intet
+    if (starter || åbning.slåOm) game.log.push(åbning.besked);
   }
 
   const t = game.turn;
