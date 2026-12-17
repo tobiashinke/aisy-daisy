@@ -408,7 +408,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   <section class="menu" id="skaerm-menu">
     <div>
       <h1 class="menu__navn">Aisy <em>Daisy</em></h1>
-      <p class="menu__under">Et familiespil for to · ca. en halv time</p>
+      <p class="menu__under">Et familiespil for to</p>
     </div>
     <div class="menu__regel"></div>
     <nav class="menu__valg">
@@ -416,13 +416,13 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <b>Fortsæt spillet</b><small id="continue-sub">Spillet er i gang</small>
       </button>
       <button class="valg" type="button" id="btn-online">
-        <b>Spil mod en ven</b><small id="online-sub">Hver sin skærm, hvor som helst</small>
+        <b>Hver sin skærm</b><small id="online-sub">I spiller samtidig, hver det sted I er</small>
       </button>
       <button class="valg" type="button" data-start="hotseat">
-        <b>To spillere</b><small>På den samme skærm, på skift</small>
+        <b>Samme skærm</b><small>I sidder sammen og sender den videre</small>
       </button>
       <button class="valg" type="button" data-start="vs">
-        <b>Mod computeren</b><small>Til at øve sig, eller når ingen kan</small>
+        <b>Mod computeren</b><small>Når du vil spille en tur alene</small>
       </button>
     </nav>
     <button class="menu__link" type="button" id="btn-rules">Læs spillereglerne</button>
@@ -432,8 +432,8 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     <div class="opsaet__top">
       <button class="bar__knap" id="online-tilbage" type="button">‹ Menu</button>
     </div>
-    <h2 class="opsaet__titel">Spil mod en ven</h2>
-    <p class="opsaet__under">I spiller hver for sig. Den ene starter et spil og deler koden.</p>
+    <h2 class="opsaet__titel">Hver sin skærm</h2>
+    <p class="opsaet__under">Den ene starter et spil og deler koden med den anden.</p>
 
     <label class="felt">
       <span>Hvad hedder du?</span>
@@ -2526,7 +2526,7 @@ async function undersøgServer() {
   if (harServer !== null) return harServer;
   harServer = await API.findes();
   if (!harServer) {
-    el('online-sub').textContent = 'Kræver udgaven på jeres eget link';
+    el('online-sub').textContent = 'Virker kun i udgaven på jeres eget link';
   }
   return harServer;
 }

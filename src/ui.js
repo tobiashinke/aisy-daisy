@@ -1368,7 +1368,7 @@ async function undersøgServer() {
   if (harServer !== null) return harServer;
   harServer = await API.findes();
   if (!harServer) {
-    el('online-sub').textContent = 'Kræver udgaven på jeres eget link';
+    el('online-sub').textContent = 'Virker kun i udgaven på jeres eget link';
   }
   return harServer;
 }
