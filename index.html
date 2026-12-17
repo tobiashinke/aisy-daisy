@@ -221,6 +221,10 @@ body {
 .row--op .ridge__pieces { justify-content: flex-end; }
 .row--op .ridge__pieces { flex-direction: column-reverse; }
 .ridge.is-target { box-shadow: inset 0 0 0 2px var(--accent); }
+/* Feltet, brikken ville lande på, hvis man slap nu */
+.point.er-naermest .point__glow { opacity: 1; transform: scale(1.12); }
+.point.er-naermest .prik { transform: scale(1.9); }
+.ridge.er-naermest { box-shadow: inset 0 0 0 3px var(--accent); }
 
 /* Brikkernes retning følger holderens form, ikke omvendt.
    Bred skærm: holderen er høj og smal, så brikkerne ligger fladt i en stak.
@@ -1661,6 +1665,65 @@ function feltUnder(x, y) {
   return e ? e.closest('.point, .ridge') : null;
 }
 
+/* Man sigter med den brik, man kan SE. Den svæver et stykke over
+ * fingerspidsen, så brikken må ikke afgøres af, hvad der er under
+ * fingeren — det er omkring 20 px længere nede, og det er tit nok til
+ * at ramme et andet felt eller helt ved siden af. */
+function sigtePunkt(x, y) {
+  return { x, y: y - (brikGreb ? brikGreb.str * 0.4 : 0) };
+}
+
+/* Afstanden fra et punkt til et felt. Nul, når man er inde i feltet. */
+function afstandTilFelt(p, r) {
+  if (!r || !r.width) return Infinity;
+  const dx = Math.max(r.left - p.x, 0, p.x - r.right);
+  const dy = Math.max(r.top - p.y, 0, p.y - r.bottom);
+  return Math.hypot(dx, dy);
+}
+
+function påBrættet(p) {
+  const b = document.querySelector('.board');
+  const r = b && b.getBoundingClientRect();
+  return !!r && r.width > 0 && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+}
+
+/* Det felt, brikken lander på: det man peger på, ellers det nærmeste
+ * lovlige. Rammer man ved siden af, skal trækket ikke smides væk —
+ * felterne er smallere end en fingerspids. */
+function målFor(x, y, træk) {
+  const p = sigtePunkt(x, y);
+  const spiller = game.turn.player;
+  const bud = [];
+  for (const m of træk) {
+    const e = m.type === 'bearoff'
+      ? el('off-' + spiller)
+      : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
+    if (!e) continue;
+    bud.push({ m, e, afstand: afstandTilFelt(p, e.getBoundingClientRect()) });
+  }
+  if (!bud.length) return null;
+  bud.sort((a, b) => a.afstand - b.afstand);
+  // Er der kun ét lovligt felt, tager det imod fra hele brættet. Men
+  // slipper man uden for brættet, lægges brikken tilbage — ellers kunne
+  // man ikke fortryde et greb.
+  const grænse = bud.length === 1 && påBrættet(p)
+    ? Infinity
+    : (brikGreb ? brikGreb.str : 24) * 2.4;
+  return bud[0].afstand <= grænse ? bud[0] : null;
+}
+
+function lovligeTræk(g) {
+  const fra = g.kilde.slags === 'pulje' ? null : g.kilde.felt;
+  return Engine.legalMoves(game).filter((m) => m.from === fra);
+}
+
+/* Vis undervejs, hvilket felt brikken ville lande på. */
+function visNærmeste(x, y) {
+  const bud = brikGreb ? målFor(x, y, lovligeTræk(brikGreb)) : null;
+  document.querySelectorAll('.er-naermest').forEach((e) => e.classList.remove('er-naermest'));
+  if (bud) bud.e.classList.add('er-naermest');
+}
+
 function kobBrikker() {
   const bræt = document.querySelector('.board');
 
@@ -1707,10 +1770,13 @@ function kobBrikker() {
     flytBrik(e.clientX, e.clientY);
   });
 
-  bræt.addEventListener('pointermove', (e) => {
+  // Bevægelse og slip følges på vinduet: slipper man lige uden for
+  // brættet, skal brikken stadig lande, ikke bare falde tilbage
+  window.addEventListener('pointermove', (e) => {
     if (!brikGreb) return;
     if (Math.hypot(e.clientX - brikGreb.x0, e.clientY - brikGreb.y0) > 5) brikGreb.flyttet = true;
     flytBrik(e.clientX, e.clientY);
+    visNærmeste(e.clientX, e.clientY);
   });
 
   const slip = (e) => {
@@ -1719,6 +1785,7 @@ function kobBrikker() {
     brikGreb = null;
     g.flyder.remove();
     g.vært.classList.remove('er-loeftet');
+    document.querySelectorAll('.er-naermest').forEach((x) => x.classList.remove('er-naermest'));
 
     // Et tryk uden bevægelse er et valg — det klarer det almindelige klik.
     if (!g.flyttet) { tegn(); return; }
@@ -1726,24 +1793,13 @@ function kobBrikker() {
     netopFlyttet = true;
     setTimeout(() => { netopFlyttet = false; }, 0);
 
-    const fra = g.kilde.slags === 'pulje' ? null : g.kilde.felt;
-    const træk = Engine.legalMoves(game).filter((m) => m.from === fra);
-    const mål = feltUnder(e.clientX, e.clientY);
-
-    const slipPunkt = { x: e.clientX, y: e.clientY };
-    if (mål && mål.classList.contains('ridge') && mål.id === 'off-' + game.turn.player) {
-      const ud = træk.find((m) => m.type === 'bearoff');
-      if (ud) return udfør(ud, slipPunkt);
-    } else if (mål && mål.classList.contains('point')) {
-      const felt = Engine.fieldOf(game.turn.player, +mål.dataset.phys);
-      const m = træk.find((x) => x.to === felt);
-      if (m) return udfør(m, slipPunkt);
-    }
+    const bud = målFor(e.clientX, e.clientY, lovligeTræk(g));
+    if (bud) return udfør(bud.m, { x: e.clientX, y: e.clientY });
     valgt = null;
     tegn();
   };
-  bræt.addEventListener('pointerup', slip);
-  bræt.addEventListener('pointercancel', slip);
+  window.addEventListener('pointerup', slip);
+  window.addEventListener('pointercancel', slip);
 }
 
 function flytBrik(x, y) {

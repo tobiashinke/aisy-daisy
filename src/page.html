@@ -221,6 +221,10 @@ body {
 .row--op .ridge__pieces { justify-content: flex-end; }
 .row--op .ridge__pieces { flex-direction: column-reverse; }
 .ridge.is-target { box-shadow: inset 0 0 0 2px var(--accent); }
+/* Feltet, brikken ville lande på, hvis man slap nu */
+.point.er-naermest .point__glow { opacity: 1; transform: scale(1.12); }
+.point.er-naermest .prik { transform: scale(1.9); }
+.ridge.er-naermest { box-shadow: inset 0 0 0 3px var(--accent); }
 
 /* Brikkernes retning følger holderens form, ikke omvendt.
    Bred skærm: holderen er høj og smal, så brikkerne ligger fladt i en stak.
