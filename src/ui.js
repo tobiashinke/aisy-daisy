@@ -287,6 +287,21 @@ function åbningsSteder() {
   ];
 }
 
+/* Terningerne skifter ikke farve, mens de ligger på brættet. Når turen er
+ * spillet færdig, tones den forrige spillers terninger ud; et øjeblik
+ * efter tones den nye spillers ind. Farveskiftet sker altså, mens der
+ * ikke er terninger at se. */
+let terningSkifte = null;
+
+/* Elementerne huskes hver for sig, så en terning fra det næste kast ikke
+ * bliver fjernet sammen med de gamle. */
+function fjernTerninger(lag) {
+  const gamle = [...lag.querySelectorAll('.d3:not(.forsvinder)')];
+  if (!gamle.length) return;
+  gamle.forEach((d) => d.classList.add('forsvinder'));
+  setTimeout(() => gamle.forEach((d) => d.remove()), 240);
+}
+
 function tegnTerninger() {
   const t = game.turn;
   const lag = el('dice');
@@ -306,11 +321,33 @@ function tegnTerninger() {
     steder = terningSteder;
   }
 
-  while (lag.querySelectorAll('.d3').length > værdier.length) lag.querySelector('.d3').remove();
-  while (lag.querySelectorAll('.d3').length < værdier.length) lag.appendChild(lavTerning());
+  // Ingen terninger er slået endnu i denne tur. Ligger der stadig nogen
+  // fra den forrige spiller, skal de væk, før de nye kommer frem.
+  let frem = false;
+  if (!åbner && !sidste) {
+    const liggende = [...lag.querySelectorAll('.d3:not(.forsvinder)')];
+    if (liggende.length && liggende[0].dataset.ejer !== t.player) {
+      fjernTerninger(lag);
+      clearTimeout(terningSkifte);
+      terningSkifte = setTimeout(() => { terningSkifte = null; tegn(); }, 260);
+      tegnTrækTilbage(null, 0);
+      return;
+    }
+    if (!liggende.length && terningSkifte) {   // brættet er tomt imens
+      tegnTrækTilbage(null, 0);
+      return;
+    }
+    frem = !liggende.length;
+  }
 
-  const kastbar = kanKaste();
-  lag.classList.toggle('kan', kastbar);
+  while (lag.querySelectorAll('.d3').length > værdier.length) lag.querySelector('.d3').remove();
+  while (lag.querySelectorAll('.d3').length < værdier.length) {
+    const ny = lavTerning();
+    if (frem) ny.classList.add('frem');   // den nye spillers terninger tones ind
+    lag.appendChild(ny);
+  }
+
+  lag.classList.toggle('kan', kanKaste());
 
   const rest = sidste && !åbner ? [...t.pending] : [];
   lag.querySelectorAll('.d3').forEach((d, i) => {

@@ -284,6 +284,11 @@ body {
 .d3 .s3 { transform: rotateX(90deg)  translateZ(calc(var(--d) / 2)); }
 .d3 .s4 { transform: rotateX(-90deg) translateZ(calc(var(--d) / 2)); }
 .d3.brugt { opacity: .3; }
+/* Når turen er spillet færdig, forsvinder terningerne i stedet for at
+   skifte farve til den næste spiller. */
+.d3.forsvinder { opacity: 0; pointer-events: none; }
+.d3.frem { animation: terningFrem .24s ease-out; }
+@keyframes terningFrem { from { opacity: 0; } }
 /* Når en terning lander, overtager brættets terning fra den flyvende.
    Uden dette glider den på plads bagefter, og det ligner at den loader. */
 .terninger.uden-overgang .d3 { transition: none; }
