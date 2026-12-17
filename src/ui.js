@@ -26,7 +26,7 @@ let valgt = null;          // null | {slags:'pulje'} | {slags:'felt', felt:n}
 let låst = false;          // mens en brik glider
 let tilstand = 'hotseat';  // hotseat | vs | auto
 let aiUr = null;
-let åbning = { afgjort: false, vises: false, A: null, B: null, besked: '' };
+let åbning = { afgjort: false, vises: false, A: null, B: null, besked: '', kaster: 'A' };
 
 const el = (id) => document.getElementById(id);
 
@@ -106,7 +106,10 @@ let visning = 'A';
 
 function ønsketVisning() {
   if (store.slags === 'server') return store.minSide() || 'A';   // sin egen plads
-  if (tilstand === 'hotseat') return game.turn.player;           // delt skærm: følger turen
+  // delt skærm: følger turen — og under opgøret den, der skal slå
+  if (tilstand === 'hotseat') {
+    return åbning.afgjort ? game.turn.player : (åbning.kaster || 'A');
+  }
   return 'A';                                                    // mod computeren: altid ens egen side
 }
 
@@ -228,8 +231,11 @@ function tegn() {
     bakke.disabled = !(målUdslag && s === spiller);
   }
 
-  // Før åbningskastet har ingen tur endnu — så står der ikke et navn.
-  el('turn-name').textContent = igang ? NAVNE[spiller] : 'Hvem begynder?';
+  // Før åbningskastet er der ingen tur endnu. På delt skærm slår de to
+  // efter hinanden, og så skal der stå, hvem der er ved.
+  el('turn-name').textContent = igang ? NAVNE[spiller]
+    : hverSinTerning() ? `${NAVNE[åbning.kaster || 'A']} slår`
+    : 'Hvem begynder?';
   el('turn-dot').className = 'dot dot--' + spiller;
   el('turn-dot').hidden = !igang;
   tegnTerninger();
@@ -425,7 +431,7 @@ function tegnKnapper() {
   const kastbar = kanKaste() && !greb;
   knap.hidden = !kastbar;
   knap.textContent = !åbning.afgjort
-    ? 'Kast om hvem der begynder'
+    ? (hverSinTerning() ? `Slå din terning, ${NAVNE[åbning.kaster || 'A']}` : 'Kast om hvem der begynder')
     : t.stage === 'await-roll-one' ? 'Kast én terning' : 'Kast terningerne';
 
   if (åbning.afgjort && erAI(t.player) && !game.winner) {
@@ -437,13 +443,31 @@ function tegnKnapper() {
 /* Det første kast i spillet bruger de samme terninger som alle andre kast.
  * Man lærer ét greb og bruger det hele vejen igennem. */
 
+/* Hvem begynder? Hver spiller slår sin egen terning. På delt skærm gør
+ * de det efter hinanden — det er dét, opgøret er. Mod computeren og
+ * online slår modstanderen sin af sig selv. */
+function hverSinTerning() { return tilstand === 'hotseat'; }
+
 function afgørStart() {
-  const a = 1 + Math.floor(Math.random() * 6);
-  const b = 1 + Math.floor(Math.random() * 6);
-  åbning.A = a;
-  åbning.B = b;
+  const slag = () => 1 + Math.floor(Math.random() * 6);
+  const mig = åbning.kaster;
+
+  åbning[mig] = slag();
+  if (hverSinTerning() && åbning[other(mig)] === null) {
+    // Den anden mangler at slå sin
+    åbning.kaster = other(mig);
+    åbning.besked = `${NAVNE[åbning.kaster]} slår nu`;
+    return null;
+  }
+  if (!hverSinTerning()) åbning[other(mig)] = slag();
+
+  const a = åbning.A, b = åbning.B;
   if (a === b) {
-    åbning.besked = 'Lige mange øjne – kast igen';
+    // Tallene bliver stående, til næste slag begynder: ellers har
+    // terningen i luften intet tal at lande på
+    åbning.slåOm = true;
+    åbning.kaster = hverSinTerning() ? mig : 'A';
+    åbning.besked = 'Lige mange øjne – slå om';
     return null;
   }
   const starter = a > b ? 'A' : 'B';
@@ -1023,6 +1047,9 @@ async function kastes(v) {
   tegnKnapper();
 
   const erÅbning = !åbning.afgjort && !åbning.vises;
+  if (erÅbning && åbning.slåOm) {       // nyt opgør: ryd det uafgjorte
+    åbning.A = null; åbning.B = null; åbning.slåOm = false;
+  }
   const svar = erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null);
 
   const plade = document.querySelector('.field').getBoundingClientRect();
@@ -1073,7 +1100,7 @@ async function kastes(v) {
     d.vrx = vri(); d.vry = vri();
   });
 
-  if (erÅbning) modstanderKaster(plade, steder, T, harMål);
+  if (erÅbning && !hverSinTerning()) modstanderKaster(plade, steder, T, harMål);
 
   if (dæmpet()) terninger.forEach((d) => {
     d.T = 1; d.z = 0; d.vz = 0; d.vrx = 0; d.vry = 0;
@@ -1219,7 +1246,7 @@ function kobTerninger() {
 async function nytSpil() {
   clearTimeout(aiUr); aiUr = null;
   clearTimeout(åbningsUr); åbningsUr = null;
-  åbning = { afgjort: false, vises: false };
+  åbning = { afgjort: false, vises: false, A: null, B: null, besked: '', kaster: 'A' };
   valgt = null;
   låst = false;
   await store.nytSpil();
@@ -1326,7 +1353,7 @@ async function startSpil(hvilken) {
   skiftTilstand(hvilken);
   clearTimeout(aiUr); aiUr = null;
   clearTimeout(åbningsUr); åbningsUr = null;
-  åbning = { afgjort: false, vises: false, A: null, B: null, besked: '' };
+  åbning = { afgjort: false, vises: false, A: null, B: null, besked: '', kaster: 'A' };
   valgt = null;
   låst = false;
   spilIGang = true;
