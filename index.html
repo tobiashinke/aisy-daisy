@@ -255,7 +255,10 @@ body {
 /* Perspektivet sidder på den enkelte terning, ikke på laget. Ellers
    projiceres den samme terning forskelligt i hånden og på brættet —
    og så rykker den sig, i det øjeblik brættet overtager den. */
-.terninger { position: absolute; inset: 0; pointer-events: none; }
+/* Terningerne ligger oven på brættet, som de gør på et rigtigt bræt.
+   Brikstablerne har z-index 1, så uden denne forsvandt en terning ind
+   under en stak brikker. */
+.terninger { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 .terninger.kan { cursor: grab; }
 /* Ved åbningen kaster hver spiller sin egen terning — modstanderens
    kan man ikke tage fat i, og den lyser derfor ikke op. */
@@ -2034,6 +2037,26 @@ function tegnFlyvere() {
   });
 }
 
+/* Hold et punkt inde på den del af brættet, terningerne må lande på. */
+function klem(p, rum) {
+  return {
+    x: Math.max(rum.x0, Math.min(rum.x1, p.x)),
+    y: Math.max(rum.y0, Math.min(rum.y1, p.y)),
+  };
+}
+
+/* Et sted ved siden af de andre terninger, hvor denne kan ses for sig.
+ * Prøver rundt om i otte retninger og tager den første, der både er
+ * inde på brættet og fri af de øvrige. */
+function fritSted(nær, taget, afstand, rum) {
+  for (let grad = 0; grad < 360; grad += 45) {
+    const r = grad * Math.PI / 180;
+    const p = klem({ x: nær.x + Math.cos(r) * afstand, y: nær.y + Math.sin(r) * afstand }, rum);
+    if (taget.every((t) => Math.hypot(p.x - t.x, p.y - t.y) >= afstand - 1)) return p;
+  }
+  return klem({ x: nær.x + afstand, y: nær.y }, rum);
+}
+
 /* Brættets terninger sidder efter deres øverste venstre hjørne, de
  * flyvende efter deres midtpunkt. Den halve terning er forskellen. */
 function halvTerning() {
@@ -2104,19 +2127,35 @@ async function kastes(v) {
   // Hvor skal de lande? Under åbningen én i hver halvdel. Ellers derhen,
   // hvor man kastede dem — men inde på ens egen halvdel af brættet.
   const steder = erÅbning ? åbningsSteder() : null;
-  const sigte = terninger.map((d, i) => {
-    if (!harMål) return { x: d.x + v.x * 120, y: d.y + v.y * 120 };
-    if (steder) return åbningsMål(plade, steder, d.ejer, i);
-    const længde = Math.min(300, Math.hypot(v.x, v.y) * 240);
-    const n = Math.hypot(v.x, v.y) || 1;
-    const sving = (i - 0.5) * 30;
-    let x = (Math.hypot(v.x, v.y) < 0.12 ? plade.left + plade.width * 0.66 : d.x + v.x / n * længde) + sving;
-    let y = (Math.hypot(v.x, v.y) < 0.12 ? plade.top + plade.height * 0.72 : d.y + v.y / n * længde) + sving * 0.4;
-    // hold dem inde på pladen, i spillerens egen halvdel
-    x = Math.max(plade.left + plade.width * 0.08, Math.min(plade.left + plade.width * 0.88, x));
-    y = Math.max(plade.top + plade.height * 0.55, Math.min(plade.top + plade.height * 0.86, y));
-    return { x, y };
-  });
+  let sigte;
+  if (!harMål) {
+    sigte = terninger.map((d) => ({ x: d.x + v.x * 120, y: d.y + v.y * 120 }));
+  } else if (steder) {
+    sigte = terninger.map((d, i) => åbningsMål(plade, steder, d.ejer, i));
+  } else {
+    // Dér, hvor man kastede dem hen — men inde på ens egen halvdel, og
+    // aldrig oven i hinanden. Før fik de to hvert sit mål, men blev
+    // begge klemt ind mod den samme kant og endte i samme punkt.
+    const rum = {
+      x0: plade.left + plade.width * 0.08, x1: plade.left + plade.width * 0.88,
+      y0: plade.top + plade.height * 0.55, y1: plade.top + plade.height * 0.86,
+    };
+    const afstand = halvTerning() * 3;   // midte til midte: halvanden terning
+    const fart = Math.hypot(v.x, v.y);
+    const n = fart || 1;
+    const længde = Math.min(300, fart * 240);
+    const først = terninger[0];
+    const base = fart < 0.12
+      ? { x: plade.left + plade.width * 0.66, y: plade.top + plade.height * 0.72 }
+      : { x: først.x + v.x / n * længde, y: først.y + v.y / n * længde };
+
+    const taget = [];
+    sigte = terninger.map((d, i) => {
+      const p = i === 0 ? klem(base, rum) : fritSted(taget[0], taget, afstand, rum);
+      taget.push(p);
+      return p;
+    });
+  }
 
   // Sæt banen: fra hånden til sigtet, på vej ned hele vejen
   const T = KASTETID;

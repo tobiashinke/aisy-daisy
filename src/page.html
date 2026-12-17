@@ -255,7 +255,10 @@ body {
 /* Perspektivet sidder på den enkelte terning, ikke på laget. Ellers
    projiceres den samme terning forskelligt i hånden og på brættet —
    og så rykker den sig, i det øjeblik brættet overtager den. */
-.terninger { position: absolute; inset: 0; pointer-events: none; }
+/* Terningerne ligger oven på brættet, som de gør på et rigtigt bræt.
+   Brikstablerne har z-index 1, så uden denne forsvandt en terning ind
+   under en stak brikker. */
+.terninger { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 .terninger.kan { cursor: grab; }
 /* Ved åbningen kaster hver spiller sin egen terning — modstanderens
    kan man ikke tage fat i, og den lyser derfor ikke op. */
