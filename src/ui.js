@@ -830,7 +830,13 @@ function tagOp(x, y) {
   hånd = document.createElement('div');
   hånd.className = 'kast-lag';
   document.body.appendChild(hånd);
-  el('dice').querySelectorAll('.d3').forEach((d) => { d.style.visibility = 'hidden'; });
+  // Skjul KUN de terninger, man tager op. Under opgøret ligger
+  // modstanderens allerede slåede terning også på brættet, og den skal
+  // blive liggende, mens man slår sin egen.
+  const mine = new Set(ejere);
+  el('dice').querySelectorAll('.d3').forEach((d) => {
+    if (mine.has(d.dataset.ejer)) d.style.visibility = 'hidden';
+  });
 
   terninger = [];
   for (let i = 0; i < antal; i++) {
