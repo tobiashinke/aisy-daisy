@@ -88,6 +88,15 @@ body {
 .valg:active { transform: translateY(1px); }
 .valg b { font-weight: 700; font-size: 16px; }
 .valg small { color: var(--dæmpet); font-size: 13.5px; }
+
+/* Reglerne er noget, man slår op i — ikke et af spillets valg. */
+.menu__link {
+  display: block; margin: 14px auto 0; appearance: none; background: none;
+  border: 0; padding: 8px 12px; cursor: pointer; font: inherit; font-size: 14px;
+  color: var(--dæmpet); text-decoration: underline; text-underline-offset: 3px;
+}
+.menu__link:hover { color: var(--ink); }
+.menu__link:active { transform: translateY(1px); }
 /* ================================================================= opsætning */
 .opsaet {
   flex: 1; display: flex; flex-direction: column; gap: 14px;
@@ -166,12 +175,6 @@ body {
 .point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 94%); }
 .point--op .point__tri { clip-path: polygon(50% 6%, 100% 100%, 0 100%); }
 
-.point__nr {
-  position: absolute; font-size: 9.5px; font-weight: 600;
-  font-variant-numeric: tabular-nums; color: var(--dæmpet); opacity: .65;
-}
-.point--ned .point__nr { bottom: 3px; }
-.point--op .point__nr { top: 3px; }
 
 .stack { display: flex; flex-direction: column; gap: 1px; z-index: 1; padding: 4px 0; align-items: center; }
 .point--op .stack { flex-direction: column-reverse; }
@@ -385,7 +388,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 @media (max-width: 720px) {
   .board { grid-template-columns: 1fr; }
   .rail { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
-  .point__nr { font-size: 8px; }
 
   /* Holderen ligger nu på tværs, så brikkerne rejser sig og står på kant */
   .tray__pieces { flex-direction: row; align-items: stretch; }
@@ -422,10 +424,8 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="valg" type="button" data-start="vs">
         <b>Mod computeren</b><small>Til at øve sig, eller når ingen kan</small>
       </button>
-      <button class="valg" type="button" id="btn-rules">
-        <b>Spilleregler</b><small>Alle regler, til at slå op i undervejs</small>
-      </button>
     </nav>
+    <button class="menu__link" type="button" id="btn-rules">Læs spillereglerne</button>
   </section>
 
   <section class="opsaet" id="skaerm-online" hidden>

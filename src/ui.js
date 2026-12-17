@@ -68,7 +68,7 @@ function byggBræt() {
       p.dataset.phys = f;
       p.type = 'button';
       p.innerHTML = '<span class="point__tri"></span><span class="point__glow"></span>'
-                  + '<span class="point__nr"></span><span class="stack"></span>';
+                  + '<span class="stack"></span>';
       p.addEventListener('click', () => tapFelt(+p.dataset.phys));
       række.appendChild(p);
     });
@@ -195,7 +195,6 @@ function tegn() {
     const felt = Engine.fieldOf(spiller, fys);
     const punkt = game.points[fys];
     const erMål = målFelter.has(felt);
-    p.querySelector('.point__nr').textContent = felt;
     // Markeringen lægges sidst i stakken, så den altid ligger oven på de brikker der står der
     p.querySelector('.stack').innerHTML = punkt.count ? brikker(punkt.count, punkt.owner) : '';
     p.classList.toggle('is-source', kanVælges.has(felt) && !valgt);
