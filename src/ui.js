@@ -1110,6 +1110,17 @@ function kast() {
   setTimeout(() => kastes({ x: 0.35 + Math.random() * 0.3, y: -0.12 }), 260);
 }
 
+/* Læg terningerne fra sig uden at kaste dem. Bruges, når man forlader
+ * brættet midt i et greb. */
+function slipGrebet() {
+  if (!greb && !hånd) return;
+  cancelAnimationFrame(kastUr);
+  greb = null; holder = false; låst = false;
+  terninger = [];
+  if (hånd) { hånd.remove(); hånd = null; }
+  tegn();
+}
+
 // --- berøring -------------------------------------------------------
 
 function kobTerninger() {
@@ -1125,16 +1136,28 @@ function kobTerninger() {
     tagOp(e.clientX, e.clientY);
   });
 
-  lag.addEventListener('pointermove', (e) => {
+  // Også bevægelsen skal følges uden for laget — ellers står terningerne
+  // stille i hånden, så snart fingeren er ude over kanten
+  window.addEventListener('pointermove', (e) => {
     if (!greb) return;
     greb.mål = { x: e.clientX, y: e.clientY };
     greb.spor.push({ t: performance.now(), x: e.clientX, y: e.clientY });
     if (greb.spor.length > 8) greb.spor.shift();
   });
 
+  /* Slippet skal fanges, uanset HVOR fingeren slipper. Når man tager
+   * terningerne op, skjules de og erstattes af flyvende terninger i et
+   * andet lag — så er det ikke længere terningen, fingeren er over, og
+   * et slip uden for laget nåede aldrig herind. Så blev grebet hængende:
+   * terningerne drejede videre i luften, knappen forsvandt, og det
+   * overlevede turen til menuen. */
   const slip = () => { if (greb && holder) kastes(fart()); };
-  lag.addEventListener('pointerup', slip);
-  lag.addEventListener('pointercancel', slip);
+  window.addEventListener('pointerup', slip);
+  window.addEventListener('pointercancel', slip);
+  lag.addEventListener('lostpointercapture', slip);
+  // Skifter man app eller faneblad midt i et greb, skal de også af sted
+  window.addEventListener('blur', slip);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) slip(); });
 }
 
 async function nytSpil() {
@@ -1221,6 +1244,8 @@ function skiftTilstand(v) {
 let spilIGang = false;
 
 function visSkærm(hvilken) {
+  // Ingen tilstand fra brættet må følge med over på en anden skærm
+  if (hvilken !== 'spil') slipGrebet();
   ['menu', 'online', 'venter', 'spil'].forEach((navn) => {
     el('skaerm-' + navn).hidden = hvilken !== navn;
   });

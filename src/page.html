@@ -262,6 +262,7 @@ body {
    transform, slog det preserve-3d fra, og så faldt kuben sammen: fire af
    de seks værdier blev tegnet som en streg. */
 .terninger { position: absolute; inset: 0; pointer-events: none; z-index: 4; perspective: 900px; }
+.d3 { touch-action: none; }   /* browseren må ikke overtage grebet undervejs */
 .terninger.kan { cursor: grab; }
 /* Ved åbningen kaster hver spiller sin egen terning — modstanderens
    kan man ikke tage fat i, og den lyser derfor ikke op. */
