@@ -252,7 +252,10 @@ body {
 .tray.is-hit { border-color: var(--rød); }
 
 /* ---------------------------------------------------------------- terningerne */
-.terninger { position: absolute; inset: 0; pointer-events: none; perspective: 900px; }
+/* Perspektivet sidder på den enkelte terning, ikke på laget. Ellers
+   projiceres den samme terning forskelligt i hånden og på brættet —
+   og så rykker den sig, i det øjeblik brættet overtager den. */
+.terninger { position: absolute; inset: 0; pointer-events: none; }
 .terninger.kan { cursor: grab; }
 /* Ved åbningen kaster hver spiller sin egen terning — modstanderens
    kan man ikke tage fat i, og den lyser derfor ikke op. */
@@ -304,7 +307,7 @@ body {
 
 /* Laget hvor terningerne er i luften. Hver terning flyver for sig med sin
    egen bane, sit eget drej og sin egen skygge på bordet under sig. */
-.kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 900px; }
+.kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
 .flyver { position: absolute; width: 0; height: 0; }
 /* Samme størrelse som på brættet. Skifter den, ser det ud som om terningen
    skifter genstand undervejs. */
@@ -1408,7 +1411,7 @@ function lavTerning(ejer) {
  * man ikke læse, hvad den landede på — og det er hele pointen med den. */
 function drej(v, ekstra = 0) {
   const [x, y] = DREJ[v] || DREJ[1];
-  return `rotateX(-7deg) rotateY(9deg) rotateX(${x + ekstra * 0.3}deg) rotateY(${y + ekstra}deg)`;
+  return `perspective(900px) rotateX(-7deg) rotateY(9deg) rotateX(${x + ekstra * 0.3}deg) rotateY(${y + ekstra}deg)`;
 }
 
 // Hvor terningerne ligger. Ens egen halvdel er altid den nederste.
@@ -1808,9 +1811,16 @@ function antalTerninger() {
  * Tallet findes ikke i animationen: den venter på det.
  */
 
-const TYNGDE = 0.0036;     // px pr. millisekund i anden
-const HOP = 0.42;          // hvor meget fart en terning beholder i et hop
-const FRIKTION = 0.55;     // hvor meget den bremses vandret ved hvert hop
+/* Terningen kastes MOD brættet, ikke op i luften. Den forlader hånden på
+ * vej nedad, rammer pladen tidligt og skrider ud til sit sted.
+ * Vandret er banen styret, så den hverken skyder forbi målet eller skal
+ * trækkes tilbage bagefter. Lodret er fri fysik — men den stiger aldrig
+ * over hånden, og det er dét, der gør kastet fladt. */
+const TYNGDE = 0.013;      // px pr. millisekund i anden
+const HOP = 0.58;          // hvor meget fart en terning beholder i et hop
+const KASTETID = 440;      // hvor længe den er undervejs
+const LÆGGETID = 240;      // hvor længe den er om at dreje om på sit tal
+const AFSÆT = -0.02;       // den slippes på vej ned, ikke opad
 
 let kastUr = null;
 let terninger = [];        // dem der er i luften eller i hånden
@@ -1903,44 +1913,42 @@ function ramme(nu) {
         d.el.style.visibility = '';
       }
 
-      if (d.landing) {
-        // Det sidste stykke: drej om på det tal, der blev slået
-        d.landing.t += dt;
-        const k = Math.min(1, d.landing.t / 260);
-        const e = 1 - Math.pow(1 - k, 3);
-        d.rx = d.landing.rx0 + (d.landing.rx1 - d.landing.rx0) * e;
-        d.ry = d.landing.ry0 + (d.landing.ry1 - d.landing.ry0) * e;
-        d.x = d.landing.x0 + (d.landing.x1 - d.landing.x0) * e;
-        d.y = d.landing.y0 + (d.landing.y1 - d.landing.y0) * e;
-        d.z = (1 - e) * d.landing.z0;
-        if (k >= 1) d.hvilende = true;
-        return;
-      }
+      // Vandret: fra hånden til sit sted, hurtigt først og så bremsende,
+      // som en terning der skrider hen over pladen
+      d.t += dt;
+      const k = Math.min(1, d.t / d.T);
+      const e = 1 - Math.pow(1 - k, 2.2);
+      d.x = d.x0 + (d.x1 - d.x0) * e;
+      d.y = d.y0 + (d.y1 - d.y0) * e;
 
+      // Lodret: den falder mod pladen og hopper lavt et par gange
       d.vz -= TYNGDE * dt;
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
       d.z += d.vz * dt;
-      d.rx += d.vrx * dt;
-      d.ry += d.vry * dt;
-
       if (d.z <= 0) {
         d.z = 0;
         d.faldet = true;
-        if (Math.abs(d.vz) < 0.14) {
-          d.vz = 0; d.vx *= 0.3; d.vy *= 0.3;
-          d.vrx *= 0.3; d.vry *= 0.3;
-        } else {
-          d.vz = -d.vz * HOP;
-          d.vx *= FRIKTION; d.vy *= FRIKTION;
-          d.vrx *= 0.5; d.vry *= 0.5;
-        }
+        if (Math.abs(d.vz) < TYNGDE * 30) d.vz = 0;
+        else { d.vz = -d.vz * HOP; d.vrx *= 0.62; d.vry *= 0.62; }
       }
 
-      // Når slaget er kendt, og terningen er faldet til ro, lægger den sig
-      if (d.mål !== null && d.faldet && Math.abs(d.vz) < 0.2) {
-        læg(d);
+      if (d.landing) {
+        // Det sidste stykke: drej om på det tal, der blev slået, mens
+        // den kører ud — ikke bagefter
+        d.landing.t += dt;
+        const kl = Math.min(1, d.landing.t / d.landing.tid);
+        const el = 1 - Math.pow(1 - kl, 3);
+        d.rx = d.landing.rx0 + (d.landing.rx1 - d.landing.rx0) * el;
+        d.ry = d.landing.ry0 + (d.landing.ry1 - d.landing.ry0) * el;
+        if (kl >= 1 && k >= 1) { d.z = 0; d.hvilende = true; }
+      } else {
+        // Den ruller, så længe den har fart
+        d.rx += d.vrx * dt * (1 - e);
+        d.ry += d.vry * dt * (1 - e);
       }
+
+      // Tallet kendes først, når svaret er der. Så snart det er,
+      // begynder den at dreje om på det.
+      if (d.mål !== null && !d.landing && d.t >= d.T - LÆGGETID) læg(d);
     });
   }
 
@@ -1965,11 +1973,9 @@ function nærmeste(fra, til, retning) {
 function læg(d) {
   const [tx, ty] = DREJ[d.mål] || DREJ[1];
   d.landing = {
-    t: 0,
+    t: 0, tid: dæmpet() ? 1 : LÆGGETID,
     rx0: d.rx, ry0: d.ry,
     rx1: nærmeste(d.rx, tx, d.vrx), ry1: nærmeste(d.ry, ty, d.vry),
-    x0: d.x, y0: d.y, x1: d.hvilePunkt ? d.hvilePunkt.x : d.x, y1: d.hvilePunkt ? d.hvilePunkt.y : d.y,
-    z0: d.z,
   };
 }
 
@@ -1979,20 +1985,29 @@ function tegnFlyvere() {
     d.el.style.top = d.y + 'px';
     const løft = Math.max(0, d.z);
     d.kube.style.transform =
-      `translateY(${-løft}px) rotateX(-7deg) rotateY(9deg) rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
+      `translateY(${-løft}px) perspective(900px) rotateX(-7deg) rotateY(9deg) rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
     const n = Math.max(0, 1 - løft / 160);
     d.skygge.style.transform = `scale(${0.55 + n * 0.45})`;
     d.skygge.style.opacity = 0.12 + n * 0.3;
   });
 }
 
+/* Brættets terninger sidder efter deres øverste venstre hjørne, de
+ * flyvende efter deres midtpunkt. Den halve terning er forskellen. */
+function halvTerning() {
+  return (el('dice').querySelector('.d3')?.offsetWidth || 28) / 2;
+}
+
 /* Hvor en åbningsterning skal lande: ved ejer, ikke ved rækkefølge — den
  * ene ligger i hånden, den anden kommer flyvende fra den anden side. */
 function åbningsMål(plade, steder, ejer, i) {
   const s = steder.find((p) => p.ejer === ejer) || steder[i] || steder[0];
+  // Ingen skønnede tillæg her: den halve terning ER forskellen mellem
+  // hjørne og midtpunkt, og den er målt, ikke gættet.
+  const halv = halvTerning();
   return {
-    x: plade.left + plade.width * (s.x + 1.5) / 100,
-    y: plade.top + plade.height * (s.y + 5) / 100,
+    x: plade.left + plade.width * s.x / 100 + halv,
+    y: plade.top + plade.height * s.y / 100 + halv,
   };
 }
 
@@ -2013,18 +2028,17 @@ function modstanderKaster(plade, steder, T, harMål) {
     ? { x: plade.left + plade.width * (0.26 + Math.random() * 0.12),
         y: plade.top - plade.height * 0.3 }
     : { x: min.x - 20, y: min.y - 300 };
+  const vri = () => (1.1 + Math.random() * 1.1) * (Math.random() < 0.5 ? -1 : 1);
   const d = {
     el: f, skygge, kube, ejer, åbner: true,
-    x: fra.x, y: fra.y, z: 52,
-    vx: (mål.x - fra.x) / T, vy: (mål.y - fra.y) / T,
-    vz: TYNGDE * T / 2 + 52 / T,
+    x: fra.x, y: fra.y, z: 34, vz: AFSÆT,
+    x0: fra.x, y0: fra.y, x1: mål.x, y1: mål.y, t: 0, T,
     rx: Math.random() * 360, ry: Math.random() * 360,
-    vrx: (0.5 + Math.random() * 0.8) * (Math.random() < 0.5 ? -1 : 1),
-    vry: (0.5 + Math.random() * 0.8) * (Math.random() < 0.5 ? -1 : 1),
+    vrx: vri(), vry: vri(),
     hvilePunkt: mål, forsinkelse: dæmpet() ? 0 : 260,
     mål: null, faldet: false, hvilende: false,
   };
-  if (dæmpet()) { d.vz = 0; d.vrx = 0; d.vry = 0; f.style.visibility = ''; }
+  if (dæmpet()) { d.T = 1; d.z = 0; d.vz = 0; d.vrx = 0; d.vry = 0; f.style.visibility = ''; }
   terninger.push(d);
 }
 
@@ -2062,20 +2076,23 @@ async function kastes(v) {
     return { x, y };
   });
 
-  // Giv hver terning den fart, der får den til at lande på sit sigte
-  const T = 520;
+  // Sæt banen: fra hånden til sigtet, på vej ned hele vejen
+  const T = KASTETID;
   terninger.forEach((d, i) => {
     d.hvilePunkt = sigte[i];
-    d.vx = (sigte[i].x - d.x) / T;
-    d.vy = (sigte[i].y - d.y) / T;
-    d.vz = TYNGDE * T / 2 + d.z / T;
-    const vri = () => (0.5 + Math.random() * 0.8) * (Math.random() < 0.5 ? -1 : 1);
+    d.x0 = d.x; d.y0 = d.y;
+    d.x1 = sigte[i].x; d.y1 = sigte[i].y;
+    d.t = 0; d.T = T;
+    d.vz = AFSÆT;
+    const vri = () => (1.1 + Math.random() * 1.1) * (Math.random() < 0.5 ? -1 : 1);
     d.vrx = vri(); d.vry = vri();
   });
 
   if (erÅbning) modstanderKaster(plade, steder, T, harMål);
 
-  if (dæmpet()) terninger.forEach((d) => { d.vz = 0; d.vrx = 0; d.vry = 0; });
+  if (dæmpet()) terninger.forEach((d) => {
+    d.T = 1; d.z = 0; d.vz = 0; d.vrx = 0; d.vry = 0;
+  });
 
   // Slaget afgøres, mens de er i luften. Terningerne lægger sig først,
   // når svaret er der — så animationen kan ikke finde på et tal.
@@ -2104,12 +2121,21 @@ function færdigKastet() {
 
   // Hvor de endte, bliver hvor de ligger på brættet
   const plade = document.querySelector('.field').getBoundingClientRect();
+  // Den flyvende terning sidder efter sit midtpunkt, brættets efter sit
+  // øverste venstre hjørne. Uden denne halve terning rykker den sig i
+  // overleveringen — det ligner et hop, lige når den er faldet til ro.
+  const halv = halvTerning();
   // Åbningens to terninger ligger i hver sin halvdel. Dem husker vi ikke som
   // de steder, spillets egne terninger skal lande.
   if (plade.width > 0 && åbning.afgjort && !terninger.some((d) => d.åbner)) {
+    // Grænserne er de samme som sigtets, og måles ligesom det på
+    // midtpunktet. Blandede man de to, blev terningen skubbet ved
+    // overleveringen, og det lignede et hop.
+    const halvX = halv / plade.width * 100;
+    const halvY = halv / plade.height * 100;
     terningSteder = terninger.map((d) => ({
-      x: Math.max(6, Math.min(86, (d.x - plade.left) / plade.width * 100)),
-      y: Math.max(52, Math.min(82, (d.y - plade.top) / plade.height * 100)),
+      x: Math.max(8, Math.min(88, (d.x - plade.left) / plade.width * 100)) - halvX,
+      y: Math.max(55, Math.min(86, (d.y - plade.top) / plade.height * 100)) - halvY,
       vri: 0,
     }));
   }

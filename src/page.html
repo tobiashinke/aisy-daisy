@@ -252,7 +252,10 @@ body {
 .tray.is-hit { border-color: var(--rød); }
 
 /* ---------------------------------------------------------------- terningerne */
-.terninger { position: absolute; inset: 0; pointer-events: none; perspective: 900px; }
+/* Perspektivet sidder på den enkelte terning, ikke på laget. Ellers
+   projiceres den samme terning forskelligt i hånden og på brættet —
+   og så rykker den sig, i det øjeblik brættet overtager den. */
+.terninger { position: absolute; inset: 0; pointer-events: none; }
 .terninger.kan { cursor: grab; }
 /* Ved åbningen kaster hver spiller sin egen terning — modstanderens
    kan man ikke tage fat i, og den lyser derfor ikke op. */
@@ -304,7 +307,7 @@ body {
 
 /* Laget hvor terningerne er i luften. Hver terning flyver for sig med sin
    egen bane, sit eget drej og sin egen skygge på bordet under sig. */
-.kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 900px; }
+.kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
 .flyver { position: absolute; width: 0; height: 0; }
 /* Samme størrelse som på brættet. Skifter den, ser det ud som om terningen
    skifter genstand undervejs. */
