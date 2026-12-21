@@ -200,9 +200,12 @@ function tjek(navn, ok, ekstra) {
     set.slag.slice(0, 2).join(',') === 'A,B', set.slag.join(','));
   tjek('brættet vendte sig, så den der skulle slå sad nederst',
     set.slag.length >= 2, set.slag.join(','));
-  tjek('resultatet bliver liggende — én terning i hver farve',
-    d.querySelectorAll('.terninger .d3').length === 2
-      && d.querySelectorAll('.terninger .d3--B').length === 1);
+  // Når opgøret er afgjort, får begge terninger vinderens farve, så man
+  // kan se hvem der begynder uden at læse beskeden
+  tjek('resultatet bliver liggende i vinderens farve', (() => {
+    const t2 = [...d.querySelectorAll('.terninger .d3')];
+    return t2.length === 2 && t2.every((x) => x.dataset.ejer === sideITur());
+  })(), [...d.querySelectorAll('.terninger .d3')].map((x) => x.dataset.ejer).join('') + ' / ' + sideITur());
   tjek('og én i hver halvdel', (() => {
     const [a, b] = d.querySelectorAll('.terninger .d3');
     return Math.abs(parseFloat(a.style.top) - parseFloat(b.style.top)) > 20;
@@ -349,13 +352,15 @@ function tjek(navn, ok, ekstra) {
     kilde.click();
     const mål = [...d.querySelectorAll('.point.is-target')];
     tjek('målfelter markeret', mål.length > 0, String(mål.length));
-    tjek('markeringen er en prik under trekanten',
+    // Prikken ligger UDEN FOR trekanten, ude i båndet i rammens farve,
+    // så den ikke lægger sig oven i brikkerne
+    tjek('markeringen er en prik uden for trekanten',
       mål.every((p) => {
         const prik = p.querySelector('.point__glow');
         if (!prik) return false;
         const ned = p.classList.contains('point--ned');
         const s = w.getComputedStyle(prik);
-        return ned ? s.top === '4px' : s.bottom === '4px';
+        return ned ? s.top === '-7px' : s.bottom === '-7px';
       }));
     tjek('ingen spøgelsesbrik i stakken', !d.querySelector('.ghost'));
     if (mål.length) {

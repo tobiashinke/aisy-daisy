@@ -341,7 +341,9 @@ function tegnTerninger() {
     const kaster = åbning.kaster || 'A';
     const med = ['A', 'B'].filter((p) => åbning[p] !== null || p === kaster);
     const alle = åbningsSteder();
-    ejere = med;
+    // Er opgøret afgjort, får begge terninger vinderens farve — så kan
+    // man se, hvem der begynder, uden at læse beskeden
+    ejere = åbning.vises ? med.map(() => t.player) : med;
     værdier = med.map((p) => åbning[p] || (p === 'A' ? 5 : 2));
     steder = med.map((p) => alle.find((x) => x.ejer === p));
   } else {
@@ -447,9 +449,8 @@ function tegnKnapper() {
   const knap = el('kast-knap');
   const kastbar = kanKaste() && !greb;
   knap.hidden = !kastbar;
-  knap.textContent = !åbning.afgjort
-    ? (hverSinTerning() ? 'Slå din terning' : 'Slå om hvem der begynder')
-    : t.stage === 'await-roll-one' ? 'Kast én terning' : 'Kast terningerne';
+  // Kort og altid det samme, så navnet i midten kan blive i midten
+  knap.textContent = 'Kast';
 
   if (åbning.afgjort && erAI(t.player) && !game.winner) {
     el('turn-name').textContent = NAVNE[t.player] + ' tænker…';
@@ -834,6 +835,10 @@ function lavFlyver(ejer) {
 
 function tagOp(x, y) {
   afslutÅbning();
+  // Prikkerne hører til det kast, der ligger på brættet. Tager man
+  // terningerne op igen, blev de ellers stående, hvor terningerne lå.
+  const gamlePrikker = el('dice').querySelector('.traek-tilbage');
+  if (gamlePrikker) gamlePrikker.remove();
   const antal = antalTerninger();
   const ejere = åbning.afgjort
     ? Array.from({ length: antal }, () => game.turn.player)
