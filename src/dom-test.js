@@ -43,6 +43,15 @@ function tjek(navn, ok, ekstra) {
   tjek('og et navn til hjemmeskærmen',
     /apple-mobile-web-app-title/i.test(page));
 
+  // iOS henter hjemmeskærmsikonet fra apple-touch-icon, ikke fra manifestet,
+  // så begge dele skal stå i hovedet.
+  tjek('siden peger på et ikon til iPhones hjemmeskærm',
+    /<link rel="apple-touch-icon" href="\/ikon-180\.png">/.test(page));
+  tjek('siden peger på manifestet',
+    /<link rel="manifest" href="\/manifest\.json">/.test(page));
+  tjek('siden har et ikon til browserfanen',
+    /<link rel="icon" href="\/favicon-32\.png"/.test(page));
+
   console.log('\nSpillet spilles på langs');
   // Et backgammonbræt er bredere end højt, en telefon på højkant er dobbelt
   // så høj som bred. Stående beder vi om at få telefonen vendt i stedet for
@@ -230,14 +239,19 @@ function tjek(navn, ok, ekstra) {
   const iTur = () => d.getElementById('turn-name').textContent;
   const spillerFør = iTur();
   // Spil turen færdig, så den går videre til den anden
-  let runde = 0;
-  while (iTur() === spillerFør && runde++ < 30) {
+  let runde = 0, tomme = 0;
+  while (iTur() === spillerFør && runde++ < 60) {
     const ms = [...d.querySelectorAll('.point.is-target')];
-    if (ms.length) { ms[0].click(); await vent(750); continue; }
+    if (ms.length) { tomme = 0; ms[0].click(); await vent(750); continue; }
     const kilde = d.querySelector('.rail .tray.is-source') || d.querySelector('.point.is-source');
-    if (kilde) { kilde.click(); await vent(60); continue; }
-    if (d.getElementById('dice').classList.contains('kan')) { await kastEnGang(); continue; }
-    break;
+    if (kilde) { tomme = 0; kilde.click(); await vent(60); continue; }
+    if (d.getElementById('dice').classList.contains('kan')) { tomme = 0; await kastEnGang(); continue; }
+    // Efter sidste træk i et dobbeltslag er der et øjeblik, hvor der hverken
+    // er et træk eller en klar terning: det nye kast er på vej. Giver vi op
+    // med det samme, står turen stadig hos den samme spiller, og prøven
+    // fejler uden at der er noget galt. Vent derfor et par gange først.
+    if (++tomme > 4) break;
+    await vent(300);
   }
   const egne = () => {
     const t = [...d.querySelectorAll('.terninger .d3:not(.forsvinder)')];

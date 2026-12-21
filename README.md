@@ -128,3 +128,20 @@ cp src/engine.js lib/engine.js
 Kør `src/test.js` efter enhver regelændring. Testene dækker indslag,
 spærring, hjemslåning, genindslag med tre forsøg, dobbeltslag, Aisy Daisy i
 alle tre trin, udslag med præcis værdi og et helt gennemspillet parti.
+
+## Ikonet på hjemmeskærmen
+
+`src/ikon.svg` er kilden: to terninger, der viser 1 og 2 — spillets eget slag,
+som det har navn efter. `src/ikon-maskbar.svg` er den samme tegning med motivet
+skaleret ind til de inderste 72 %, fordi Android beskærer ikonet til cirkel,
+firkant eller dråbe efter telefonens tema.
+
+PNG-filerne i roden er lavet ud fra de to SVG'er. De er gemt uden
+gennemsigtighed med vilje: iOS gør gennemsigtige felter sorte.
+
+iOS henter ikke hjemmeskærmsikonet fra `manifest.json` — det bruger
+`<link rel="apple-touch-icon">`. Begge dele skal derfor være der, og
+`dom-test.js` holder øje med, at de står i hovedet.
+
+`manifest.json` sætter `orientation` til `landscape`, så spillet åbner på langs
+på Android. iOS ser bort fra det felt og bruger vend-skærmen i stedet.

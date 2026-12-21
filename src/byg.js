@@ -30,6 +30,9 @@ const side = `<!DOCTYPE html>
 <meta name="apple-mobile-web-app-title" content="Aisy Daisy">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/ikon-180.png">
+<link rel="manifest" href="/manifest.json">
 <meta name="claude:viewport-fit-sides" content="cover">
 </head>
 <body>
