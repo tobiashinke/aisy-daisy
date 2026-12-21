@@ -104,6 +104,41 @@ function tjek(navn, ok, ekstra) {
   d.getElementById('online-tilbage').click();
   tjek('man kan gå tilbage til menuen', vis('skaerm-menu'));
 
+  console.log('\nIndstillinger');
+  tjek('der er et tandhjul i menuen', !!d.getElementById('btn-ind'));
+  d.getElementById('btn-ind').click();
+  tjek('tandhjulet åbner indstillingerne', vis('skaerm-indstillinger'));
+  tjek('og menuen er væk', !vis('skaerm-menu'));
+
+  const navnFelt = d.getElementById('ind-navn');
+  navnFelt.value = 'Tobias';
+  navnFelt.dispatchEvent(new w.Event('input', { bubbles: true }));
+  // localStorage kaster i jsdom — derfor har HUSK sin egen hukommelse
+  tjek('navnet gemmes, så det ikke skal skrives hver gang',
+    w.eval("HUSK.læs('navn')") === 'Tobias', String(w.eval("HUSK.læs('navn')")));
+
+  d.querySelector('.braetvalg__kort[data-braet="klassisk"]').click();
+  tjek('det klassiske bræt slås til',
+    d.documentElement.dataset.braet === 'klassisk', d.documentElement.dataset.braet);
+  tjek('og valget huskes', w.eval("HUSK.læs('braet')") === 'klassisk');
+  tjek('kortet viser hvad der er valgt',
+    d.querySelector('.braetvalg__kort[data-braet="klassisk"]').getAttribute('aria-checked') === 'true'
+    && d.querySelector('.braetvalg__kort[data-braet="neutral"]').getAttribute('aria-checked') === 'false',
+    [...d.querySelectorAll('.braetvalg__kort')]
+      .map((k) => k.dataset.braet + '=' + k.getAttribute('aria-checked')).join(' '));
+  d.querySelector('.braetvalg__kort[data-braet="neutral"]').click();
+  tjek('man kan skifte tilbage', d.documentElement.dataset.braet === 'neutral');
+
+  // De mørke regler sætter de samme variabler med samme specificitet.
+  // Ved lige specificitet vinder den SIDSTE regel, så den klassiske skal
+  // stå efter dem — ellers forsvinder det grønne bræt i mørk visning.
+  tjek('det klassiske bræt står efter de mørke regler i stilarket',
+    page.lastIndexOf('[data-braet="klassisk"]')
+      > page.lastIndexOf('prefers-color-scheme: dark'));
+
+  d.getElementById('ind-tilbage').click();
+  tjek('man kan gå tilbage til menuen fra indstillingerne', vis('skaerm-menu'));
+
   console.log('\nRegelarket fra menuen');
   tjek('fortsæt-knappen er fremhævet, ikke et af de tre valg',
     d.getElementById('btn-continue').classList.contains('valg--fortsaet'));

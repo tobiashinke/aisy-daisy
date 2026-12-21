@@ -1479,7 +1479,7 @@ let spilIGang = false;
 function visSkærm(hvilken) {
   // Ingen tilstand fra brættet må følge med over på en anden skærm
   if (hvilken !== 'spil') slipGrebet();
-  ['menu', 'navne', 'online', 'venter', 'spil'].forEach((navn) => {
+  ['menu', 'navne', 'online', 'venter', 'spil', 'indstillinger'].forEach((navn) => {
     el('skaerm-' + navn).hidden = hvilken !== navn;
   });
   if (hvilken === 'menu') opdaterMenu();
@@ -1748,6 +1748,31 @@ el('btn-kopier').addEventListener('click', kopiérLink);
 el('kode-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') deltagISpil(); });
 el('navn-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('kode-felt').focus(); });
 el('btn-rules').addEventListener('click', () => visRegler(true));
+
+// ---------------------------------------------------------------- indstillinger
+/* Navnet og brættets udseende huskes, så man ikke skal vælge dem hver gang. */
+function sætBræt(valg) {
+  const v = valg === 'klassisk' ? 'klassisk' : 'neutral';
+  document.documentElement.dataset.braet = v;
+  document.querySelectorAll('.braetvalg__kort').forEach((k) => {
+    k.setAttribute('aria-checked', String(k.dataset.braet === v));
+  });
+  return v;
+}
+
+el('btn-ind').addEventListener('click', () => {
+  el('ind-navn').value = HUSK.læs('navn') || '';
+  sætBræt(HUSK.læs('braet'));
+  visSkærm('indstillinger');
+});
+el('ind-tilbage').addEventListener('click', () => visSkærm('menu'));
+el('ind-navn').addEventListener('input', () => {
+  HUSK.skriv('navn', (el('ind-navn').value || '').trim());
+});
+document.querySelectorAll('.braetvalg__kort').forEach((k) => {
+  k.addEventListener('click', () => HUSK.skriv('braet', sætBræt(k.dataset.braet)));
+});
+sætBræt(HUSK.læs('braet'));
 el('btn-close').addEventListener('click', () => visRegler(false));
 el('sheet').addEventListener('click', (e) => { if (e.target === el('sheet')) visRegler(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') visRegler(false); });
