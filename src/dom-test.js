@@ -368,16 +368,29 @@ function tjek(navn, ok, ekstra) {
     kilde.click();
     const mål = [...d.querySelectorAll('.point.is-target')];
     tjek('målfelter markeret', mål.length > 0, String(mål.length));
-    // Prikken ligger UDEN FOR trekanten, ude i båndet i rammens farve,
-    // så den ikke lægger sig oven i brikkerne
-    tjek('markeringen er en prik uden for trekanten',
+    // Trekanterne går helt ud til kanten, så prikken har ikke længere et
+    // bånd at ligge i. Den ligger nu inde i feltet, helt oppe ved kanten,
+    // og tegnes OVER stakken, så den stadig ses, hvis en brik ligger der.
+    tjek('markeringen er en prik helt ude ved kanten',
       mål.every((p) => {
         const prik = p.querySelector('.point__glow');
         if (!prik) return false;
         const ned = p.classList.contains('point--ned');
         const s = w.getComputedStyle(prik);
-        return ned ? s.top === '-7px' : s.bottom === '-7px';
+        return (ned ? s.top : s.bottom) === '2px';
       }));
+    tjek('prikken tegnes over brikkerne',
+      mål.every((p) => {
+        const prik = p.querySelector('.point__glow'), stak = p.querySelector('.stack');
+        return prik && stak &&
+          +w.getComputedStyle(prik).zIndex > +w.getComputedStyle(stak).zIndex;
+      }));
+    // Selve fordybningen: brættet skal se sænket ned i rammen ud, og
+    // trekanterne skal nå kanten — altså intet bånd over og under rækkerne.
+    tjek('feltet har ikke længere et bånd over og under rækkerne',
+      /\.field \{[^}]*padding: 0;/.test(page));
+    tjek('brættet er tegnet som en fordybning',
+      /\.field::before \{[^}]*inset 0 8px 14px/.test(page));
     tjek('ingen spøgelsesbrik i stakken', !d.querySelector('.ghost'));
     if (mål.length) {
       const førBrikker = d.querySelectorAll('.point .piece').length;
