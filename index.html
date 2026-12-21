@@ -88,13 +88,26 @@ body {
   flex: 1; display: flex; flex-direction: column; justify-content: center;
   gap: 30px; padding-block: 24px; text-align: center;
 }
+/* På en liggende skærm er der ikke højde nok til navnet OVER valgene —
+   de blev skubbet ud under kanten. Side om side er der plads til begge. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .menu {
+    display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center; gap: clamp(24px, 5vw, 64px);
+    text-align: left; padding-block: 12px;
+  }
+  .menu .menu__navn { font-size: clamp(44px, 7.4vw, 104px); }
+  .menu .menu__regel { margin: 22px 0 0; }
+  .menu .menu__valg { max-width: 420px; margin: 0; }
+  .menu .menu__link { margin: 14px 0 0; }
+}
 .menu__navn {
   font-weight: 800; font-size: clamp(46px, 14vw, 96px); line-height: .94;
   letter-spacing: -0.04em; margin: 0; color: var(--ink);
 }
 .menu__navn em { font-style: normal; color: inherit; display: block; }
 .menu__under { color: var(--dæmpet); margin: 14px 0 0; font-size: 15px; }
-.menu__regel { width: 40px; height: 1px; background: var(--linje); margin: 0 auto; }
+.menu__regel { width: 40px; height: 1px; background: var(--linje); margin: 22px auto 0; }
 
 .menu__valg { display: flex; flex-direction: column; gap: 10px; max-width: 400px; margin: 0 auto; width: 100%; }
 .valg {
@@ -494,11 +507,12 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 <div class="wrap">
 
   <section class="menu" id="skaerm-menu">
-    <div>
+    <div class="menu__hoved">
       <h1 class="menu__navn">Aisy <em>Daisy</em></h1>
       <p class="menu__under">Et familiespil for to</p>
+      <div class="menu__regel"></div>
     </div>
-    <div class="menu__regel"></div>
+    <div class="menu__side">
     <nav class="menu__valg">
       <button class="valg" type="button" id="btn-continue" hidden>
         <b>Fortsæt spillet</b><small id="continue-sub">Spillet er i gang</small>
@@ -514,6 +528,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       </button>
     </nav>
     <button class="menu__link" type="button" id="btn-rules">Læs spillereglerne</button>
+    </div>
   </section>
 
   <section class="opsaet" id="skaerm-navne" hidden>
