@@ -39,8 +39,10 @@
   --mørk: #20242a;       /* spiller 2's brikker */
 
   --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --piece: clamp(15px, 2.5vw, 28px);
-  --pt-h: calc(var(--piece) * 5 + 26px);
+  /* Brikken skal kunne stå fem i en stak i et felt. Derfor begrænses den
+     både af feltets bredde (vw) og af brættets højde (vh) — i liggende
+     visning er højden det, der er knap. */
+  --piece: clamp(13px, min(5.6vw, 5.2vh), 28px);
   --r: 14px;
 }
 @media (prefers-color-scheme: dark) {
@@ -61,6 +63,9 @@
 }
 
 * { box-sizing: border-box; }
+/* Siden står alene på sin egen adresse, så den må selv nulstille
+   browserens standardmargen — ellers er den 8 px for høj og kan rulles. */
+body { margin: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body {
@@ -70,10 +75,11 @@ body {
   letter-spacing: -0.005em;
 }
 .wrap {
-  max-width: 1120px; margin: 0 auto; min-height: 100%;
+  max-width: 1120px; margin: 0 auto; min-height: 100dvh;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 16px 28px;
+  padding-block: max(14px, env(safe-area-inset-top, 0px))
+                 max(18px, env(safe-area-inset-bottom, 0px));
   display: flex; flex-direction: column; gap: 14px;
 }
 
@@ -147,8 +153,12 @@ body {
 @keyframes pulser { 50% { opacity: .25; } }
 
 /* ================================================================= spilskærm */
-#skaerm-spil { display: flex; flex-direction: column; gap: 18px; }
-@media (max-width: 720px) { #skaerm-spil { gap: 22px; } }
+/* Spilskærmen fylder skærmen, og brættet tager den plads, der bliver
+   tilbage. Før havde brættet en fast højde ud fra brikstørrelsen: stående
+   stod der en stor tom flade under det, og liggende blev knappen skubbet
+   ud under skærmkanten. */
+#skaerm-spil { display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 0; }
+@media (max-width: 720px) { #skaerm-spil { gap: 14px; } }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bar__knap {
   appearance: none; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
@@ -168,18 +178,19 @@ body {
   display: grid; grid-template-columns: clamp(38px, 4.4vw, 56px) 1fr; gap: 10px;
   background: var(--flade); border: 1px solid var(--linje);
   border-radius: 18px; padding: 10px; touch-action: none;
+  flex: 1; min-height: 0; max-height: 76vh;
 }
 .rail { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; min-width: 0; }
 .field {
   display: grid; grid-template-rows: 1fr 1fr; gap: 0;
   background: var(--plade); border-radius: 12px; padding: 0; min-width: 0;
-  position: relative; overflow: hidden;
+  min-height: 0; position: relative; overflow: hidden;
 }
 .row { display: grid; grid-template-columns: repeat(6, 1fr) clamp(26px, 3.6vw, 40px) repeat(6, 1fr); min-width: 0; }
 
 .point {
   position: relative; appearance: none; border: 0; background: none; padding: 0;
-  min-width: 0; height: var(--pt-h);
+  min-width: 0; min-height: 0;
   display: flex; flex-direction: column; align-items: center; cursor: default;
 }
 .point:not(:disabled) { cursor: pointer; }
@@ -400,8 +411,14 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 .sheet__body em { color: var(--dæmpet); }
 
 @media (max-width: 720px) {
-  .board { grid-template-columns: 1fr; }
-  .rail { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+  /* Bakkerne ligger på tværs over brættet og skal kun have den højde, de
+     behøver. Uden dette tog de halvdelen af pladsen, så snart brættet
+     begyndte at fylde skærmen. */
+  .board { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .rail {
+    grid-template-rows: none; grid-template-columns: 1fr 1fr;
+    height: clamp(46px, 8vh, 78px);
+  }
 
   /* Holderen ligger nu på tværs, så brikkerne rejser sig og står på kant */
   .tray__pieces { flex-direction: row; align-items: stretch; }
