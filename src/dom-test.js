@@ -310,15 +310,28 @@ function tjek(navn, ok, ekstra) {
   tjek('ingen regel lægger et filter på selve terningen', filtre.length === 0, filtre.join(' | '));
 
   console.log('\nBrættet har hele skærmens højde');
-  // Linjen over brættet er væk: ingen kast-knap, intet navn. Terningerne
-  // skal derfor selv sige, at man er på — cursor: grab gør intet på en telefon.
-  tjek('terningerne kalder synligt, når man kan slå',
-    /\.terninger\.kan[^{]*\.s\s*\{[^}]*animation:\s*kalder/.test(page));
-  // Kaldet må hverken tone terningen ned eller lægge sig på dens kasse:
-  // det første slår 3D fra, det andet vipper med kuben og bliver en streg.
-  tjek('kaldet er en baggrundsfarve på fladerne',
-    /@keyframes kalder \{[^}]*background/.test(page)
-    && !/@keyframes kalder \{[^}]*(filter|opacity|box-shadow)\s*:/.test(page));
+  // Turen vises af ringen om ens egen bakke og af linjen nederst.
+  // Terningerne skal IKKE lyse op.
+  tjek('terningerne lyser ikke op', !/@keyframes kalder/.test(page));
+  tjek('ringen om bakken viser turen hele spillet',
+    /\.tray\.er-tur \{[^}]*border-color: var\(--accent\)/.test(page));
+  tjek('der er en linje nederst, der siger hvad der skal ske',
+    !!d.getElementById('hint'));
+
+  // En svævende brik hører til et greb. Er grebet sluppet, er den
+  // efterladt — og så bliver den liggende som en rund brik oven på de
+  // andre, hvor resten står på kant.
+  const spøgelse = d.createElement('span');
+  spøgelse.className = 'piece piece--A brik-i-haand';
+  d.body.appendChild(spøgelse);
+  const flyver = d.createElement('span');
+  flyver.className = 'piece piece--A piece--fly';
+  d.body.appendChild(flyver);
+  w.eval('tegn()');
+  tjek('en efterladt svævende brik fjernes ved næste optegning',
+    !d.querySelector('.brik-i-haand'));
+  tjek('og en efterladt flyvende brik med',
+    !d.querySelector('.piece--fly'));
   tjek('brættet har ikke længere et loft på højden', !/max-height:\s*76vh/.test(page));
   const skinneBørn = () => [...d.querySelector('.rail').children].map((c) => c.id);
   tjek('menuknappen ligger mellem de to bakker',
@@ -399,20 +412,21 @@ function tjek(navn, ok, ekstra) {
     // Trekanterne går helt ud til kanten, så prikken har ikke længere et
     // bånd at ligge i. Den ligger nu inde i feltet, helt oppe ved kanten,
     // og tegnes OVER stakken, så den stadig ses, hvis en brik ligger der.
-    tjek('markeringen er en prik helt ude ved kanten',
+    // Prikken ligger UDEN FOR trekanten, ude i rammen om brættet. Derfor
+    // må feltet ikke beskære sine børn.
+    tjek('markeringen er en prik uden for trekanten',
       mål.every((p) => {
         const prik = p.querySelector('.point__glow');
         if (!prik) return false;
         const ned = p.classList.contains('point--ned');
         const s = w.getComputedStyle(prik);
-        return (ned ? s.top : s.bottom) === '2px';
+        return (ned ? s.top : s.bottom) === '-7px';
       }));
-    tjek('prikken tegnes over brikkerne',
-      mål.every((p) => {
-        const prik = p.querySelector('.point__glow'), stak = p.querySelector('.stack');
-        return prik && stak &&
-          +w.getComputedStyle(prik).zIndex > +w.getComputedStyle(stak).zIndex;
-      }));
+    tjek('feltet beskærer ikke, så prikken kan nå ud i rammen',
+      /\.field \{[^}]*overflow: visible/.test(page));
+    tjek('prikken er dæmpet, ikke gul',
+      /\.point__glow \{[^}]*background: var\(--prik\)/.test(page)
+      && /--prik:/.test(page));
     // Selve fordybningen: brættet skal se sænket ned i rammen ud, og
     // trekanterne skal nå kanten — altså intet bånd over og under rækkerne.
     tjek('feltet har ikke længere et bånd over og under rækkerne',

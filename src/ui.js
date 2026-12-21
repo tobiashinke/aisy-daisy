@@ -177,7 +177,16 @@ function kantBrikker(antal, ejer, hjem = 0) {
   return html;
 }
 
+/* En svævende brik hører til et greb, og en flyvende til en glidning.
+ * Er hverken grebet eller glidningen i gang, er brikken efterladt — og
+ * så bliver den liggende som en rund brik oven på de andre. */
+function ryddSvævende() {
+  if (!brikGreb) document.querySelectorAll('.brik-i-haand').forEach((e) => e.remove());
+  if (!låst) document.querySelectorAll('.piece--fly').forEach((e) => e.remove());
+}
+
 function tegn() {
+  ryddSvævende();
   if (!låst && !hånd) sikrVisning(true);
   const t = game.turn;
   const spiller = t.player;
@@ -225,6 +234,7 @@ function tegn() {
     pulje.querySelector('.tray__pieces').innerHTML = kantBrikker(udenfor, s, game.bar[s]);
     pulje.classList.toggle('is-hit', game.bar[s] > 0);
     pulje.classList.toggle('is-source', s === spiller && puljeKanVælges && !valgt);
+    pulje.classList.toggle('er-tur', s === spiller && igang && !game.winner);
     pulje.classList.toggle('is-selected', s === spiller && !!valgt && valgt.slags === 'pulje');
     pulje.disabled = !(s === spiller && (puljeKanVælges || (valgt && valgt.slags === 'pulje')));
 
@@ -459,6 +469,25 @@ function tegnKnapper() {
   if (åbning.afgjort && erAI(t.player) && !game.winner) {
     el('turn-name').textContent = NAVNE[t.player] + ' tænker…';
   }
+  const linje = el('hint');
+  if (linje) linje.textContent = hintTekst();
+}
+
+/* Den lavmælte linje nederst. Den trådte i stedet for kast-knappen og
+ * navnet i toppen: ringen om ens egen bakke siger HVEM der er på, og
+ * linjen siger HVAD der skal ske. */
+function hintTekst() {
+  if (game.winner) return '';
+  if (!åbning.afgjort) {
+    return hverSinTerning()
+      ? NAVNE[åbning.kaster || 'A'] + ' slår om, hvem der begynder'
+      : 'Slå om, hvem der begynder';
+  }
+  if (!spilbar()) return NAVNE[game.turn.player] + ' er i gang';
+  if (kanKaste()) return 'Tag fat i terningerne, og kast dem';
+  return Engine.legalMoves(game).length
+    ? 'Træk en brik hen på et felt'
+    : '';
 }
 
 // ------------------------------------------------------------------ åbningskast
@@ -582,7 +611,7 @@ function påBrættet(p) {
 /* Det felt, brikken lander på: det man peger på, ellers det nærmeste
  * lovlige. Rammer man ved siden af, skal trækket ikke smides væk —
  * felterne er smallere end en fingerspids. */
-function målFor(x, y, træk) {
+function målFor(x, y, træk, vært) {
   const p = sigtePunkt(x, y);
   const spiller = game.turn.player;
   const bud = [];
@@ -595,12 +624,16 @@ function målFor(x, y, træk) {
   }
   if (!bud.length) return null;
   bud.sort((a, b) => a.afstand - b.afstand);
-  // Er der kun ét lovligt felt, tager det imod fra hele brættet. Men
-  // slipper man uden for brættet, lægges brikken tilbage — ellers kunne
-  // man ikke fortryde et greb.
-  const grænse = bud.length === 1 && påBrættet(p)
-    ? Infinity
-    : (brikGreb ? brikGreb.str : 24) * 2.4;
+  // Slipper man brikken dér, hvor man tog den, er det en fortrydelse.
+  // Uden dette kunne man ikke fortryde: var der kun ét lovligt felt, tog
+  // det imod fra hele brættet, også fra udgangspunktet.
+  if (vært && bud[0].afstand > 0
+      && afstandTilFelt(p, vært.getBoundingClientRect()) === 0) return null;
+  const str = (brikGreb ? brikGreb.str : 24);
+  // Ét lovligt felt må gerne tage imod på lang afstand — felterne er
+  // smallere end en fingerspids. Men ikke fra hele brættet: så kan man
+  // slippe et stykke væk og fortryde.
+  const grænse = bud.length === 1 && påBrættet(p) ? str * 6 : str * 2.4;
   return bud[0].afstand <= grænse ? bud[0] : null;
 }
 
@@ -611,7 +644,7 @@ function lovligeTræk(g) {
 
 /* Vis undervejs, hvilket felt brikken ville lande på. */
 function visNærmeste(x, y) {
-  const bud = brikGreb ? målFor(x, y, lovligeTræk(brikGreb)) : null;
+  const bud = brikGreb ? målFor(x, y, lovligeTræk(brikGreb), brikGreb.vært) : null;
   document.querySelectorAll('.er-naermest').forEach((e) => e.classList.remove('er-naermest'));
   if (bud) bud.e.classList.add('er-naermest');
 }
@@ -622,6 +655,13 @@ function kobBrikker() {
   bræt.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.d3') || e.target.closest('.kast-knap')) return;
     if (!spilbar()) return;
+    // Rører en finger mere skærmen, mens man holder en brik, ville det
+    // gamle greb blive overskrevet og dets svævende brik aldrig fjernet.
+    if (brikGreb) {
+      brikGreb.flyder.remove();
+      brikGreb.vært.classList.remove('er-loeftet');
+      brikGreb = null;
+    }
 
     const spiller = game.turn.player;
     const træk = Engine.legalMoves(game);
@@ -685,7 +725,7 @@ function kobBrikker() {
     netopFlyttet = true;
     setTimeout(() => { netopFlyttet = false; }, 0);
 
-    const bud = målFor(e.clientX, e.clientY, lovligeTræk(g));
+    const bud = målFor(e.clientX, e.clientY, lovligeTræk(g), g.vært);
     if (bud) return udfør(bud.m, { x: e.clientX, y: e.clientY });
     valgt = null;
     tegn();

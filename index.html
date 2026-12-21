@@ -36,6 +36,7 @@
   --felt-a: #d5dae1;     /* lyse felter */
   --felt-b: #bfc7d1;     /* mørke felter */
   --bro: #c2cad4;        /* ophøjningen i midten */
+  --prik: #9aa4b2;       /* markeringen af et muligt træk */
   --holder: #dadee4;     /* brikholderen — dybere end fladen, så lyse brikker ses */
 
   --lys: #ffffff;        /* spiller 1's brikker */
@@ -52,7 +53,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
     --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
-    --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44;
+    --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
     --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
     color-scheme: dark;
   }
@@ -60,7 +61,7 @@
 :root[data-theme="dark"] {
   --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
   --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
-  --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44;
+  --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
   --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
   color-scheme: dark;
 }
@@ -238,6 +239,14 @@ body {
   padding: 0; font-size: 17px; line-height: 1; height: 26px;
 }
 .rail__menu:hover { color: var(--ink); }
+
+/* Den lavmælte linje nederst siger, hvad der skal ske. Fast højde, så
+   brættet ikke hopper, når teksten skifter. */
+.hint {
+  order: 9; margin: 0; text-align: center; color: var(--dæmpet);
+  font-size: 12.5px; line-height: 16px; height: 16px; overflow: hidden;
+  white-space: nowrap; flex: none;
+}
 .bar__knap {
   appearance: none; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
   background: var(--flade); border: 1px solid var(--linje); color: var(--ink);
@@ -262,7 +271,11 @@ body {
 .field {
   display: grid; grid-template-rows: 1fr 1fr; gap: 0;
   background: var(--flade); border-radius: 12px; min-width: 0;
-  min-height: 0; position: relative; overflow: hidden;
+  min-height: 0; position: relative;
+  /* Prikken, der viser et muligt træk, ligger uden for trekanten, ude i
+     rammen om brættet. Derfor må feltet ikke beskære sine børn. Rækkerne
+     har selv runde hjørner, så fladen stadig ser beskåret ud. */
+  overflow: visible;
   /* Et smalt bånd i rammens farve over og under felterne. Dér ligger
      prikken, der viser hvor en brik kan lægges — uden for trekanten, så
      den ikke lægger sig oven i brikkerne. */
@@ -309,6 +322,13 @@ body {
   .board { box-shadow: 0 2px 14px rgba(0, 0, 0, .45); }
 }
 
+.row:first-of-type { border-radius: 12px 12px 0 0; }
+.row:last-of-type { border-radius: 0 0 12px 12px; }
+.row:first-of-type > .point:first-child .point__tri { border-top-left-radius: 12px; }
+.row:first-of-type > .point:last-child .point__tri { border-top-right-radius: 12px; }
+.row:last-of-type > .point:first-child .point__tri { border-bottom-left-radius: 12px; }
+.row:last-of-type > .point:last-child .point__tri { border-bottom-right-radius: 12px; }
+
 .row {
   display: grid; grid-template-columns: repeat(6, 1fr) clamp(26px, 3.6vw, 40px) repeat(6, 1fr);
   min-width: 0; background: var(--plade);
@@ -350,12 +370,11 @@ body {
    ude ved brættets kant, hvor den ikke kommer i vejen for brikkerne. */
 .point__glow {
   position: absolute; left: 50%; width: 6px; height: 6px; margin-left: -3px;
-  border-radius: 50%; background: var(--accent); opacity: 0; z-index: 2;
-  box-shadow: 0 0 0 1.5px rgba(17, 24, 36, .28);
+  border-radius: 50%; background: var(--prik); opacity: 0; z-index: 2;
   transform: scale(.4); transition: opacity .16s, transform .16s; pointer-events: none;
 }
-.point--ned .point__glow { top: 2px; }
-.point--op  .point__glow { bottom: 2px; }
+.point--ned .point__glow { top: -7px; }
+.point--op  .point__glow { bottom: -7px; }
 .point.is-target .point__glow { opacity: 1; transform: scale(1); }
 .point.is-target .point__tri { filter: brightness(1.05) saturate(1.1); }
 .point.is-selected .point__tri { filter: brightness(1.12); }
@@ -415,6 +434,9 @@ body {
   flex: 1; min-height: 30px;
 }
 .tray.is-source { border-color: var(--accent); }
+/* Ringen om ens egen bakke er beskeden om, hvis tur det er. Den sad før
+   kun, når bakken kunne bruges — altså kun i indslagsfasen. */
+.tray.er-tur { border-color: var(--accent); }
 .tray.is-selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .tray.is-hit { border-color: var(--rød); }
 
@@ -428,29 +450,9 @@ body {
    Perspektivet SKAL sidde her på laget. Lagde man det i terningens egen
    transform, slog det preserve-3d fra, og så faldt kuben sammen: fire af
    de seks værdier blev tegnet som en streg. */
-.terninger { position: absolute; inset: 0; pointer-events: none; z-index: 4; perspective: 900px; }
+.terninger { position: absolute; inset: 0; pointer-events: none; z-index: 4; perspective: 2400px; }
 .d3 { touch-action: none; }   /* browseren må ikke overtage grebet undervejs */
 .terninger.kan { cursor: grab; }
-/* Kast-knappen var før den tydeligste besked om, at man er på. Nu hvor
-   den er væk, skal terningerne selv sige det. Det kan hverken være et
-   filter eller en opacity (begge slår 3D fra på deres eget element), og
-   heller ikke en skygge om terningen: den bærer kubens rotation, så
-   skyggen ses fra kanten og bliver til en streg. Men en baggrundsfarve
-   ligger i fladens eget plan og ses, uanset hvordan kuben vender. */
-.terninger.kan .d3:not(.d3--fremmed) .s { animation: kalder 2s ease-in-out infinite; }
-.terninger.kan .d3--B:not(.d3--fremmed) .s { animation-name: kalder-mørk; }
-@keyframes kalder {
-  0%, 56%, 100% { background: var(--lys); }
-  78% { background: #f6cf86; }
-}
-@keyframes kalder-mørk {
-  0%, 56%, 100% { background: var(--mørk); }
-  78% { background: #a17a28; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .terninger.kan .d3:not(.d3--fremmed) .s { animation: none; background: #f6cf86; }
-  .terninger.kan .d3--B:not(.d3--fremmed) .s { background: #a17a28; }
-}
 /* Ved åbningen kaster hver spiller sin egen terning — modstanderens
    kan man ikke tage fat i, og den lyser derfor ikke op. */
 .terninger.kan .d3--fremmed { cursor: default; }
@@ -518,7 +520,7 @@ body {
 
 /* Laget hvor terningerne er i luften. Hver terning flyver for sig med sin
    egen bane, sit eget drej og sin egen skygge på bordet under sig. */
-.kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 900px; }
+.kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 2400px; }
 .flyver { position: absolute; width: 0; height: 0; }
 /* Samme størrelse som på brættet. Skifter den, ser det ud som om terningen
    skifter genstand undervejs. */
@@ -712,7 +714,9 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="act" id="btn-again" type="button">Spil igen</button>
     </div>
 
-    <div class="board">
+    <p class="hint" id="hint" aria-live="polite"></p>
+
+  <div class="board">
       <div class="rail">
         <button class="tray" id="pool-B" type="button" aria-label="Spiller 2's brikker">
           <span class="tray__pieces"></span>
@@ -1565,7 +1569,16 @@ function kantBrikker(antal, ejer, hjem = 0) {
   return html;
 }
 
+/* En svævende brik hører til et greb, og en flyvende til en glidning.
+ * Er hverken grebet eller glidningen i gang, er brikken efterladt — og
+ * så bliver den liggende som en rund brik oven på de andre. */
+function ryddSvævende() {
+  if (!brikGreb) document.querySelectorAll('.brik-i-haand').forEach((e) => e.remove());
+  if (!låst) document.querySelectorAll('.piece--fly').forEach((e) => e.remove());
+}
+
 function tegn() {
+  ryddSvævende();
   if (!låst && !hånd) sikrVisning(true);
   const t = game.turn;
   const spiller = t.player;
@@ -1613,6 +1626,7 @@ function tegn() {
     pulje.querySelector('.tray__pieces').innerHTML = kantBrikker(udenfor, s, game.bar[s]);
     pulje.classList.toggle('is-hit', game.bar[s] > 0);
     pulje.classList.toggle('is-source', s === spiller && puljeKanVælges && !valgt);
+    pulje.classList.toggle('er-tur', s === spiller && igang && !game.winner);
     pulje.classList.toggle('is-selected', s === spiller && !!valgt && valgt.slags === 'pulje');
     pulje.disabled = !(s === spiller && (puljeKanVælges || (valgt && valgt.slags === 'pulje')));
 
@@ -1847,6 +1861,25 @@ function tegnKnapper() {
   if (åbning.afgjort && erAI(t.player) && !game.winner) {
     el('turn-name').textContent = NAVNE[t.player] + ' tænker…';
   }
+  const linje = el('hint');
+  if (linje) linje.textContent = hintTekst();
+}
+
+/* Den lavmælte linje nederst. Den trådte i stedet for kast-knappen og
+ * navnet i toppen: ringen om ens egen bakke siger HVEM der er på, og
+ * linjen siger HVAD der skal ske. */
+function hintTekst() {
+  if (game.winner) return '';
+  if (!åbning.afgjort) {
+    return hverSinTerning()
+      ? NAVNE[åbning.kaster || 'A'] + ' slår om, hvem der begynder'
+      : 'Slå om, hvem der begynder';
+  }
+  if (!spilbar()) return NAVNE[game.turn.player] + ' er i gang';
+  if (kanKaste()) return 'Tag fat i terningerne, og kast dem';
+  return Engine.legalMoves(game).length
+    ? 'Træk en brik hen på et felt'
+    : '';
 }
 
 // ------------------------------------------------------------------ åbningskast
@@ -1970,7 +2003,7 @@ function påBrættet(p) {
 /* Det felt, brikken lander på: det man peger på, ellers det nærmeste
  * lovlige. Rammer man ved siden af, skal trækket ikke smides væk —
  * felterne er smallere end en fingerspids. */
-function målFor(x, y, træk) {
+function målFor(x, y, træk, vært) {
   const p = sigtePunkt(x, y);
   const spiller = game.turn.player;
   const bud = [];
@@ -1983,12 +2016,16 @@ function målFor(x, y, træk) {
   }
   if (!bud.length) return null;
   bud.sort((a, b) => a.afstand - b.afstand);
-  // Er der kun ét lovligt felt, tager det imod fra hele brættet. Men
-  // slipper man uden for brættet, lægges brikken tilbage — ellers kunne
-  // man ikke fortryde et greb.
-  const grænse = bud.length === 1 && påBrættet(p)
-    ? Infinity
-    : (brikGreb ? brikGreb.str : 24) * 2.4;
+  // Slipper man brikken dér, hvor man tog den, er det en fortrydelse.
+  // Uden dette kunne man ikke fortryde: var der kun ét lovligt felt, tog
+  // det imod fra hele brættet, også fra udgangspunktet.
+  if (vært && bud[0].afstand > 0
+      && afstandTilFelt(p, vært.getBoundingClientRect()) === 0) return null;
+  const str = (brikGreb ? brikGreb.str : 24);
+  // Ét lovligt felt må gerne tage imod på lang afstand — felterne er
+  // smallere end en fingerspids. Men ikke fra hele brættet: så kan man
+  // slippe et stykke væk og fortryde.
+  const grænse = bud.length === 1 && påBrættet(p) ? str * 6 : str * 2.4;
   return bud[0].afstand <= grænse ? bud[0] : null;
 }
 
@@ -1999,7 +2036,7 @@ function lovligeTræk(g) {
 
 /* Vis undervejs, hvilket felt brikken ville lande på. */
 function visNærmeste(x, y) {
-  const bud = brikGreb ? målFor(x, y, lovligeTræk(brikGreb)) : null;
+  const bud = brikGreb ? målFor(x, y, lovligeTræk(brikGreb), brikGreb.vært) : null;
   document.querySelectorAll('.er-naermest').forEach((e) => e.classList.remove('er-naermest'));
   if (bud) bud.e.classList.add('er-naermest');
 }
@@ -2010,6 +2047,13 @@ function kobBrikker() {
   bræt.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.d3') || e.target.closest('.kast-knap')) return;
     if (!spilbar()) return;
+    // Rører en finger mere skærmen, mens man holder en brik, ville det
+    // gamle greb blive overskrevet og dets svævende brik aldrig fjernet.
+    if (brikGreb) {
+      brikGreb.flyder.remove();
+      brikGreb.vært.classList.remove('er-loeftet');
+      brikGreb = null;
+    }
 
     const spiller = game.turn.player;
     const træk = Engine.legalMoves(game);
@@ -2073,7 +2117,7 @@ function kobBrikker() {
     netopFlyttet = true;
     setTimeout(() => { netopFlyttet = false; }, 0);
 
-    const bud = målFor(e.clientX, e.clientY, lovligeTræk(g));
+    const bud = målFor(e.clientX, e.clientY, lovligeTræk(g), g.vært);
     if (bud) return udfør(bud.m, { x: e.clientX, y: e.clientY });
     valgt = null;
     tegn();
