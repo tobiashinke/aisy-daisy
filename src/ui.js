@@ -469,25 +469,6 @@ function tegnKnapper() {
   if (åbning.afgjort && erAI(t.player) && !game.winner) {
     el('turn-name').textContent = NAVNE[t.player] + ' tænker…';
   }
-  const linje = el('hint');
-  if (linje) linje.textContent = hintTekst();
-}
-
-/* Den lavmælte linje nederst. Den trådte i stedet for kast-knappen og
- * navnet i toppen: ringen om ens egen bakke siger HVEM der er på, og
- * linjen siger HVAD der skal ske. */
-function hintTekst() {
-  if (game.winner) return '';
-  if (!åbning.afgjort) {
-    return hverSinTerning()
-      ? NAVNE[åbning.kaster || 'A'] + ' slår om, hvem der begynder'
-      : 'Slå om, hvem der begynder';
-  }
-  if (!spilbar()) return NAVNE[game.turn.player] + ' er i gang';
-  if (kanKaste()) return 'Tag fat i terningerne, og kast dem';
-  return Engine.legalMoves(game).length
-    ? 'Træk en brik hen på et felt'
-    : '';
 }
 
 // ------------------------------------------------------------------ åbningskast

@@ -315,8 +315,6 @@ function tjek(navn, ok, ekstra) {
   tjek('terningerne lyser ikke op', !/@keyframes kalder/.test(page));
   tjek('ringen om bakken viser turen hele spillet',
     /\.tray\.er-tur \{[^}]*border-color: var\(--accent\)/.test(page));
-  tjek('der er en linje nederst, der siger hvad der skal ske',
-    !!d.getElementById('hint'));
 
   // En svævende brik hører til et greb. Er grebet sluppet, er den
   // efterladt — og så bliver den liggende som en rund brik oven på de
