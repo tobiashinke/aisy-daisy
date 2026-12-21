@@ -519,8 +519,12 @@ function tjek(navn, ok, ekstra) {
     // trekanterne skal nå kanten — altså intet bånd over og under rækkerne.
     tjek('feltet har ikke længere et bånd over og under rækkerne',
       /\.field \{[^}]*padding: 0;/.test(page));
+    // Lysstriben langs underkanten skal være UGENNEMSIGTIG, ellers skinner
+    // trekanternes bund igennem den.
     tjek('brættet er tegnet som en fordybning',
-      /\.field::before \{[^}]*inset 0 8px 14px/.test(page));
+      /\.field::before \{[^}]*inset 0 -2px 0 var\(--kantlys\)/.test(page));
+    tjek('lysstriben er en fast farve, ikke en gennemsigtig',
+      /--kantlys:\s*#/.test(page) && !/--kantlys:\s*rgba/.test(page));
     tjek('ingen spøgelsesbrik i stakken', !d.querySelector('.ghost'));
     if (mål.length) {
       const førBrikker = d.querySelectorAll('.point .piece').length;

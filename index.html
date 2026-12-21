@@ -37,6 +37,12 @@
   --felt-b: #bfc7d1;     /* mørke felter */
   --bro: #c2cad4;        /* ophøjningen i midten */
   --prik: #9aa4b2;       /* markeringen af et muligt træk */
+  /* Fordybningen. Lysstriben langs underkanten skal være UGENNEMSIGTIG —
+     ellers skinner trekanternes bund igennem den, og så ligner brættet
+     ikke sænket, men gennemsigtigt. */
+  --dybde: rgba(17, 24, 36, .22);
+  --kantlys: #f7f9fb;
+  --felt-rund: 9px;      /* hjørnerne må ikke skære trekanterne for meget */
   --pille: rgba(255, 255, 255, .78);  /* beskeden nederst, man kan se igennem */
   --holder: #dadee4;     /* brikholderen — dybere end fladen, så lyse brikker ses */
 
@@ -55,6 +61,7 @@
     --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
     --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
     --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
+    --dybde: rgba(0, 0, 0, .62); --kantlys: #2d333b;
     --pille: rgba(26, 30, 36, .8);
     --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
     color-scheme: dark;
@@ -64,6 +71,7 @@
   --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
   --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
   --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
+    --dybde: rgba(0, 0, 0, .62); --kantlys: #2d333b;
     --pille: rgba(26, 30, 36, .8);
   --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
   color-scheme: dark;
@@ -292,7 +300,7 @@ body {
 .rail { display: grid; grid-template-rows: 1fr auto 1fr; gap: 8px; min-width: 0; }
 .field {
   display: grid; grid-template-rows: 1fr 1fr; gap: 0;
-  background: var(--flade); border-radius: 12px; min-width: 0;
+  background: var(--flade); border-radius: var(--felt-rund); min-width: 0;
   min-height: 0; position: relative;
   /* Prikken, der viser et muligt træk, ligger uden for trekanten, ude i
      rammen om brættet. Derfor må feltet ikke beskære sine børn. Rækkerne
@@ -320,12 +328,12 @@ body {
    ville ellers dække skyggen. */
 .field::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
-  border-radius: 12px;
+  border-radius: var(--felt-rund);
   box-shadow:
-    inset 0 8px 14px -3px rgba(17, 24, 36, .34),
-    inset 0 -3px 0 rgba(255, 255, 255, .85),
-    inset 3px 0 7px -3px rgba(17, 24, 36, .20),
-    inset -3px 0 7px -3px rgba(17, 24, 36, .20);
+    inset 0 6px 10px -4px var(--dybde),
+    inset 0 -2px 0 var(--kantlys),
+    inset 3px 0 6px -4px var(--dybde),
+    inset -3px 0 6px -4px var(--dybde);
 }
 .board { box-shadow: 0 2px 10px rgba(17, 24, 36, .10); }
 
@@ -336,23 +344,23 @@ body {
 @media (prefers-color-scheme: dark) {
   .field::before {
     box-shadow:
-      inset 0 9px 16px -3px rgba(0, 0, 0, .8),
-      inset 0 -2px 0 rgba(255, 255, 255, .09),
-      inset 3px 0 9px -3px rgba(0, 0, 0, .55),
-      inset -3px 0 9px -3px rgba(0, 0, 0, .55);
+      inset 0 7px 12px -4px var(--dybde),
+      inset 0 -2px 0 var(--kantlys),
+      inset 3px 0 8px -4px var(--dybde),
+      inset -3px 0 8px -4px var(--dybde);
   }
-  .board { box-shadow: 0 2px 14px rgba(0, 0, 0, .45); }
+  .board { box-shadow: 0 2px 14px rgba(0, 0, 0, .4); }
 }
 
 /* Rækkerne navngives, ikke :last-of-type: den tæller efter elementtype,
    og feltet rummer flere div'er end de to rækker, så den nederste række
    aldrig blev ramt — og de to nederste hjørner stod firkantede. */
-#top-row { border-radius: 12px 12px 0 0; }
-#bottom-row { border-radius: 0 0 12px 12px; }
-#top-row > .point:first-child .point__tri { border-top-left-radius: 12px; }
-#top-row > .point:last-child .point__tri { border-top-right-radius: 12px; }
-#bottom-row > .point:first-child .point__tri { border-bottom-left-radius: 12px; }
-#bottom-row > .point:last-child .point__tri { border-bottom-right-radius: 12px; }
+#top-row { border-radius: var(--felt-rund) var(--felt-rund) 0 0; }
+#bottom-row { border-radius: 0 0 var(--felt-rund) var(--felt-rund); }
+#top-row > .point:first-child .point__tri { border-top-left-radius: var(--felt-rund); }
+#top-row > .point:last-child .point__tri { border-top-right-radius: var(--felt-rund); }
+#bottom-row > .point:first-child .point__tri { border-bottom-left-radius: var(--felt-rund); }
+#bottom-row > .point:last-child .point__tri { border-bottom-right-radius: var(--felt-rund); }
 
 .row {
   display: grid; grid-template-columns: repeat(6, 1fr) clamp(26px, 3.6vw, 40px) repeat(6, 1fr);
@@ -587,8 +595,12 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 .sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.4); }
 .sheet__inner {
   background: var(--bg); color: var(--ink);
-  width: min(720px, 100%); max-height: 88vh; display: flex; flex-direction: column;
+  width: min(720px, 100%); display: flex; flex-direction: column;
   border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* Siden går helt op under statuslinjen, så dér tegner telefonen uret
+     hen over teksten. Arket skal holde sig under den — mindst 44 px, og
+     mere hvis telefonen beder om det. */
+  max-height: calc(100dvh - max(44px, env(safe-area-inset-top, 0px) + 12px));
 }
 .sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--linje); }
 .sheet__bar h2 { font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
@@ -676,6 +688,8 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   --prik: #f6e7b8;       /* markeringen skal kunne ses på grønt */
   --lys: #fdfaf3;        /* hvide brikker */
   --mørk: #d2453a;       /* røde brikker */
+  --dybde: rgba(0, 0, 0, .34);
+  --kantlys: #e6dfcd;    /* lysstriben skal høre til brættet, ikke til rammen */
 }
 /* Brikkerne er nu i samme to farver som felterne, så de har brug for en
    mørk kant for ikke at forsvinde ind i feltet, de står på. */
@@ -871,20 +885,17 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <h3>1. Om spillet</h3>
       <p>I Aisy Daisy kæmper to spillere om at føre deres brikker hele spillepladen rundt. Brikkerne skal først slås ind, derefter rejse gennem alle fire sektioner og til sidst slås ud igen.</p>
       <p><b>Målet:</b> Vær den første til at slå alle dine 15 brikker ud.</p>
-      <p><b>Du skal bruge:</b></p>
-      <ul>
-        <li>Et backgammonbræt (fire sektioner á seks felter)</li>
-        <li>15 brikker til hver spiller</li>
-        <li>2 terninger</li>
-      </ul>
+      <p>Brættet har fire sektioner med seks felter. I har 15 brikker hver, og der er to terninger.</p>
 
-      <h3>2. Forberedelse</h3>
-      <p>Sæt jer på hver sin side af brættet. Alle brikker starter uden for spillepladen.</p>
-      <p>Du slår dine brikker ind i din egen første sektion og bevæger dig rundt om pladen mod modstanderens startsektion. I bevæger jer altså i hver sin retning og møder hinanden undervejs.</p>
-      <p><b>Hvem starter?</b> Begge spillere kaster én terning – højeste værdi starter.</p>
+      <h3>2. Sådan kommer I i gang</h3>
+      <p>I kan spille på tre måder: <b>online</b>, hvor I hver har jeres telefon, <b>på skift</b>, hvor I deler én og rækker den videre, eller <b>mod computeren</b>.</p>
+      <p>Brættet vender altid, så din egen side er nederst. Dine brikker ligger i bakken ved siden af brættet, indtil du slår dem ind.</p>
+      <p>Du slår dine brikker ind i din egen første sektion og bevæger dig rundt om brættet mod modstanderens startsektion. I bevæger jer altså i hver sin retning og møder hinanden undervejs.</p>
+      <p><b>Hvem starter?</b> I slår én terning hver – højeste værdi starter. Tag fat i terningen, og kast den ud over brættet.</p>
 
       <h3>3. Sådan forløber en tur</h3>
-      <p>På din tur kaster du to terninger. Hver terning giver ét træk med den viste værdi. Hvad et træk bruges til, afhænger af hvilken fase dine brikker er i:</p>
+      <p>Tag fat i terningerne, og slip dem ud over brættet. Træk derefter en brik derhen, hvor den skal stå – en prik i rammen viser, hvor den kan placeres. Har du taget fat i en brik og fortryder, slipper du den dér, hvor du tog den.</p>
+      <p>Hver terning giver ét træk med den viste værdi. Hvad et træk bruges til, afhænger af hvilken fase dine brikker er i:</p>
       <table>
         <tr><th>Fase</th><th>Træk bruges til</th></tr>
         <tr><td><b>1. Indslag</b></td><td>Slå en brik ind på feltet med terningens værdi</td></tr>
@@ -905,7 +916,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <p>Slår du to ens, får du <b>fire træk</b> med terningens værdi i stedet for to. Fordel dem frit mellem dine brikker.</p>
       <p>Når alle fire træk er brugt, <b>kaster du igen</b>. Det gælder også, hvis trækkene ikke kunne bruges og gik tabt.</p>
       <h4>Aisy Daisy</h4>
-      <p>Slår du 1 og 2, har du slået Aisy Daisy – og det skal siges højt!</p>
+      <p>Slår du 1 og 2, har du slået Aisy Daisy. Appen siger det, men det skal stadig siges højt!</p>
       <ol>
         <li>Brug 1'eren og 2'eren som normalt.</li>
         <li>Kast én terning – værdien gælder som et dobbeltslag.</li>
@@ -955,8 +966,10 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       </table>
 
       <h3>Når I spiller i appen</h3>
-      <p>Der er ingen fortryd. Et træk står fast, så snart brikken er sluppet – præcis som ved bordet.</p>
+      <p><b>Brættet skal ligge ned.</b> Et bræt er bredere end det er højt, og en telefon er omvendt. Derfor beder appen jer vende telefonen.</p>
+      <p><b>Der er ingen fortryd.</b> Et træk står fast, så snart brikken er sluppet på et felt – præcis som ved bordet. Fortryder du, mens du stadig holder brikken, slipper du den bare dér, hvor du tog den.</p>
       <p>Det er ikke en mangel, men en nødvendighed: spiller I hver for sig, er trækket hos modstanderen i samme øjeblik, og et kast, man kan rulle om, er ikke et kast.</p>
+      <p><b>Appen tæller for jer.</b> Den viser kun de træk, der er lovlige, og den holder selv styr på de tre forsøg, de fire træk i et dobbeltslag og hvornår udslaget må begynde.</p>
       <p><em>God fornøjelse – og husk at sige "Aisy Daisy!"</em></p>
     </div>
   </div>
