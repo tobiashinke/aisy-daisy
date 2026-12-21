@@ -315,6 +315,16 @@ function tjek(navn, ok, ekstra) {
   tjek('den nye spillers terninger er kommet frem', egne().antal > 0 && egne().fremmede === 0,
     JSON.stringify(egne()));
   tjek('brættet har vendt sig', nederstFelter().join(',') !== førVending);
+  // Prikken i linjen under brættet er den eneste måde at se, hvilken
+  // farve der er i tur — på delt skærm kan man ellers ikke vide det.
+  tjek('prikken under brættet følger spillerens farve',
+    d.getElementById('status-prik').classList.contains('status__prik--B')
+      === (w.eval('game.turn.player') === 'B'),
+    w.eval('game.turn.player') + ' / ' + d.getElementById('status-prik').className);
+  tjek('og linjen siger, hvad der skal gøres',
+    /kast|træk|slå/i.test(d.getElementById('status-tekst').textContent),
+    d.getElementById('status-tekst').textContent);
+
   // anvendVisning() flytter bakkerne om, når brættet vender. Uden en
   // eksplicit placering skubbede de menuknappen op øverst hver gang.
   // Felterne genbruges mellem optegninger. Ved en vending står et felt for
@@ -384,8 +394,8 @@ function tjek(navn, ok, ekstra) {
     /meldeUr = setTimeout\(\(\) => \{ meldeUr = null; m\.hidden = true;/.test(page));
   tjek('turen meldes, når den skifter — ikke hele tiden',
     /function meldTurskifte/.test(page));
-  tjek('computeren hedder computeren, ikke "Computer 1s tur"',
-    /'Computerens tur'/.test(page));
+  tjek('computeren hedder computeren, ikke "Computer 1"',
+    /function navnFor\(p\) \{ return erAI\(p\) \? 'Computeren'/.test(page));
 
   // Et spil er ikke en tekstside
   tjek('siden kan ikke trækkes op og ned, mens man spiller',

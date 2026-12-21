@@ -265,6 +265,7 @@ function tegn() {
   tegnKnapper();
   meldNytILoggen();
   meldTurskifte();
+  visStatus();
 
   el('banner').hidden = !game.winner;
   if (game.winner) el('banner-text').textContent = `${NAVNE[game.winner]} har slået alle 15 brikker ud.`;
@@ -450,6 +451,34 @@ function meld(tekst, stor) {
   meldeUr = setTimeout(() => { meldeUr = null; m.hidden = true; }, stor ? 2600 : 2000);
 }
 
+/* Den lave linje under brættet. Prikken er den vigtigste del: på delt
+ * skærm kan man ellers ikke se, hvilken farve man selv spiller med. */
+function visStatus() {
+  const linje = el('status'), prik = el('status-prik'), tekst = el('status-tekst');
+  if (!linje) return;
+  if (!game) { linje.hidden = true; return; }
+  const spiller = game.winner || (åbning.afgjort ? game.turn.player : (åbning.kaster || 'A'));
+  prik.className = 'status__prik' + (spiller === 'B' ? ' status__prik--B' : '');
+  tekst.textContent = statusTekst();
+  linje.hidden = !tekst.textContent;
+}
+
+function statusTekst() {
+  if (game.winner) return NAVNE[game.winner] + ' vandt';
+  if (!åbning.afgjort) {
+    return hverSinTerning()
+      ? navnFor(åbning.kaster || 'A') + ' slår om, hvem der begynder'
+      : 'Slå om, hvem der begynder';
+  }
+  const navn = navnFor(game.turn.player);
+  if (!spilbar()) return navn + ' er i gang';
+  if (kanKaste()) return navn + ' — kast terningerne';
+  return Engine.legalMoves(game).length ? navn + ' — træk en brik' : navn;
+}
+
+// "Computer 1s tur" er ikke dansk. Ved bordet er den bare computeren.
+function navnFor(p) { return erAI(p) ? 'Computeren' : NAVNE[p]; }
+
 /* Hvis tur det er, meldes når den skifter — ikke hele tiden. */
 let sidsteTurspiller = null;
 function meldTurskifte() {
@@ -461,7 +490,7 @@ function meldTurskifte() {
   if (først) return;              // ikke ved det allerførste kig
   // "Computer 1s tur" er ikke dansk. Computeren har et navn i koden, men
   // ved bordet er den bare computeren.
-  meld(erAI(p) ? 'Computerens tur' : tur(NAVNE[p]));
+  meld(tur(navnFor(p)));
 }
 
 function meldNytILoggen() {
