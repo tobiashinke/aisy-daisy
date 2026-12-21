@@ -152,6 +152,31 @@ body {
 .prik-puls { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: pulser 1.3s ease-in-out infinite; }
 @keyframes pulser { 50% { opacity: .25; } }
 
+/* =============================================================== vend skærmen
+   Spillet har ét design, og det er på langs: et backgammonbræt er bredere
+   end højt, og en telefon på højkant er dobbelt så høj som bred. Stående
+   beder vi derfor om at få telefonen vendt i stedet for at presse brættet
+   ned i en form, det ikke passer i. */
+.vend { display: none; }
+@media (orientation: portrait) and (max-width: 1024px) {
+  #skaerm-spil > .bar,
+  #skaerm-spil > .board,
+  #skaerm-spil > .banner { display: none !important; }
+  .vend {
+    display: flex; flex: 1; flex-direction: column; align-items: center;
+    justify-content: center; gap: 18px; text-align: center; padding: 24px;
+  }
+}
+.vend__tegn {
+  width: 132px; height: auto; fill: none;
+  stroke: var(--dæmpet); stroke-width: 2.4;
+}
+.vend__tegn rect { fill: var(--flade); }
+/* Den liggende er den, man skal hen til, så den har spillets farve */
+.vend__saadan { stroke: var(--accent); stroke-width: 2.8; }
+.vend__titel { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+.vend__under { margin: 0; color: var(--dæmpet); max-width: 25ch; }
+
 /* ================================================================= spilskærm */
 /* Spilskærmen fylder skærmen, og brættet tager den plads, der bliver
    tilbage. Før havde brættet en fast højde ud fra brikstørrelsen: stående
@@ -416,42 +441,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 .sheet__body th { color: var(--dæmpet); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 .sheet__body em { color: var(--dæmpet); }
 
-/* =========================================================== brættet på højkant
-   En telefon i stående er 1:2, et backgammonbræt er 1,4:1. Lod man brættet
-   ligge ned, blev felterne ti gange så lange som brede for at fylde skærmen.
-   På højkant passer formerne: felterne peger ind mod midten fra hver side,
-   og brættets to halvdele ligger til venstre og højre i stedet for over og
-   under hinanden. Spillerens egen halvdel er den HØJRE — den, tommelfingeren
-   når. Logikken er urørt: det er de samme felter i den samme rækkefølge. */
-@media (orientation: portrait) {
-  .field { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
-  .row {
-    grid-template-columns: none;
-    grid-template-rows: repeat(6, 1fr) clamp(24px, 4.4vh, 38px) repeat(6, 1fr);
-  }
-
-  /* Felterne peger ind mod midten */
-  .point { flex-direction: row; justify-content: flex-start; align-items: center; }
-  .point--op { justify-content: flex-end; }
-  .point--ned .point__tri { clip-path: polygon(0 0, 0 100%, 94% 50%); }
-  .point--op .point__tri  { clip-path: polygon(100% 0, 100% 100%, 6% 50%); }
-
-  /* Brikkerne ligger på række ud fra feltets fod */
-  .stack { flex-direction: row; padding: 0 4px; }
-  .point--op .stack { flex-direction: row-reverse; }
-
-  /* Prikken sidder stadig ved feltets brede ende — den er nu ude ved
-     brættets venstre eller højre kant i stedet for foroven og forneden */
-  .point__glow { left: auto; top: 50%; margin-left: 0; margin-top: -3.5px; }
-  .point--ned .point__glow { top: 50%; left: 4px; }
-  .point--op  .point__glow { top: 50%; right: 4px; bottom: auto; }
-
-  /* Udslagsbakken i midten af hver halvdel vender med */
-  .ridge { flex-direction: row; padding: 3px 5px; }
-  .ridge__pieces { flex-direction: row; }
-  .row--op .ridge__pieces { flex-direction: row-reverse; }
-}
-
 @media (max-width: 720px) {
   /* Bakkerne ligger på tværs over brættet og skal kun have den højde, de
      behøver. Uden dette tog de halvdelen af pladsen, så snart brættet
@@ -563,6 +552,17 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   </section>
 
   <section id="skaerm-spil" hidden>
+    <div class="vend" id="vend" aria-live="polite">
+      <svg class="vend__tegn" viewBox="0 0 104 44" aria-hidden="true">
+        <rect class="vend__nu" x="2" y="2" width="26" height="40" rx="4.5"/>
+        <path d="M40 22h15" stroke-linecap="round"/>
+        <path d="M49 16l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect class="vend__saadan" x="62" y="9" width="40" height="26" rx="4.5"/>
+      </svg>
+      <p class="vend__titel">Vend telefonen</p>
+      <p class="vend__under">Aisy Daisy spilles på langs — så er der plads til hele brættet.</p>
+    </div>
+
     <div class="bar">
       <button class="bar__knap" id="btn-menu" type="button">‹ Menu</button>
       <div class="turn"><span class="dot dot--A" id="turn-dot"></span><span class="turn__navn" id="turn-name">Spiller 1</span></div>
@@ -1538,29 +1538,14 @@ let terningSteder = [{ x: 60, y: 66 }, { x: 74, y: 71 }];
 
 /* Åbningskastet er én terning til hver spiller, og man skal kunne se dem
  * samtidig. Derfor ligger de i hver sin halvdel, i hver sin farve. */
-/* Står brættet på højkant, ligger spillerens halvdel til HØJRE i stedet
- * for nederst. Terningernes pladser skal følge med — ellers lander de
- * midt på brættet i stedet for hos den, der slog. */
-function drejet() {
-  return window.matchMedia('(orientation: portrait)').matches;
-}
-
-/* Den del af brættet, terningerne må lande på: altid spillerens egen
- * halvdel, uanset hvilken vej brættet står. Procent af feltet. */
+/* Den del af brættet, terningerne må lande på: spillerens egen halvdel,
+ * altså den nederste. Procent af feltet. */
 function egetRum() {
-  return drejet()
-    ? { x0: 52, x1: 90, y0: 8, y1: 88 }
-    : { x0: 8, x1: 88, y0: 55, y1: 86 };
+  return { x0: 8, x1: 88, y0: 55, y1: 86 };
 }
 
 function åbningsSteder() {
   const mig = visning;
-  if (drejet()) {
-    return [
-      { x: mig === 'A' ? 70 : 24, y: 60, ejer: 'A' },
-      { x: mig === 'A' ? 24 : 70, y: 60, ejer: 'B' },
-    ];
-  }
   return [
     { x: 66, y: mig === 'A' ? 66 : 22, ejer: 'A' },
     { x: 66, y: mig === 'A' ? 22 : 66, ejer: 'B' },
@@ -2856,6 +2841,14 @@ function startMedNavne() {
   if (ventendeForm === 'hotseat') HUSK.skriv('navn2', (el('navne-b').value || '').trim());
   startSpil(ventendeForm);
 }
+
+/* Vendes telefonen, skifter brættet form. Tegn det om, så terninger og
+ * brikker står rigtigt med det samme — men ikke midt i et kast. */
+let vendUr = null;
+window.addEventListener('resize', () => {
+  clearTimeout(vendUr);
+  vendUr = setTimeout(() => { if (!hånd && !brikGreb && !el('skaerm-spil').hidden) tegn(); }, 120);
+});
 
 document.querySelectorAll('[data-start]').forEach((b) => {
   b.addEventListener('click', () => spørgOmNavne(b.dataset.start));

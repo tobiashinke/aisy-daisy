@@ -289,29 +289,14 @@ let terningSteder = [{ x: 60, y: 66 }, { x: 74, y: 71 }];
 
 /* Åbningskastet er én terning til hver spiller, og man skal kunne se dem
  * samtidig. Derfor ligger de i hver sin halvdel, i hver sin farve. */
-/* Står brættet på højkant, ligger spillerens halvdel til HØJRE i stedet
- * for nederst. Terningernes pladser skal følge med — ellers lander de
- * midt på brættet i stedet for hos den, der slog. */
-function drejet() {
-  return window.matchMedia('(orientation: portrait)').matches;
-}
-
-/* Den del af brættet, terningerne må lande på: altid spillerens egen
- * halvdel, uanset hvilken vej brættet står. Procent af feltet. */
+/* Den del af brættet, terningerne må lande på: spillerens egen halvdel,
+ * altså den nederste. Procent af feltet. */
 function egetRum() {
-  return drejet()
-    ? { x0: 52, x1: 90, y0: 8, y1: 88 }
-    : { x0: 8, x1: 88, y0: 55, y1: 86 };
+  return { x0: 8, x1: 88, y0: 55, y1: 86 };
 }
 
 function åbningsSteder() {
   const mig = visning;
-  if (drejet()) {
-    return [
-      { x: mig === 'A' ? 70 : 24, y: 60, ejer: 'A' },
-      { x: mig === 'A' ? 24 : 70, y: 60, ejer: 'B' },
-    ];
-  }
   return [
     { x: 66, y: mig === 'A' ? 66 : 22, ejer: 'A' },
     { x: 66, y: mig === 'A' ? 22 : 66, ejer: 'B' },
@@ -1607,6 +1592,14 @@ function startMedNavne() {
   if (ventendeForm === 'hotseat') HUSK.skriv('navn2', (el('navne-b').value || '').trim());
   startSpil(ventendeForm);
 }
+
+/* Vendes telefonen, skifter brættet form. Tegn det om, så terninger og
+ * brikker står rigtigt med det samme — men ikke midt i et kast. */
+let vendUr = null;
+window.addEventListener('resize', () => {
+  clearTimeout(vendUr);
+  vendUr = setTimeout(() => { if (!hånd && !brikGreb && !el('skaerm-spil').hidden) tegn(); }, 120);
+});
 
 document.querySelectorAll('[data-start]').forEach((b) => {
   b.addEventListener('click', () => spørgOmNavne(b.dataset.start));

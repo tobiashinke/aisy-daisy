@@ -43,6 +43,15 @@ function tjek(navn, ok, ekstra) {
   tjek('og et navn til hjemmeskærmen',
     /apple-mobile-web-app-title/i.test(page));
 
+  console.log('\nSpillet spilles på langs');
+  // Et backgammonbræt er bredere end højt, en telefon på højkant er dobbelt
+  // så høj som bred. Stående beder vi om at få telefonen vendt i stedet for
+  // at presse brættet ned i en form, det ikke passer i.
+  tjek('der findes en vend-skærm', !!d.getElementById('vend'));
+  tjek('den siger hvad man skal gøre', /vend telefonen/i.test(d.getElementById('vend').textContent));
+  tjek('og brættet skjules i stående på en telefon',
+    /@media \(orientation: portrait\)[^{]*\{[^@]*#skaerm-spil > \.board[^}]*display: none/.test(page));
+
   console.log('\nMenuen');
   tjek('ingen scriptfejl', fejl.length === 0, fejl.join(' | '));
   tjek('menuen vises først', vis('skaerm-menu'));
