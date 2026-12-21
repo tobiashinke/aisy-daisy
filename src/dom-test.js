@@ -18,6 +18,9 @@ const dom = new JSDOM(
 );
 const w = dom.window, d = w.document;
 const vis = (id) => { const e = d.getElementById(id); return !!e && !e.hidden; };
+// Spillerne skriver selv deres navne, så testen må aflæse siden af navnet
+// og ikke gætte på "Spiller 1".
+const sideITur = () => (d.getElementById('turn-name').textContent === w.eval('NAVNE.A') ? 'A' : 'B');
 const vent = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let bestået = 0, fejlet = 0;
@@ -28,6 +31,17 @@ function tjek(navn, ok, ekstra) {
 
 (async () => {
   await vent(400);
+
+  console.log('\nSiden kan stå alene på sin egen adresse');
+  // page.html er kun indmaden — inde i Claude-appen sætter rammen hoved og
+  // doctype. På vores egen adresse er der ingen ramme, og uden viewport
+  // antager iPhone 980 px og skalerer hele spillet ned.
+  tjek('siden har en doctype', /^<!DOCTYPE html>/i.test(page));
+  tjek('og et tegnsæt', /<meta charset="utf-8">/i.test(page));
+  tjek('og en viewport, så telefonen ikke skalerer den ned',
+    /<meta name="viewport"[^>]*width=device-width/i.test(page));
+  tjek('og et navn til hjemmeskærmen',
+    /apple-mobile-web-app-title/i.test(page));
 
   console.log('\nMenuen');
   tjek('ingen scriptfejl', fejl.length === 0, fejl.join(' | '));
@@ -73,6 +87,8 @@ function tjek(navn, ok, ekstra) {
   tjek('man kan gå tilbage til menuen', vis('skaerm-menu'));
 
   console.log('\nRegelarket fra menuen');
+  tjek('reglerne er et tekstlink, ikke et af spillets valg',
+    d.getElementById('btn-rules').classList.contains('menu__link'));
   d.getElementById('btn-rules').click();
   tjek('arket åbner', vis('sheet'));
   tjek('alle afsnit er med', d.querySelectorAll('.sheet__body h3').length === 9);
@@ -81,53 +97,108 @@ function tjek(navn, ok, ekstra) {
 
   console.log('\nStart et spil');
   d.querySelector('[data-start="hotseat"]').click();
+  tjek('man bliver spurgt om navnene først', vis('skaerm-navne'));
+  d.getElementById('navne-a').value = 'Tobias';
+  d.getElementById('navne-b').value = 'Sofie';
+  d.getElementById('navne-start').click();
   await vent(300);
   tjek('spilskærmen vises', vis('skaerm-spil'));
   tjek('menuen er væk', !vis('skaerm-menu'));
   tjek('24 felter tegnet', d.querySelectorAll('.point').length === 24);
+  tjek('brættet står uden tal', d.querySelectorAll('.point__nr').length === 0);
   tjek('to ophøjninger', d.querySelectorAll('.ridge').length === 2);
   tjek('ingen betjeningslinje', !d.querySelector('.controls'));
   tjek('ingen turlog', !d.getElementById('log'));
   tjek('terningerne ligger på brættet', !!d.querySelector('.field .terninger .d3'));
-  tjek('to terninger', d.querySelectorAll('.terninger .d3').length === 2);
+  // Opgøret begynder med én terning: den, der skal slås nu. Modstanderens
+  // kommer først frem, når turen til at slå går videre.
+  tjek('opgøret begynder med én terning', d.querySelectorAll('.terninger .d3').length === 1,
+    String(d.querySelectorAll('.terninger .d3').length));
+  tjek('og den tilhører den, der skal slå',
+    d.querySelector('.terninger .d3').dataset.ejer === w.eval("åbning.kaster"));
   tjek('hver terning har seks sider', d.querySelectorAll('.terninger .d3')[0].querySelectorAll('.s').length === 6);
-  tjek('terningerne er ikke blanke fra start',
+  tjek('terningen er ikke blank fra start',
     +d.querySelectorAll('.terninger .d3')[0].dataset.v > 0,
     d.querySelectorAll('.terninger .d3')[0].dataset.v);
-  tjek('åbningskastet har én terning til hver spiller',
-    d.querySelectorAll('.terninger .d3').length === 2
-      && d.querySelectorAll('.terninger .d3--B').length === 1);
-  tjek('de to åbningsterninger ligger i hver sin halvdel', (() => {
-    const [a, b] = d.querySelectorAll('.terninger .d3');
-    return Math.abs(parseFloat(a.style.top) - parseFloat(b.style.top)) > 30;
-  })());
   tjek('ingen tomme terningefirkanter på brættet', d.querySelectorAll('.skygge').length === 0);
   tjek('de kan tages op', d.getElementById('dice').classList.contains('kan'));
   tjek('kast-knappen dukker op, når det er ens tur', vis('kast-knap'),
     d.getElementById('kast-knap').textContent);
 
   console.log('\nHvem starter — med de samme terninger');
+  // Uanset hvor mange terninger der ligger, kan man kun tage fat i sin egen
+  tjek('kun ens egen åbningsterning kan tages op', (() => {
+    const egne = [...d.querySelectorAll('.terninger .d3:not(.d3--fremmed)')];
+    return egne.length === 1 && egne[0].dataset.ejer === w.eval('åbning.kaster');
+  })());
+
+  // På delt skærm slår spillerne hver sin terning efter hinanden.
+  // Her samles, hvem der slog hvad, og hvor mange der var i luften.
+  // Tving et uafgjort opgør frem: begge terninger bliver 4
+  const rigtigRandom = w.Math.random;
+  w.Math.random = () => 0.5;
+  for (let i = 0; i < 2; i++) {
+    d.getElementById('kast-knap').click();
+    await vent(1600);
+  }
+  tjek('uafgjort opgør bliver sagt højt',
+    /lige mange/i.test(w.eval('game.log[game.log.length - 1] || ""')),
+    w.eval('game.log[game.log.length - 1] || "(intet)"'));
+  tjek('beskeden kom på skærmen',
+    /lige mange/i.test(d.getElementById('melding').textContent),
+    d.getElementById('melding').textContent);
+  tjek('ingen starter fundet ved uafgjort', !w.eval('åbning.afgjort'));
+  tjek('og opgøret begynder forfra hos spiller 1', w.eval('åbning.kaster') === 'A',
+    w.eval('åbning.kaster'));
+  w.Math.random = rigtigRandom;
+
+  const set = { iHånden: null, efter: null, slag: [], skjulteFremmede: 0 };
   const kastEnGang = async () => {
     const lag = d.getElementById('dice');
-    const terning = lag.querySelector('.d3');
+    const terning = lag.querySelector('.d3:not(.d3--fremmed)') || lag.querySelector('.d3');
     const ned = new w.Event('pointerdown', { bubbles: true });
     ned.clientX = 100; ned.clientY = 100; ned.pointerId = 1;
     Object.defineProperty(ned, 'target', { value: terning });
     lag.dispatchEvent(ned);
     await vent(80);
+    if (set.iHånden === null) set.iHånden = d.querySelectorAll('.kast-lag .flyver').length;
+    // Modstanderens allerede slåede terning skal blive liggende, mens
+    // man slår sin egen
+    set.skjulteFremmede += [...d.querySelectorAll('.terninger .d3')]
+      .filter((t) => t.dataset.ejer !== w.eval('åbning.kaster') && t.style.visibility === 'hidden').length;
     for (const [slags, x, y] of [['pointermove', 170, 70], ['pointerup', 190, 50]]) {
       const ev = new w.Event(slags, { bubbles: true });
       ev.clientX = x; ev.clientY = y; ev.pointerId = 1;
       lag.dispatchEvent(ev);
       await vent(60);
     }
+    if (set.efter === null) set.efter = d.querySelectorAll('.kast-lag .flyver').length;
+    set.slag.push([...d.querySelectorAll('.kast-lag .flyver .d3')]
+      .map((t) => (t.classList.contains('d3--B') ? 'B' : 'A')).join(''));
     await vent(1400);
   };
   let n = 0;
-  while (d.getElementById('turn-name').textContent === 'Hvem begynder?' && n++ < 25) await kastEnGang();
-  tjek('en starter er fundet', d.getElementById('turn-name').textContent !== 'Hvem begynder?',
+  while (!w.eval('åbning.afgjort') && n++ < 25) await kastEnGang();
+  tjek('en starter er fundet', w.eval('åbning.afgjort'),
     d.getElementById('turn-name').textContent);
   tjek('terningerne viser et resultat', +d.querySelector('.terninger .d3').dataset.v > 0);
+  tjek('man holder kun sin egen terning ved åbningen', set.iHånden === 1, set.iHånden);
+  tjek('modstanderens slåede terning bliver liggende imens',
+    set.skjulteFremmede === 0, set.skjulteFremmede);
+  tjek('på delt skærm slår hver spiller selv — ingen flyver med',
+    set.efter === 1, set.efter);
+  tjek('de to første slag er én terning til hver',
+    set.slag.slice(0, 2).join(',') === 'A,B', set.slag.join(','));
+  tjek('brættet vendte sig, så den der skulle slå sad nederst',
+    set.slag.length >= 2, set.slag.join(','));
+  tjek('resultatet bliver liggende — én terning i hver farve',
+    d.querySelectorAll('.terninger .d3').length === 2
+      && d.querySelectorAll('.terninger .d3--B').length === 1);
+  tjek('og én i hver halvdel', (() => {
+    const [a, b] = d.querySelectorAll('.terninger .d3');
+    return Math.abs(parseFloat(a.style.top) - parseFloat(b.style.top)) > 20;
+  })());
+  tjek('man kan kaste videre med det samme', vis('kast-knap'));
 
   console.log('\nBakkerne');
   tjek('alle 15 brikker vises', d.querySelectorAll('#pool-A .kant').length === 15);
@@ -140,6 +211,7 @@ function tjek(navn, ok, ekstra) {
   console.log('\nDelt skærm: brættet vender med turen');
   const nederstFelter = () => [...d.querySelectorAll('.row')[1].querySelectorAll('.point')]
     .map((p) => +p.dataset.phys);
+  await vent(600);   // lad en igangværende vending falde på plads først
   const førVending = nederstFelter().join(',');
   const iTur = () => d.getElementById('turn-name').textContent;
   const spillerFør = iTur();
@@ -153,17 +225,62 @@ function tjek(navn, ok, ekstra) {
     if (d.getElementById('dice').classList.contains('kan')) { await kastEnGang(); continue; }
     break;
   }
+  const egne = () => {
+    const t = [...d.querySelectorAll('.terninger .d3:not(.forsvinder)')];
+    const nu = sideITur();
+    return { antal: t.length, fremmede: t.filter((x) => x.dataset.ejer !== nu).length };
+  };
+  // Lige efter turskiftet må der ikke ligge terninger i den forriges farve
+  tjek('ingen fremmede terninger i turskiftet', egne().fremmede === 0, JSON.stringify(egne()));
   await vent(900);
   tjek('turen gik videre til den anden spiller', iTur() !== spillerFør, `${spillerFør} -> ${iTur()}`);
+  tjek('den nye spillers terninger er kommet frem', egne().antal > 0 && egne().fremmede === 0,
+    JSON.stringify(egne()));
   tjek('brættet har vendt sig', nederstFelter().join(',') !== førVending);
   // Hvem der startede er tilfældigt, så forventningen udledes af, hvem der har tur
-  const side = iTur() === 'Spiller 1' ? 'A' : 'B';
+  const side = sideITur();
   tjek('spillerens egen indslagssektion ligger nederst',
     nederstFelter()[0] === (side === 'A' ? 0 : 23), `side ${side}, felt ${nederstFelter()[0]}`);
   tjek('spillerens egen udslagsbakke ligger øverst',
     d.querySelectorAll('.row')[0].querySelector('.ridge').id === 'off-' + side);
   tjek('spillerens egen bunke ligger nederst',
     d.querySelector('.rail').lastElementChild.id === 'pool-' + side);
+
+  console.log('\nBrikken må ramme ved siden af');
+  {
+    const felt = { left: 100, right: 127, top: 200, bottom: 301, width: 27, height: 101 };
+    const af = (x, y) => Math.round(w.afstandTilFelt({ x, y }, felt));
+    tjek('inde i feltet er afstanden nul', af(110, 250) === 0, af(110, 250));
+    tjek('ved siden af måles der til kanten', af(147, 250) === 20, af(147, 250));
+    tjek('over feltet måles der til kanten', af(110, 180) === 20, af(110, 180));
+    tjek('på skrå måles der til hjørnet', af(147, 180) === 28, af(147, 180));
+    tjek('et felt uden mål er uendeligt væk', w.afstandTilFelt({ x: 0, y: 0 }, null) === Infinity);
+  }
+
+  console.log('\nTerningen må aldrig gøres gennemsigtig');
+  // Gennemsigtighed under 1 slår 3D fra på det element, den sidder på.
+  // Sad den på terningen, faldt kuben sammen til en streg midt i toningen.
+  const regler = [...page.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, vælger, krop]) => /\.d3\b/.test(vælger)
+      && /(^|[;\s])opacity\s*:/.test(krop)
+      && !/opacity\s*:\s*1\b/.test(krop))
+    .map(([, vælger]) => vælger.trim().replace(/\s+/g, ' '));
+  tjek('ingen regel tonede selve terningen ned', regler.length === 0, regler.join(' | '));
+  tjek('toningen ligger på laget i stedet', /\.terninger\.forsvinder\s*\{[^}]*opacity/.test(page));
+
+  console.log('\nTerningerne dækker ikke hinanden eller brikkerne');
+  const rum = { x0: 0, x1: 300, y0: 0, y1: 100 };
+  let værst = Infinity;
+  for (const [x, y] of [[0, 0], [300, 100], [0, 100], [300, 0], [150, 50], [-80, -80], [500, 300]]) {
+    const a = w.klem({ x, y }, rum);
+    const b = w.fritSted(a, [a], 36, rum);
+    værst = Math.min(værst, Math.hypot(a.x - b.x, a.y - b.y));
+  }
+  tjek('to terninger holder afstand, også helt ude i hjørnerne', værst >= 35, Math.round(værst));
+
+  const lagOver = (a, b) => (+w.getComputedStyle(d.querySelector(a)).zIndex || 0)
+    > (+w.getComputedStyle(d.querySelector(b)).zIndex || 0);
+  tjek('terningerne ligger over brikkerne', lagOver('.terninger', '.stack'));
 
   console.log('\nTilbage til menuen og ind igen');
   d.getElementById('btn-menu').click();
@@ -183,12 +300,16 @@ function tjek(navn, ok, ekstra) {
   tjek('terningerne er i hånden', !!d.querySelector('.kast-lag'));
   tjek('de er løftet fra brættet',
     d.querySelector('.terninger .d3').style.visibility === 'hidden');
+  // Slippet sker UDEN FOR terningelaget, som det gør på en telefon: når
+  // terningerne er taget op, er de skjult, og fingeren er over et andet
+  // lag. Lander slippet ikke, bliver grebet hængende for altid.
   for (const [slags, x, y] of [['pointermove', 260, 180], ['pointerup', 300, 220]]) {
     const ev = new w.Event(slags, { bubbles: true });
     ev.clientX = x; ev.clientY = y; ev.pointerId = 1;
-    lag.dispatchEvent(ev);
+    d.body.dispatchEvent(ev);
     await vent(60);
   }
+  tjek('grebet blev sluppet, selv om fingeren slap uden for laget', !w.eval('!!greb || holder'));
   await vent(1500);
   tjek('hånden er væk igen', !d.querySelector('.kast-lag'));
   tjek('terningerne ligger på brættet igen',
@@ -204,10 +325,15 @@ function tjek(navn, ok, ekstra) {
     return b.length > 0;
   })());
   tjek('kast-knappen er væk, mens der er træk at bruge', !vis('kast-knap'));
+  // Sammenlign med spillerens faktiske navn, ikke med "Spiller 2":
+  // spillerne skriver selv deres navne.
   tjek('terningerne har spillerens farve',
     d.querySelector('.terninger .d3').classList.contains('d3--B')
-      === (d.getElementById('turn-name').textContent === 'Spiller 2'),
+      === (d.getElementById('turn-name').textContent === w.eval('NAVNE.B')),
     d.getElementById('turn-name').textContent + ' / ' + d.querySelector('.terninger .d3').className);
+  tjek('de indtastede navne bruges i spillet',
+    [w.eval('NAVNE.A'), w.eval('NAVNE.B')].join('/') === 'Tobias/Sofie',
+    [w.eval('NAVNE.A'), w.eval('NAVNE.B')].join('/'));
 
   const kilde = d.querySelector('.rail .tray.is-source');
   tjek('spillerens bakke er markeret', !!kilde, kilde ? kilde.id : 'ingen');
