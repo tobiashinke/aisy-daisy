@@ -19,6 +19,7 @@ Reglerne er familiens egne og ligger i appen under **Spilleregler**.
 | `api/` | Serverruterne |
 | `lib/` | Fælles serverlogik og en kopi af motoren |
 | `supabase/skema.sql` | Databasen |
+| `api/vaagen.js` | Rører databasen én gang i døgnet, så Supabase ikke sætter den på pause |
 
 ### Byg og test
 
@@ -26,7 +27,7 @@ Reglerne er familiens egne og ligger i appen under **Spilleregler**.
 npm install
 node src/byg.js      # sætter engine + store + ui ind i page.html -> index.html
 node src/test.js     # 47 regeltests
-node src/dom-test.js # 21 tests af hele siden i en hovedløs browser
+node src/dom-test.js # 93 tests af hele siden i en hovedløs browser
 ```
 
 `index.html` bliver skrevet af `byg.js`. Retter man direkte i den, forsvinder
@@ -49,6 +50,12 @@ Hent derefter under **Project Settings → API**:
 > `service_role` omgår alle adgangsregler. Den må kun ligge i Vercel og i din
 > egen `.env.local`. Aldrig i en side, aldrig i et commit.
 
+Free-planen er rigelig: to spillere fylder ingenting. Men et gratis projekt
+sættes på pause efter en uge uden aktivitet, og så holder spillet op med at
+virke, indtil nogen starter det igen. Derfor kører `api/vaagen.js` som
+cron-job én gang i døgnet og læser én række. Det er nok til at holde
+projektet vågent.
+
 ### 2. Vercel
 
 Forbind repoet. Der er ingen byggeproces — Vercel serverer `index.html` som
@@ -60,6 +67,10 @@ Læg de to værdier ind under **Settings → Environment Variables**:
 SUPABASE_URL
 SUPABASE_SERVICE_ROLE_KEY
 ```
+
+Cron-jobbet står i `vercel.json` og kører af sig selv. Vil man lukke ruten
+for andre end Vercel, kan man sætte `CRON_SECRET` — så kræver den den nøgle.
+Uden den er ruten åben, men den læser kun én række og skriver intet.
 
 ### 3. Lokalt
 

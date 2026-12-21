@@ -15,5 +15,11 @@
         }
       ]
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/vaagen",
+      "schedule": "0 5 * * *"
+    }
   ]
 }
