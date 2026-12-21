@@ -1316,6 +1316,10 @@ function vurder(m, spiller) {
   return s;
 }
 
+/* Hvor længe computeren venter, så man kan nå at se, hvad den gør. */
+const AI_FØR_KAST = 800;      // efter turen er gået videre, før den slår
+const AI_MELLEM_TRÆK = 1000;  // 600 ms glidning + 400 ms til at nå at se det
+
 function planlægAI() {
   if (aiUr || låst || game.winner) return;
   if (!åbning.afgjort) {
@@ -1327,7 +1331,11 @@ function planlægAI() {
     aiUr = setTimeout(() => { aiUr = null; afslutÅbning(); planlægAI(); }, 1300);
     return;
   }
-  aiUr = setTimeout(aiTræk, tilstand === 'auto' ? 260 : 520);
+  // Computeren skal kunne følges med øjnene. En brik er 600 ms om at
+  // glide på plads, så 520 ms betød, at næste træk begyndte, før det
+  // forrige var landet — og en dobbelt blev til fire træk oven i hinanden.
+  const skalKaste = game.turn.stage === 'await-roll' || game.turn.stage === 'await-roll-one';
+  aiUr = setTimeout(aiTræk, tilstand === 'auto' ? 300 : (skalKaste ? AI_FØR_KAST : AI_MELLEM_TRÆK));
 }
 
 function aiTræk() {
