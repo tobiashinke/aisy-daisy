@@ -265,6 +265,11 @@ function tjek(navn, ok, ekstra) {
   tjek('den nye spillers terninger er kommet frem', egne().antal > 0 && egne().fremmede === 0,
     JSON.stringify(egne()));
   tjek('brættet har vendt sig', nederstFelter().join(',') !== førVending);
+  // anvendVisning() flytter bakkerne om, når brættet vender. Uden en
+  // eksplicit placering skubbede de menuknappen op øverst hver gang.
+  tjek('menuknappen blev liggende mellem bakkerne efter vendingen',
+    [...d.querySelector('.rail').children].map((c) => c.id)[1] === 'btn-menu',
+    [...d.querySelector('.rail').children].map((c) => c.id).join(','));
   // Hvem der startede er tilfældigt, så forventningen udledes af, hvem der har tur
   const side = sideITur();
   tjek('spillerens egen indslagssektion ligger nederst',
@@ -295,6 +300,29 @@ function tjek(navn, ok, ekstra) {
     .map(([, vælger]) => vælger.trim().replace(/\s+/g, ' '));
   tjek('ingen regel tonede selve terningen ned', regler.length === 0, regler.join(' | '));
   tjek('toningen ligger på laget i stedet', /\.terninger\.forsvinder\s*\{[^}]*opacity/.test(page));
+  // filter gør nøjagtig det samme som opacity: det slår 3D fra på sit eget
+  // element. Glødet, der kalder på en, skal derfor ligge på FLADERNE.
+  const filtre = [...page.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, vælger, krop]) => /\.d3\b(?![^,{]*\.s\b)/.test(vælger)
+      && /(^|[;\s])filter\s*:/.test(krop)
+      && !/filter\s*:\s*none/.test(krop))
+    .map(([, vælger]) => vælger.trim().replace(/\s+/g, ' '));
+  tjek('ingen regel lægger et filter på selve terningen', filtre.length === 0, filtre.join(' | '));
+
+  console.log('\nBrættet har hele skærmens højde');
+  // Linjen over brættet er væk: ingen kast-knap, intet navn. Terningerne
+  // skal derfor selv sige, at man er på — cursor: grab gør intet på en telefon.
+  tjek('terningerne kalder synligt, når man kan slå',
+    /\.terninger\.kan[^{]*\.s\s*\{[^}]*animation:\s*kalder/.test(page));
+  // Kaldet må hverken tone terningen ned eller lægge sig på dens kasse:
+  // det første slår 3D fra, det andet vipper med kuben og bliver en streg.
+  tjek('kaldet er en baggrundsfarve på fladerne',
+    /@keyframes kalder \{[^}]*background/.test(page)
+    && !/@keyframes kalder \{[^}]*(filter|opacity|box-shadow)\s*:/.test(page));
+  tjek('brættet har ikke længere et loft på højden', !/max-height:\s*76vh/.test(page));
+  const skinneBørn = () => [...d.querySelector('.rail').children].map((c) => c.id);
+  tjek('menuknappen ligger mellem de to bakker',
+    skinneBørn()[1] === 'btn-menu', skinneBørn().join(','));
 
   console.log('\nTerningerne dækker ikke hinanden eller brikkerne');
   const rum = { x0: 0, x1: 300, y0: 0, y1: 100 };

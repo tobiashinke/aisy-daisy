@@ -202,7 +202,25 @@ body {
    ud under skærmkanten. */
 #skaerm-spil { display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 0; }
 @media (max-width: 720px) { #skaerm-spil { gap: 14px; } }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* Linjen over brættet er væk, så hele skærmens højde er brættets. Den
+   står der stadig for skærmlæsere: hvis tur det er, og en kast-knap for
+   den, der ikke kan trække terningerne med fingeren. */
+.bar {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.bar:focus-within {
+  position: static; width: auto; height: auto; margin: 0; clip-path: none;
+  display: flex; align-items: center; gap: 10px; justify-content: center;
+}
+
+/* Menuknappen sidder nu i et lille felt mellem de to bakker */
+.rail__menu {
+  appearance: none; font: inherit; cursor: pointer; color: var(--dæmpet);
+  background: var(--flade); border: 1px solid var(--linje); border-radius: 8px;
+  padding: 0; font-size: 17px; line-height: 1; height: 26px;
+}
+.rail__menu:hover { color: var(--ink); }
 .bar__knap {
   appearance: none; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
   background: var(--flade); border: 1px solid var(--linje); color: var(--ink);
@@ -221,9 +239,9 @@ body {
   display: grid; grid-template-columns: clamp(38px, 4.4vw, 56px) 1fr; gap: 10px;
   background: var(--flade); border: 1px solid var(--linje);
   border-radius: 18px; padding: 10px; touch-action: none;
-  flex: 1; min-height: 0; max-height: 76vh;
+  flex: 1; min-height: 0;
 }
-.rail { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; min-width: 0; }
+.rail { display: grid; grid-template-rows: 1fr auto 1fr; gap: 8px; min-width: 0; }
 .field {
   display: grid; grid-template-rows: 1fr 1fr; gap: 0;
   background: var(--flade); border-radius: 12px; min-width: 0;
@@ -289,8 +307,8 @@ body {
 /* En hårfin afstand mellem trekanterne, så de ikke løber sammen */
 .point__tri { position: absolute; inset: 0 1.5px; background: var(--felt-a); transition: opacity .18s; }
 .point--alt .point__tri { background: var(--felt-b); }
-.point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 94%); }
-.point--op .point__tri { clip-path: polygon(50% 6%, 100% 100%, 0 100%); }
+.point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 86%); }
+.point--op .point__tri { clip-path: polygon(50% 14%, 100% 100%, 0 100%); }
 
 
 /* Prikken, der viser et muligt træk, lå før i et lyst bånd uden for
@@ -396,6 +414,26 @@ body {
 .terninger { position: absolute; inset: 0; pointer-events: none; z-index: 4; perspective: 900px; }
 .d3 { touch-action: none; }   /* browseren må ikke overtage grebet undervejs */
 .terninger.kan { cursor: grab; }
+/* Kast-knappen var før den tydeligste besked om, at man er på. Nu hvor
+   den er væk, skal terningerne selv sige det. Det kan hverken være et
+   filter eller en opacity (begge slår 3D fra på deres eget element), og
+   heller ikke en skygge om terningen: den bærer kubens rotation, så
+   skyggen ses fra kanten og bliver til en streg. Men en baggrundsfarve
+   ligger i fladens eget plan og ses, uanset hvordan kuben vender. */
+.terninger.kan .d3:not(.d3--fremmed) .s { animation: kalder 2s ease-in-out infinite; }
+.terninger.kan .d3--B:not(.d3--fremmed) .s { animation-name: kalder-mørk; }
+@keyframes kalder {
+  0%, 56%, 100% { background: var(--lys); }
+  78% { background: #f6cf86; }
+}
+@keyframes kalder-mørk {
+  0%, 56%, 100% { background: var(--mørk); }
+  78% { background: #a17a28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .terninger.kan .d3:not(.d3--fremmed) .s { animation: none; background: #f6cf86; }
+  .terninger.kan .d3--B:not(.d3--fremmed) .s { background: #a17a28; }
+}
 /* Ved åbningen kaster hver spiller sin egen terning — modstanderens
    kan man ikke tage fat i, og den lyser derfor ikke op. */
 .terninger.kan .d3--fremmed { cursor: default; }
@@ -526,9 +564,12 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
      begyndte at fylde skærmen. */
   .board { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .rail {
-    grid-template-rows: none; grid-template-columns: 1fr 1fr;
+    /* Menuknappen ligger mellem bakkerne her også. Med to spalter ville
+       den falde ned i en ny række og sprænge højden. */
+    grid-template-rows: none; grid-template-columns: 1fr auto 1fr;
     height: clamp(46px, 8vh, 78px);
   }
+  .rail__menu { height: auto; width: 30px; }
 
   /* Holderen ligger nu på tværs, så brikkerne rejser sig og står på kant */
   .tray__pieces { flex-direction: row; align-items: stretch; }
@@ -645,7 +686,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     </div>
 
     <div class="bar">
-      <button class="bar__knap" id="btn-menu" type="button">‹ Menu</button>
       <div class="turn"><span class="dot dot--A" id="turn-dot"></span><span class="turn__navn" id="turn-name">Spiller 1</span></div>
       <button class="kast-knap" id="kast-knap" type="button" hidden>Kast</button>
     </div>
@@ -660,6 +700,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <button class="tray" id="pool-B" type="button" aria-label="Spiller 2's brikker">
           <span class="tray__pieces"></span>
         </button>
+        <button class="rail__menu" id="btn-menu" type="button" aria-label="Tilbage til menuen">‹</button>
         <button class="tray" id="pool-A" type="button" aria-label="Spiller 1's brikker">
           <span class="tray__pieces"></span>
         </button>

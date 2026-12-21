@@ -127,6 +127,10 @@ function anvendVisning() {
   // Den ventende bunke ligger ved ens egen indslagssektion, altså nederst
   const skinne = document.querySelector('.rail');
   skinne.appendChild(el('pool-' + Engine.other(visning)));
+  // Menuknappen skal blive liggende mellem de to bakker. Uden denne linje
+  // skubber de to appendChild nedenfor den op øverst, hver gang brættet
+  // vender.
+  skinne.appendChild(el('btn-menu'));
   skinne.appendChild(el('pool-' + visning));
 }
 
