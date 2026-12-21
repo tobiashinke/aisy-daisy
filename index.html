@@ -29,19 +29,14 @@
   --ok: #2f9e68;
   --rød: #d2553c;
 
-  /* Brættet er det eneste sted med farve. Et rigtigt bræt kendes på
-     dybden: en ramme med tykkelse, en nedsænket bund og en hævet bro i
-     midten. Farverne er varme som træ, men flade — ingen årer, ingen filt. */
-  --ramme: #6d523c;      /* rammen omkring brættet */
-  --ramme-kant: #513c2b;
-  --plade: #33281e;      /* brættets bund */
-  --felt-a: #e9d8bd;     /* lyse felter */
-  --felt-b: #8f6a49;     /* mørke felter */
-  --bro: #4d3b2b;        /* ophøjningen i midten */
-  --holder: #2a2118;     /* brikholderen — dybere end rammen */
+  --plade: #e7eaee;      /* brættets bund */
+  --felt-a: #d5dae1;     /* lyse felter */
+  --felt-b: #bfc7d1;     /* mørke felter */
+  --bro: #ccd2da;        /* ophøjningen i midten */
+  --holder: #dadee4;     /* brikholderen — dybere end fladen, så lyse brikker ses */
 
-  --lys: #f6ecdd;        /* spiller 1's brikker */
-  --mørk: #241c15;       /* spiller 2's brikker */
+  --lys: #ffffff;        /* spiller 1's brikker */
+  --mørk: #20242a;       /* spiller 2's brikker */
 
   --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   /* Brikken skal kunne stå fem i en stak i et felt. Derfor begrænses den
@@ -54,18 +49,16 @@
   :root:not([data-theme="light"]) {
     --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
     --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
-    --ramme: #4a3728; --ramme-kant: #30241a;
-    --plade: #221a13; --felt-a: #c9b494; --felt-b: #6d5035; --bro: #35281d;
-    --holder: #19130e; --lys: #e8dcc8; --mørk: #14100c;
+    --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #2c323a;
+    --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
   --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
-  --ramme: #4a3728; --ramme-kant: #30241a;
-  --plade: #221a13; --felt-a: #c9b494; --felt-b: #6d5035; --bro: #35281d;
-  --holder: #19130e; --lys: #e8dcc8; --mørk: #14100c;
+  --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #2c323a;
+  --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
   color-scheme: dark;
 }
 
@@ -208,30 +201,16 @@ body {
 .board {
   /* Holderen skal kun være så bred som en brik. Resten er brættets. */
   display: grid; grid-template-columns: clamp(38px, 4.4vw, 56px) 1fr; gap: 10px;
-  background: var(--ramme); border: 1px solid var(--ramme-kant);
-  border-radius: 14px; padding: 11px; touch-action: none;
+  background: var(--flade); border: 1px solid var(--linje);
+  border-radius: 18px; padding: 10px; touch-action: none;
   flex: 1; min-height: 0; max-height: 76vh;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 2px 10px rgba(0,0,0,.22);
 }
 .rail { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; min-width: 0; }
 .field {
   display: grid; grid-template-rows: 1fr 1fr; gap: 0;
-  background: var(--plade); border-radius: 6px; padding: 0; min-width: 0;
+  background: var(--plade); border-radius: 12px; padding: 0; min-width: 0;
   min-height: 0; position: relative; overflow: hidden;
-  /* bunden ligger nede i rammen */
-  box-shadow: inset 0 2px 6px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.35);
 }
-
-/* Ruden midt i hver halvdel. Den sidder i båndet mellem de to rækkers
-   spidser, hvor der alligevel ikke kommer brikker. */
-.field::before, .field::after {
-  content: ''; position: absolute; top: 50%; width: 15%; height: 15%;
-  transform: translate(-50%, -50%);
-  background: var(--felt-b); opacity: .55; pointer-events: none;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-.field::before { left: 24%; }
-.field::after  { left: 77%; }
 .row { display: grid; grid-template-columns: repeat(6, 1fr) clamp(26px, 3.6vw, 40px) repeat(6, 1fr); min-width: 0; }
 
 .point {
@@ -243,34 +222,21 @@ body {
 .point--op { justify-content: flex-end; }
 .point__tri { position: absolute; inset: 0; background: var(--felt-a); transition: opacity .18s; }
 .point--alt .point__tri { background: var(--felt-b); }
-/* Trekanterne stopper et stykke fra midten, som på et rigtigt bræt.
-   Båndet imellem er der, ruden ligger, og terningerne lander. */
-.point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 80%); }
-.point--op .point__tri  { clip-path: polygon(50% 20%, 100% 100%, 0 100%); }
+.point--ned .point__tri { clip-path: polygon(0 0, 100% 0, 50% 94%); }
+.point--op .point__tri { clip-path: polygon(50% 6%, 100% 100%, 0 100%); }
 
 
-.stack { display: flex; flex-direction: column; gap: 0; z-index: 1; padding: 3px 0; align-items: center; width: 100%; }
+.stack { display: flex; flex-direction: column; gap: 1px; z-index: 1; padding: 4px 0; align-items: center; }
 .point--op .stack { flex-direction: column-reverse; }
-
-/* Brikken på brættet er næsten så bred som feltets fod — som en rigtig
-   brik. Fem af dem er længere end feltet, så de lapper ind over hinanden
-   og skyder ud i båndet på midten. Det er også dét, der sker på et bræt. */
-.point .piece { width: 82%; height: auto; aspect-ratio: 1; }
-.point--ned .stack .piece + .piece { margin-top: -34%; }
-.point--op  .stack .piece + .piece { margin-bottom: -34%; }
 
 .piece {
   display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
   background: var(--lys);
-  box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.22), inset 0 -2px 4px rgba(0,0,0,.12),
-              0 2px 4px rgba(0,0,0,.35);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), inset 0 -2px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.18);
 }
-/* Den mørke brik ligger på en mørk bund. Uden en tydelig kant forsvinder
-   den — især i mørk tilstand. */
 .piece--B {
   background: var(--mørk);
-  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.3), inset 0 -2px 4px rgba(0,0,0,.5),
-              0 2px 5px rgba(0,0,0,.5);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -2px 3px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.3);
 }
 .piece--fly { position: fixed; z-index: 50; transition: transform .34s cubic-bezier(.3,.8,.3,1); pointer-events: none; }
 
@@ -299,10 +265,6 @@ body {
 .ridge {
   appearance: none; font: inherit; color: inherit;
   background: var(--bro); border: 0; margin: 0; padding: 5px 3px;
-  /* Kanterne kun i siderne: broen er ét stykke, selv om den er bygget af
-     to halvdele — en søm tværs over midten ville afsløre det */
-  box-shadow: inset 1px 0 0 rgba(0,0,0,.45), inset -1px 0 0 rgba(0,0,0,.45),
-              0 0 10px rgba(0,0,0,.4);
   display: flex; flex-direction: column; gap: 3px; align-items: stretch;
   justify-content: flex-start; min-width: 0; cursor: default;
 }
