@@ -76,25 +76,32 @@ function tjek(navn, ok, ekstra) {
   d.getElementById('btn-online').click();
   await vent(80);
   tjek('opsætningsskærmen vises', vis('skaerm-online'));
-  tjek('der er et navnefelt', !!d.getElementById('navn-felt'));
+  // Navnet står i indstillingerne, ikke her. Skærmen siger bare hvem man
+  // spiller som, og de to veje skal se lige vigtige ud.
+  tjek('skærmen siger, hvem man spiller som', !!d.getElementById('mit-navn'));
+  tjek('og man kan skifte navn derfra', !!d.getElementById('skift-navn'));
+  tjek('der er intet navnefelt at udfylde først', !d.getElementById('navn-felt'));
   tjek('der er et kodefelt', !!d.getElementById('kode-felt'));
+  tjek('de to veje står side om side og har hver sin overskrift',
+    d.querySelectorAll('.to-veje .vej').length === 2
+    && d.querySelectorAll('.to-veje .vej__titel').length === 2);
+  tjek('deltag-knappen er lige så fremhævet som opret',
+    d.getElementById('btn-deltag').className === d.getElementById('btn-opret').className,
+    d.getElementById('btn-deltag').className + ' / ' + d.getElementById('btn-opret').className);
 
   tjek('uden server siger skærmen hvorfor',
-    /eget link/i.test(d.getElementById('online-fejl').textContent),
+    /serveren/i.test(d.getElementById('online-fejl').textContent),
     d.getElementById('online-fejl').textContent);
   tjek('og knapperne er slået fra',
     d.getElementById('btn-opret').disabled && d.getElementById('btn-deltag').disabled);
 
-  // Lad som om serveren er der, og prøv validering af felterne
+  // Et manglende navn må ikke spærre for at komme i gang
+  tjek('uden et gemt navn spiller man som Spiller 1',
+    w.eval("mitNavn()") === 'Spiller 1', w.eval("mitNavn()"));
+
+  // Lad som om serveren er der, og prøv validering af koden
   d.getElementById('btn-opret').disabled = false;
   d.getElementById('btn-deltag').disabled = false;
-  d.getElementById('btn-opret').click();
-  await vent(120);
-  tjek('uden navn kommer der en besked',
-    /navn/i.test(d.getElementById('online-fejl').textContent),
-    d.getElementById('online-fejl').textContent);
-
-  d.getElementById('navn-felt').value = 'Tobias';
   d.getElementById('kode-felt').value = 'ABC';
   d.getElementById('btn-deltag').click();
   await vent(120);
@@ -142,8 +149,16 @@ function tjek(navn, ok, ekstra) {
   console.log('\nRegelarket fra menuen');
   tjek('fortsæt-knappen er fremhævet, ikke et af de tre valg',
     d.getElementById('btn-continue').classList.contains('valg--fortsaet'));
-  tjek('reglerne er et tekstlink, ikke et af spillets valg',
-    d.getElementById('btn-rules').classList.contains('menu__link'));
+  // Indstillinger og regler står som to runde knapper under de tre valg,
+  // så de ikke ligner en fjerde måde at spille på.
+  tjek('reglerne er en rund knap, ikke et af spillets valg',
+    d.getElementById('btn-rules').classList.contains('ikonknap'));
+  tjek('og den står sammen med indstillingerne under valgene',
+    d.getElementById('btn-rules').parentElement.classList.contains('menu__ikoner')
+    && d.getElementById('btn-ind').parentElement.classList.contains('menu__ikoner'));
+  tjek('begge runde knapper har et navn, selv om de kun viser et ikon',
+    !!d.getElementById('btn-rules').getAttribute('aria-label')
+    && !!d.getElementById('btn-ind').getAttribute('aria-label'));
   d.getElementById('btn-rules').click();
   tjek('arket åbner', vis('sheet'));
   tjek('alle afsnit er med', d.querySelectorAll('.sheet__body h3').length === 9);

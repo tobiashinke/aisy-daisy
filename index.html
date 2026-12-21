@@ -186,6 +186,25 @@ body {
 #kode-felt { text-transform: uppercase; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
 
 .act.stor { width: 100%; padding: 14px 18px; font-size: 16px; border-radius: 12px; }
+.spiller-som { font-size: 13.5px; color: var(--dæmpet); margin: 0 0 4px; }
+.spiller-som b { color: var(--ink); }
+.spiller-som .menu__link { display: inline; font-size: 13.5px; margin: 0 0 0 8px; padding: 0; }
+
+/* To lige veje. Før stod navnefeltet øverst og "deltag" nederst som en
+   svagere knap — og så troede folk ikke, de kunne deltage. */
+.to-veje { display: grid; gap: 14px; }
+/* Opsætningsskærme er smalle formularer. Onlineskærmen har to veje ved
+   siden af hinanden og skal derfor have hele bredden i liggende — ellers
+   bliver spalterne for smalle, og siden kan rulles. */
+@media (orientation: landscape) and (min-width: 640px) {
+  #skaerm-online, #skaerm-indstillinger { max-width: none; gap: 8px; padding-block: 4px 8px; }
+  #skaerm-online .opsaet__titel, #skaerm-indstillinger .opsaet__titel { font-size: 21px; }
+  .to-veje { grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 56px); }
+}
+.vej { display: grid; gap: 8px; align-content: start; }
+.vej__titel { font-size: 15.5px; font-weight: 700; margin: 0; }
+.vej__under { font-size: 13px; color: var(--dæmpet); margin: -4px 0 2px; }
+
 .eller { display: flex; align-items: center; gap: 12px; color: var(--dæmpet); font-size: 12px; }
 .eller::before, .eller::after { content: ''; flex: 1; height: 1px; background: var(--linje); }
 
@@ -609,17 +628,15 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 /* ---------------------------------------------------------------- indstillinger */
-/* Tandhjulet sidder i menuens øverste venstre hjørne. Til højre står
-   valgene helt oppe i liggende visning, så dér ville det støde ind i dem. */
-.tandhjul {
-  position: absolute; top: 0; left: 0;
+/* Indstillinger og regler står som to runde knapper under de tre valg */
+.menu__ikoner { display: flex; gap: 10px; margin: 14px 0 0; }
+.ikonknap {
   appearance: none; cursor: pointer; color: var(--dæmpet);
   background: var(--flade); border: 1px solid var(--linje);
-  border-radius: 999px; width: 34px; height: 34px;
-  display: grid; place-items: center; padding: 0;
+  border-radius: 999px; width: 38px; height: 38px;
+  display: grid; place-items: center; padding: 0; flex: none;
 }
-.tandhjul:hover { color: var(--ink); }
-.menu { position: relative; }
+.ikonknap:hover { color: var(--ink); border-color: var(--dæmpet); }
 
 .felt__maerkat { font-size: 13.5px; font-weight: 600; margin: 18px 0 8px; color: var(--ink); }
 
@@ -648,6 +665,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 .braetvalg__prove--neutral { --p-bund: #e7eaee; --p-a: #cfd6df; --p-b: #e9edf2; }
 .braetvalg__prove--klassisk { --p-bund: #0f6b43; --p-a: #b4392f; --p-b: #f1ece0; }
 
+
 /* Det klassiske bræt. Står sidst, for de mørke regler sætter de samme
    variabler med samme specificitet, og dér vinder den sidste. */
 :root[data-braet="klassisk"] {
@@ -656,7 +674,20 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   --felt-b: #b4392f;     /* røde felter */
   --bro: #0b5435;        /* ophøjningen i midten */
   --prik: #f6e7b8;       /* markeringen skal kunne ses på grønt */
+  --lys: #fdfaf3;        /* hvide brikker */
+  --mørk: #d2453a;       /* røde brikker */
 }
+/* Brikkerne er nu i samme to farver som felterne, så de har brug for en
+   mørk kant for ikke at forsvinde ind i feltet, de står på. */
+:root[data-braet="klassisk"] .piece {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3), inset 0 -2px 3px rgba(0, 0, 0, .14),
+              0 1px 3px rgba(0, 0, 0, .35);
+}
+:root[data-braet="klassisk"] .piece--B {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .38), inset 0 -2px 3px rgba(0, 0, 0, .28),
+              0 1px 3px rgba(0, 0, 0, .4);
+}
+:root[data-braet="klassisk"] .kant--B { box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .3), 0 1px 1px rgba(0, 0, 0, .2); }
 </style>
 
 <div class="wrap">
@@ -676,19 +707,21 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <b>Online med venner</b><small id="online-sub">Spil med hinanden, hvor I end er</small>
       </button>
       <button class="valg" type="button" data-start="hotseat">
-        <b>På skift</b><small>Send den samme skærm rundt mellem jer</small>
+        <b>På skift</b><small>I deler én telefon og skiftes</small>
       </button>
       <button class="valg" type="button" data-start="vs">
         <b>Én spiller</b><small>Spil mod computeren</small>
       </button>
     </nav>
-    <button class="menu__link" type="button" id="btn-rules">Læs spillereglerne</button>
-    </div>
-    <button class="tandhjul" type="button" id="btn-ind" aria-label="Indstillinger">
-      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+    <div class="menu__ikoner">
+      <button class="ikonknap" type="button" id="btn-ind"
+              aria-label="Indstillinger" title="Indstillinger"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
         <path fill="currentColor" d="M12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm8.4-2.1.1-1.4-.1-1.4 1.8-1.4a.5.5 0 0 0 .1-.6l-1.7-3a.5.5 0 0 0-.6-.2l-2.1.8a7.6 7.6 0 0 0-2.4-1.4l-.3-2.2a.5.5 0 0 0-.5-.4h-3.4a.5.5 0 0 0-.5.4l-.3 2.2c-.9.3-1.7.8-2.4 1.4l-2.1-.8a.5.5 0 0 0-.6.2l-1.7 3a.5.5 0 0 0 .1.6l1.8 1.4-.1 1.4.1 1.4-1.8 1.4a.5.5 0 0 0-.1.6l1.7 3c.1.2.4.3.6.2l2.1-.8c.7.6 1.5 1.1 2.4 1.4l.3 2.2c0 .2.3.4.5.4h3.4c.2 0 .5-.2.5-.4l.3-2.2c.9-.3 1.7-.8 2.4-1.4l2.1.8c.2.1.5 0 .6-.2l1.7-3a.5.5 0 0 0-.1-.6l-1.8-1.4Z"/>
-      </svg>
-    </button>
+      </svg></button>
+      <button class="ikonknap" type="button" id="btn-rules"
+              aria-label="Spilleregler" title="Spilleregler"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M6 2h7.2L19 7.8V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.6V8h4.4L13 3.6ZM7.5 12h9v1.6h-9V12Zm0 3.6h9v1.6h-9v-1.6ZM7.5 8.4h4v1.6h-4V8.4Z"/></svg></button>
+    </div>
+    </div>
   </section>
 
   <section class="opsaet" id="skaerm-indstillinger" hidden>
@@ -702,7 +735,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <span>Dit navn</span>
         <input id="ind-navn" type="text" maxlength="18" autocomplete="name" placeholder="Dit navn" enterkeyhint="done">
       </label>
-      <p class="opsaet__under">Så står det på brættet, uden at du skal skrive det hver gang.</p>
     </div>
 
     <div class="ind__kol">
@@ -725,10 +757,10 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="bar__knap" id="navne-tilbage" type="button">‹ Menu</button>
     </div>
     <h2 class="opsaet__titel">Hvem spiller?</h2>
-    <p class="opsaet__under" id="navne-under">Navnene står på brættet, mens I spiller.</p>
+    <p class="opsaet__under" id="navne-under">Navnene bruges til at vise, hvis tur det er.</p>
 
     <label class="felt">
-      <span id="navne-a-mærkat">Spiller 1</span>
+      <span>Spiller 1</span>
       <input id="navne-a" type="text" maxlength="18" autocomplete="name" placeholder="Spiller 1" enterkeyhint="next">
     </label>
 
@@ -745,23 +777,27 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="bar__knap" id="online-tilbage" type="button">‹ Menu</button>
     </div>
     <h2 class="opsaet__titel">Online med venner</h2>
-    <p class="opsaet__under">Den ene starter et spil og deler koden med den anden.</p>
+    <p class="opsaet__under">Den ene starter spillet. Den anden skriver koden, de får.</p>
 
-    <label class="felt">
-      <span>Hvad hedder du?</span>
-      <input id="navn-felt" type="text" maxlength="24" autocomplete="name" placeholder="Dit navn" enterkeyhint="done">
-    </label>
+    <p class="spiller-som">Du spiller som <b id="mit-navn">Spiller 1</b>
+      <button class="menu__link" type="button" id="skift-navn">Skift navn</button></p>
 
-    <button class="act stor" id="btn-opret" type="button">Start et nyt spil</button>
-
-    <div class="eller"><span>eller</span></div>
-
-    <label class="felt">
-      <span>Har du fået en kode?</span>
-      <input id="kode-felt" type="text" maxlength="6" placeholder="K7M4PQ" autocapitalize="characters"
-             autocomplete="off" spellcheck="false" enterkeyhint="go">
-    </label>
-    <button class="act act--ghost stor" id="btn-deltag" type="button">Deltag i spillet</button>
+    <div class="to-veje">
+      <div class="vej">
+        <h3 class="vej__titel">Start et spil</h3>
+        <p class="vej__under">Du får en kode, du giver videre.</p>
+        <button class="act stor" id="btn-opret" type="button">Start et nyt spil</button>
+      </div>
+      <div class="vej">
+        <h3 class="vej__titel">Deltag i et spil</h3>
+        <p class="vej__under">Skriv koden, du har fået.</p>
+        <label class="felt">
+          <input id="kode-felt" type="text" maxlength="6" placeholder="K7M4PQ" autocapitalize="characters"
+                 autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Spilkode">
+        </label>
+        <button class="act stor" id="btn-deltag" type="button">Deltag i spillet</button>
+      </div>
+    </div>
 
     <p class="opsaet__fejl" id="online-fejl" hidden></p>
   </section>
@@ -770,7 +806,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     <div class="opsaet__top">
       <button class="bar__knap" id="venter-tilbage" type="button">‹ Menu</button>
     </div>
-    <h2 class="opsaet__titel">Spillet er klar</h2>
+    <h2 class="opsaet__titel">Spillet er oprettet</h2>
     <p class="opsaet__under">Giv koden til den, du vil spille mod. I behøver ikke være samme sted.</p>
 
     <div class="kode" id="kode-vist">······</div>
@@ -830,7 +866,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="act act--ghost" id="btn-close" type="button">Luk</button>
     </div>
     <div class="sheet__body">
-      <p><em>Et familiespil for 2 spillere · ca. 30 minutter</em></p>
+      <p><em>Et familiespil for to</em></p>
 
       <h3>1. Om spillet</h3>
       <p>I Aisy Daisy kæmper to spillere om at føre deres brikker hele spillepladen rundt. Brikkerne skal først slås ind, derefter rejse gennem alle fire sektioner og til sidst slås ud igen.</p>
@@ -1771,7 +1807,7 @@ function tegn() {
   // efter hinanden, og så skal der stå, hvem der er ved.
   el('turn-name').textContent = igang ? tur(NAVNE[spiller])
     : hverSinTerning() ? `${NAVNE[åbning.kaster || 'A']} slår`
-    : 'Hvem begynder?';
+    : 'Slå om, hvem der begynder';
   el('turn-dot').className = 'dot dot--' + spiller;
   el('turn-dot').hidden = !igang;
   tegnTerninger();
@@ -1985,11 +2021,11 @@ function meldNytILoggen() {
   // Motorens linjer er skrevet til en log. I pillen er der plads til en
   // kort sætning, så de vigtigste får deres egen.
   if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
-  if (/vinder/.test(linje)) return meld(linje, true);
+  if (/vinder/.test(linje)) return meld(NAVNE[game.winner] + ' vandt!', true);
   if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
   if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt — turen går videre');
   if (/er spærret — kastet går tabt/.test(linje)) return meld('Feltet er spærret — kastet går tabt');
-  if (/ingen indslag/.test(linje)) return meld('Ingen indslag');
+  if (/ingen indslag/.test(linje)) return meld('Ingen af terningerne kan slå ind');
   if (/begynder|slå om|går videre|går tabt|forsøg/i.test(linje)) meld(linje);
 }
 
@@ -2031,7 +2067,7 @@ function afgørStart() {
   if (hverSinTerning() && åbning[other(mig)] === null) {
     // Den anden mangler at slå sin
     åbning.kaster = other(mig);
-    åbning.besked = `${NAVNE[åbning.kaster]} slår nu`;
+    åbning.besked = `${NAVNE[åbning.kaster]} slår`;
     return null;
   }
   if (!hverSinTerning()) åbning[other(mig)] = slag();
@@ -2042,7 +2078,7 @@ function afgørStart() {
     // terningen i luften intet tal at lande på
     åbning.slåOm = true;
     åbning.kaster = 'A';          // opgøret begynder forfra hos spiller 1
-    åbning.besked = 'Lige mange øjne – slå om';
+    åbning.besked = 'Lige mange øjne — slå om';
     return null;
   }
   const starter = a > b ? 'A' : 'B';
@@ -3007,9 +3043,12 @@ function opdaterMenu() {
   const kan = spilIGang && !game.winner;
   knap.hidden = !kan;
   if (kan) {
-    el('continue-sub').textContent = åbning.afgjort
-      ? `${NAVNE[game.turn.player]} er i tur`
-      : 'Spillet er ikke begyndt endnu';
+    // Man kan ikke fortsætte noget, der ikke er begyndt
+    const igang = åbning.afgjort;
+    knap.querySelector('b').textContent = igang ? 'Fortsæt spillet' : 'Tilbage til spillet';
+    el('continue-sub').textContent = igang
+      ? tur(NAVNE[game.turn.player])
+      : 'I har ikke slået om, hvem der begynder';
   }
 }
 
@@ -3060,11 +3099,11 @@ const HUSK = {
   },
 };
 
+/* Navnet står i indstillingerne, ikke på onlineskærmen. Har man ikke
+ * skrevet noget, spiller man som Spiller 1 — det skal ikke spærre for at
+ * komme i gang. */
 function mitNavn() {
-  const felt = el('navn-felt');
-  const navn = (felt.value || '').trim();
-  if (navn) HUSK.skriv('navn', navn);
-  return navn;
+  return (HUSK.læs('navn') || '').trim() || 'Spiller 1';
 }
 
 function onlineFejl(besked) {
@@ -3077,30 +3116,28 @@ async function undersøgServer() {
   if (harServer !== null) return harServer;
   harServer = await API.findes();
   if (!harServer) {
-    el('online-sub').textContent = 'Virker kun i udgaven på jeres eget link';
+    el('online-sub').textContent = 'Kan ikke nå serveren lige nu';
   }
   return harServer;
 }
 
 async function visOnline() {
   onlineFejl('');
-  el('navn-felt').value = HUSK.læs('navn') || '';
+  el('mit-navn').textContent = mitNavn();
   el('kode-felt').value = '';
   visSkærm('online');
-  if (!el('navn-felt').value) el('navn-felt').focus();
 
   // Uden server kan man se skærmen, men ikke oprette noget. Sig hvorfor.
   const klar = await undersøgServer();
   el('btn-opret').disabled = !klar;
   el('btn-deltag').disabled = !klar;
   if (!klar) {
-    onlineFejl('Spil mod en ven virker kun i den udgave, der ligger på jeres eget link — ikke her.');
+    onlineFejl('Kunne ikke nå serveren. Prøv igen om lidt.');
   }
 }
 
 async function opretSpil() {
   const navn = mitNavn();
-  if (!navn) { onlineFejl('Skriv dit navn først.'); el('navn-felt').focus(); return; }
   el('btn-opret').disabled = true;
   onlineFejl('');
   try {
@@ -3119,7 +3156,6 @@ async function opretSpil() {
 async function deltagISpil(kodeFraLink) {
   const navn = mitNavn();
   const kode = (kodeFraLink || el('kode-felt').value || '').trim().toUpperCase();
-  if (!navn) { onlineFejl('Skriv dit navn først.'); el('navn-felt').focus(); return; }
   if (kode.length < 4) { onlineFejl('Koden er på seks tegn.'); return; }
   el('btn-deltag').disabled = true;
   onlineFejl('');
@@ -3170,7 +3206,7 @@ function kopiérLink() {
       onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
     });
   } else {
-    onlineFejl('Kopiering virker ikke her. Læs koden højt i stedet.');
+    onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
   }
 }
 
@@ -3191,7 +3227,6 @@ async function kodeFraAdressen() {
   }
   visOnline();
   el('kode-felt').value = kode;
-  el('navn-felt').focus();
   return true;
 }
 
@@ -3212,14 +3247,12 @@ el('kast-knap').addEventListener('click', kast);
  * De huskes, så det kun er ét tryk næste gang. */
 let ventendeForm = 'hotseat';
 
+/* Kun på skift spørges der om navne — dér er der to mennesker, og det
+ * andet navn kender appen ikke. Mod computeren står ens eget navn i
+ * indstillingerne, så der er ingen grund til at spørge igen. */
 function spørgOmNavne(form) {
+  if (form !== 'hotseat') return startSpil(form);
   ventendeForm = form;
-  const toSpillere = form === 'hotseat';
-  el('navne-b-felt').hidden = !toSpillere;
-  el('navne-a-mærkat').textContent = toSpillere ? 'Spiller 1' : 'Dit navn';
-  el('navne-under').textContent = toSpillere
-    ? 'Navnene står på brættet, mens I spiller.'
-    : 'Så står der dit navn på brættet i stedet for Spiller 1.';
   el('navne-a').value = HUSK.læs('navn') || '';
   el('navne-b').value = HUSK.læs('navn2') || '';
   visSkærm('navne');
@@ -3259,11 +3292,12 @@ el('btn-opret').addEventListener('click', opretSpil);
 el('btn-deltag').addEventListener('click', () => deltagISpil());
 el('btn-kopier').addEventListener('click', kopiérLink);
 el('kode-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') deltagISpil(); });
-el('navn-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('kode-felt').focus(); });
 el('btn-rules').addEventListener('click', () => visRegler(true));
 
 // ---------------------------------------------------------------- indstillinger
 /* Navnet og brættets udseende huskes, så man ikke skal vælge dem hver gang. */
+let fraOnline = false;
+
 function sætBræt(valg) {
   const v = valg === 'klassisk' ? 'klassisk' : 'neutral';
   document.documentElement.dataset.braet = v;
@@ -3278,7 +3312,17 @@ el('btn-ind').addEventListener('click', () => {
   sætBræt(HUSK.læs('braet'));
   visSkærm('indstillinger');
 });
-el('ind-tilbage').addEventListener('click', () => visSkærm('menu'));
+el('ind-tilbage').addEventListener('click', () => {
+  // Kom man fra onlineskærmen for at skifte navn, skal man tilbage dertil
+  if (fraOnline) { fraOnline = false; return visOnline(); }
+  visSkærm('menu');
+});
+el('skift-navn').addEventListener('click', () => {
+  el('ind-navn').value = HUSK.læs('navn') || '';
+  sætBræt(HUSK.læs('braet'));
+  fraOnline = true;
+  visSkærm('indstillinger');
+});
 el('ind-navn').addEventListener('input', () => {
   HUSK.skriv('navn', (el('ind-navn').value || '').trim());
 });

@@ -258,7 +258,7 @@ function tegn() {
   // efter hinanden, og så skal der stå, hvem der er ved.
   el('turn-name').textContent = igang ? tur(NAVNE[spiller])
     : hverSinTerning() ? `${NAVNE[åbning.kaster || 'A']} slår`
-    : 'Hvem begynder?';
+    : 'Slå om, hvem der begynder';
   el('turn-dot').className = 'dot dot--' + spiller;
   el('turn-dot').hidden = !igang;
   tegnTerninger();
@@ -472,11 +472,11 @@ function meldNytILoggen() {
   // Motorens linjer er skrevet til en log. I pillen er der plads til en
   // kort sætning, så de vigtigste får deres egen.
   if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
-  if (/vinder/.test(linje)) return meld(linje, true);
+  if (/vinder/.test(linje)) return meld(NAVNE[game.winner] + ' vandt!', true);
   if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
   if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt — turen går videre');
   if (/er spærret — kastet går tabt/.test(linje)) return meld('Feltet er spærret — kastet går tabt');
-  if (/ingen indslag/.test(linje)) return meld('Ingen indslag');
+  if (/ingen indslag/.test(linje)) return meld('Ingen af terningerne kan slå ind');
   if (/begynder|slå om|går videre|går tabt|forsøg/i.test(linje)) meld(linje);
 }
 
@@ -518,7 +518,7 @@ function afgørStart() {
   if (hverSinTerning() && åbning[other(mig)] === null) {
     // Den anden mangler at slå sin
     åbning.kaster = other(mig);
-    åbning.besked = `${NAVNE[åbning.kaster]} slår nu`;
+    åbning.besked = `${NAVNE[åbning.kaster]} slår`;
     return null;
   }
   if (!hverSinTerning()) åbning[other(mig)] = slag();
@@ -529,7 +529,7 @@ function afgørStart() {
     // terningen i luften intet tal at lande på
     åbning.slåOm = true;
     åbning.kaster = 'A';          // opgøret begynder forfra hos spiller 1
-    åbning.besked = 'Lige mange øjne – slå om';
+    åbning.besked = 'Lige mange øjne — slå om';
     return null;
   }
   const starter = a > b ? 'A' : 'B';
@@ -1494,9 +1494,12 @@ function opdaterMenu() {
   const kan = spilIGang && !game.winner;
   knap.hidden = !kan;
   if (kan) {
-    el('continue-sub').textContent = åbning.afgjort
-      ? `${NAVNE[game.turn.player]} er i tur`
-      : 'Spillet er ikke begyndt endnu';
+    // Man kan ikke fortsætte noget, der ikke er begyndt
+    const igang = åbning.afgjort;
+    knap.querySelector('b').textContent = igang ? 'Fortsæt spillet' : 'Tilbage til spillet';
+    el('continue-sub').textContent = igang
+      ? tur(NAVNE[game.turn.player])
+      : 'I har ikke slået om, hvem der begynder';
   }
 }
 
@@ -1547,11 +1550,11 @@ const HUSK = {
   },
 };
 
+/* Navnet står i indstillingerne, ikke på onlineskærmen. Har man ikke
+ * skrevet noget, spiller man som Spiller 1 — det skal ikke spærre for at
+ * komme i gang. */
 function mitNavn() {
-  const felt = el('navn-felt');
-  const navn = (felt.value || '').trim();
-  if (navn) HUSK.skriv('navn', navn);
-  return navn;
+  return (HUSK.læs('navn') || '').trim() || 'Spiller 1';
 }
 
 function onlineFejl(besked) {
@@ -1564,30 +1567,28 @@ async function undersøgServer() {
   if (harServer !== null) return harServer;
   harServer = await API.findes();
   if (!harServer) {
-    el('online-sub').textContent = 'Virker kun i udgaven på jeres eget link';
+    el('online-sub').textContent = 'Kan ikke nå serveren lige nu';
   }
   return harServer;
 }
 
 async function visOnline() {
   onlineFejl('');
-  el('navn-felt').value = HUSK.læs('navn') || '';
+  el('mit-navn').textContent = mitNavn();
   el('kode-felt').value = '';
   visSkærm('online');
-  if (!el('navn-felt').value) el('navn-felt').focus();
 
   // Uden server kan man se skærmen, men ikke oprette noget. Sig hvorfor.
   const klar = await undersøgServer();
   el('btn-opret').disabled = !klar;
   el('btn-deltag').disabled = !klar;
   if (!klar) {
-    onlineFejl('Spil mod en ven virker kun i den udgave, der ligger på jeres eget link — ikke her.');
+    onlineFejl('Kunne ikke nå serveren. Prøv igen om lidt.');
   }
 }
 
 async function opretSpil() {
   const navn = mitNavn();
-  if (!navn) { onlineFejl('Skriv dit navn først.'); el('navn-felt').focus(); return; }
   el('btn-opret').disabled = true;
   onlineFejl('');
   try {
@@ -1606,7 +1607,6 @@ async function opretSpil() {
 async function deltagISpil(kodeFraLink) {
   const navn = mitNavn();
   const kode = (kodeFraLink || el('kode-felt').value || '').trim().toUpperCase();
-  if (!navn) { onlineFejl('Skriv dit navn først.'); el('navn-felt').focus(); return; }
   if (kode.length < 4) { onlineFejl('Koden er på seks tegn.'); return; }
   el('btn-deltag').disabled = true;
   onlineFejl('');
@@ -1657,7 +1657,7 @@ function kopiérLink() {
       onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
     });
   } else {
-    onlineFejl('Kopiering virker ikke her. Læs koden højt i stedet.');
+    onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
   }
 }
 
@@ -1678,7 +1678,6 @@ async function kodeFraAdressen() {
   }
   visOnline();
   el('kode-felt').value = kode;
-  el('navn-felt').focus();
   return true;
 }
 
@@ -1699,14 +1698,12 @@ el('kast-knap').addEventListener('click', kast);
  * De huskes, så det kun er ét tryk næste gang. */
 let ventendeForm = 'hotseat';
 
+/* Kun på skift spørges der om navne — dér er der to mennesker, og det
+ * andet navn kender appen ikke. Mod computeren står ens eget navn i
+ * indstillingerne, så der er ingen grund til at spørge igen. */
 function spørgOmNavne(form) {
+  if (form !== 'hotseat') return startSpil(form);
   ventendeForm = form;
-  const toSpillere = form === 'hotseat';
-  el('navne-b-felt').hidden = !toSpillere;
-  el('navne-a-mærkat').textContent = toSpillere ? 'Spiller 1' : 'Dit navn';
-  el('navne-under').textContent = toSpillere
-    ? 'Navnene står på brættet, mens I spiller.'
-    : 'Så står der dit navn på brættet i stedet for Spiller 1.';
   el('navne-a').value = HUSK.læs('navn') || '';
   el('navne-b').value = HUSK.læs('navn2') || '';
   visSkærm('navne');
@@ -1746,11 +1743,12 @@ el('btn-opret').addEventListener('click', opretSpil);
 el('btn-deltag').addEventListener('click', () => deltagISpil());
 el('btn-kopier').addEventListener('click', kopiérLink);
 el('kode-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') deltagISpil(); });
-el('navn-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('kode-felt').focus(); });
 el('btn-rules').addEventListener('click', () => visRegler(true));
 
 // ---------------------------------------------------------------- indstillinger
 /* Navnet og brættets udseende huskes, så man ikke skal vælge dem hver gang. */
+let fraOnline = false;
+
 function sætBræt(valg) {
   const v = valg === 'klassisk' ? 'klassisk' : 'neutral';
   document.documentElement.dataset.braet = v;
@@ -1765,7 +1763,17 @@ el('btn-ind').addEventListener('click', () => {
   sætBræt(HUSK.læs('braet'));
   visSkærm('indstillinger');
 });
-el('ind-tilbage').addEventListener('click', () => visSkærm('menu'));
+el('ind-tilbage').addEventListener('click', () => {
+  // Kom man fra onlineskærmen for at skifte navn, skal man tilbage dertil
+  if (fraOnline) { fraOnline = false; return visOnline(); }
+  visSkærm('menu');
+});
+el('skift-navn').addEventListener('click', () => {
+  el('ind-navn').value = HUSK.læs('navn') || '';
+  sætBræt(HUSK.læs('braet'));
+  fraOnline = true;
+  visSkærm('indstillinger');
+});
 el('ind-navn').addEventListener('input', () => {
   HUSK.skriv('navn', (el('ind-navn').value || '').trim());
 });
