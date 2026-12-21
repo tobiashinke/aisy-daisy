@@ -325,20 +325,29 @@ function tjek(navn, ok, ekstra) {
   tjek('ringen om bakken viser turen hele spillet',
     /\.tray\.er-tur \{[^}]*border-color: var\(--accent\)/.test(page));
 
-  // Beskeden ligger i pillen OVEN PÅ brættet, så den ikke koster højde.
-  // Mellem hændelserne står der, hvis tur det er.
-  const pille = d.getElementById('melding');
-  tjek('pillen står med turen, når intet lige er sket',
-    !pille.hidden && /\btur\b/.test(pille.textContent), pille.textContent);
-  tjek('og den er den rolige udgave',
-    pille.classList.contains('melding--rolig'), pille.className);
-  tjek('computeren hedder computeren i pillen, ikke "Computer 1s tur"',
-    /'Computerens tur'/.test(page));
+  // Beskeden kommer kun, når noget sker — den står ikke hele tiden.
+  // Den ligger oven på brættet, så den ikke koster højde.
   tjek('pillen ligger oven på brættet og koster ingen højde',
     /\.melding \{[^}]*position: absolute/.test(page));
-  tjek('man kan se igennem den',
-    /\.melding--rolig \{[^}]*background: var\(--pille\)/.test(page)
-    && /--pille:\s*rgba/.test(page));
+  tjek('der er ingen stående udgave af pillen', !/melding--rolig/.test(page));
+  tjek('pillen forsvinder igen af sig selv',
+    /meldeUr = setTimeout\(\(\) => \{ meldeUr = null; m\.hidden = true;/.test(page));
+  tjek('turen meldes, når den skifter — ikke hele tiden',
+    /function meldTurskifte/.test(page));
+  tjek('computeren hedder computeren, ikke "Computer 1s tur"',
+    /'Computerens tur'/.test(page));
+
+  // Et spil er ikke en tekstside
+  tjek('siden kan ikke trækkes op og ned, mens man spiller',
+    /body\.spiller \{[^}]*overflow: hidden/.test(page)
+    && /body\.spiller \{[^}]*touch-action: none/.test(page));
+  tjek('og brættet kan ikke markeres som tekst',
+    /body \{[^}]*user-select: none/.test(page));
+  tjek('men reglerne kan stadig markeres og rulles',
+    /\.sheet__body[^{]*\{[^}]*user-select: text/.test(page)
+    && /\.sheet, \.sheet \* \{[^}]*touch-action: auto/.test(page));
+  tjek('kroppen får klassen, når spilleskærmen vises',
+    d.body.classList.contains('spiller'), d.body.className);
 
   // En svævende brik hører til et greb. Er grebet sluppet, er den
   // efterladt — og så bliver den liggende som en rund brik oven på de

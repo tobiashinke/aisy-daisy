@@ -56,6 +56,14 @@
 /* Siden står alene på sin egen adresse, så den må selv nulstille
    browserens standardmargen — ellers er den 8 px for høj og kan rulles. */
 body { margin: 0; }
+/* Et spil er ikke en tekstside. Man skal hverken kunne markere brættet
+   med blåt, trække siden op og ned, eller få en lup ved langt tryk. */
+html, body { overscroll-behavior: none; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.spiller { overflow: hidden; touch-action: none; }
+/* Reglerne er tekst og skal både kunne markeres og rulles */
+.sheet, .sheet * { touch-action: auto; }
+.sheet__body, input, textarea { -webkit-user-select: text; user-select: text; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body {
@@ -524,16 +532,6 @@ body {
   animation: melder .26s ease-out; pointer-events: none; z-index: 6;
 }
 .melding.stor { background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 15px; }
-/* Mellem hændelserne står turen i pillen. Den skal kunne læses uden at
-   råbe, for den ligger oven på brættet og er der hele tiden. */
-.melding--rolig {
-  /* Gennemsigtig: pillen ligger oven på to felter, hvor der kan stå
-     brikker, og den er der hele tiden. */
-  background: var(--pille); color: var(--dæmpet); font-weight: 600;
-  font-size: 12.5px; padding: 6px 14px; animation: none;
-  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-  box-shadow: 0 1px 5px rgba(17, 24, 36, .13);
-}
 @keyframes melder { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 button.act {

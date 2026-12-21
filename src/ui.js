@@ -264,7 +264,7 @@ function tegn() {
   tegnTerninger();
   tegnKnapper();
   meldNytILoggen();
-  visStående();
+  meldTurskifte();
 
   el('banner').hidden = !game.winner;
   if (game.winner) el('banner-text').textContent = `${NAVNE[game.winner]} har slået alle 15 brikker ud.`;
@@ -447,35 +447,21 @@ function meld(tekst, stor) {
   m.className = 'melding' + (stor ? ' stor' : '');
   m.hidden = false;
   clearTimeout(meldeUr);
-  // Når hændelsen har været fremme, falder pillen tilbage til turen i
-  // stedet for at forsvinde. Så står der altid noget dernede.
-  meldeUr = setTimeout(() => { meldeUr = null; visStående(); }, stor ? 2600 : 2000);
+  meldeUr = setTimeout(() => { meldeUr = null; m.hidden = true; }, stor ? 2600 : 2000);
 }
 
-/* Pillen ligger OVEN PÅ brættet og koster derfor ingen højde. Det, der
- * står i den, når der ikke lige er sket noget, er hvis tur det er. Ved
- * åbningen står der i stedet, hvad man skal gøre. */
-function ståendeTekst() {
-  if (!game) return '';
-  if (game.winner) return NAVNE[game.winner] + ' vandt!';
-  if (!åbning.afgjort) {
-    return hverSinTerning()
-      ? tur(NAVNE[åbning.kaster || 'A']) + ' — slå en terning'
-      : 'Slå en terning for at se, hvem der starter';
-  }
+/* Hvis tur det er, meldes når den skifter — ikke hele tiden. */
+let sidsteTurspiller = null;
+function meldTurskifte() {
+  if (!game || game.winner || !åbning.afgjort) { sidsteTurspiller = null; return; }
+  const p = game.turn.player;
+  if (p === sidsteTurspiller) return;
+  const først = sidsteTurspiller === null;
+  sidsteTurspiller = p;
+  if (først) return;              // ikke ved det allerførste kig
   // "Computer 1s tur" er ikke dansk. Computeren har et navn i koden, men
   // ved bordet er den bare computeren.
-  if (erAI(game.turn.player)) return 'Computerens tur';
-  return tur(NAVNE[game.turn.player]);
-}
-
-function visStående() {
-  const m = el('melding');
-  if (!m || meldeUr) return;          // en hændelse er fremme lige nu
-  const t = ståendeTekst();
-  m.textContent = t;
-  m.className = 'melding melding--rolig';
-  m.hidden = !t;
+  meld(erAI(p) ? 'Computerens tur' : tur(NAVNE[p]));
 }
 
 function meldNytILoggen() {
@@ -1497,6 +1483,8 @@ function visSkærm(hvilken) {
     el('skaerm-' + navn).hidden = hvilken !== navn;
   });
   if (hvilken === 'menu') opdaterMenu();
+  // Mens man spiller, må siden ikke kunne trækkes op og ned
+  document.body.classList.toggle('spiller', hvilken === 'spil');
   if (window.scrollY) window.scrollTo(0, 0);
 }
 
