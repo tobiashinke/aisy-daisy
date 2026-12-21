@@ -18,9 +18,9 @@ const dom = new JSDOM(
 );
 const w = dom.window, d = w.document;
 const vis = (id) => { const e = d.getElementById(id); return !!e && !e.hidden; };
-// Spillerne skriver selv deres navne, så testen må aflæse siden af navnet
-// og ikke gætte på "Spiller 1".
-const sideITur = () => (d.getElementById('turn-name').textContent === w.eval('NAVNE.A') ? 'A' : 'B');
+// Spillerne skriver selv deres navne, og bjælken skriver "Xs tur".
+// Prikken siger hvilken side det er, og den er uafhængig af teksten.
+const sideITur = () => (d.getElementById('turn-dot').classList.contains('dot--B') ? 'B' : 'A');
 const vent = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let bestået = 0, fejlet = 0;
@@ -328,8 +328,7 @@ function tjek(navn, ok, ekstra) {
   // Sammenlign med spillerens faktiske navn, ikke med "Spiller 2":
   // spillerne skriver selv deres navne.
   tjek('terningerne har spillerens farve',
-    d.querySelector('.terninger .d3').classList.contains('d3--B')
-      === (d.getElementById('turn-name').textContent === w.eval('NAVNE.B')),
+    d.querySelector('.terninger .d3').classList.contains('d3--B') === (sideITur() === 'B'),
     d.getElementById('turn-name').textContent + ' / ' + d.querySelector('.terninger .d3').className);
   tjek('de indtastede navne bruges i spillet',
     [w.eval('NAVNE.A'), w.eval('NAVNE.B')].join('/') === 'Tobias/Sofie',

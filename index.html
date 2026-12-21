@@ -338,18 +338,24 @@ body {
 .traek-tilbage i { width: 6px; height: 6px; border-radius: 50%; background: rgba(128,138,150,.35); }
 .traek-tilbage i.on { background: var(--accent); }
 
-/* Knappen, der dukker op, når det er ens tur. Den ligger under brættet —
-   oven på det dækkede den de brikker og terninger, man skulle se. */
+/* Knappen, der dukker op, når det er ens tur. Den sidder i bjælken, hvor
+   Regler stod: oven på brættet dækkede den brikker og terninger, og under
+   det tog den den højde, brættet skulle bruge. Reglerne står nu kun på
+   forsiden — spillet kender familien. */
 .kast-knap {
-  display: block; margin: 0 auto; align-self: center;
-  appearance: none; font: inherit; font-weight: 700; font-size: 15px;
-  padding: 14px 28px; border-radius: 999px; border: 0; cursor: pointer;
-  background: var(--accent); color: var(--accent-ink);
-  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  appearance: none; font: inherit; font-weight: 700; font-size: 13.5px;
+  padding: 9px 18px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); flex: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,.16);
   animation: dukkerOp .28s cubic-bezier(.2,1.4,.4,1); white-space: nowrap;
 }
 .kast-knap:active { transform: translateY(1px); }
-@keyframes dukkerOp { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@keyframes dukkerOp { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
+
+/* Bjælken har nu tre ting: menu, hvis tur det er, og knappen. Navnet må
+   vige, hvis der ikke er plads — knappen må ikke. */
+.bar .turn { flex: 1; justify-content: center; min-width: 0; }
+.bar__knap, .kast-knap { flex: none; }
 
 /* Laget hvor terningerne er i luften. Hver terning flyver for sig med sin
    egen bane, sit eget drej og sin egen skygge på bordet under sig. */
@@ -524,7 +530,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     <div class="bar">
       <button class="bar__knap" id="btn-menu" type="button">‹ Menu</button>
       <div class="turn"><span class="dot dot--A" id="turn-dot"></span><span class="turn__navn" id="turn-name">Spiller 1</span></div>
-      <button class="bar__knap" id="btn-rules-2" type="button">Regler</button>
+      <button class="kast-knap" id="kast-knap" type="button" hidden>Kast</button>
     </div>
 
     <div class="banner" hidden id="banner">
@@ -548,8 +554,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <div class="melding" id="melding" hidden></div>
       </div>
     </div>
-
-    <button class="kast-knap" id="kast-knap" type="button" hidden>Kast terningerne</button>
   </section>
 </div>
 
@@ -1442,7 +1446,7 @@ function tegn() {
 
   // Før åbningskastet er der ingen tur endnu. På delt skærm slår de to
   // efter hinanden, og så skal der stå, hvem der er ved.
-  el('turn-name').textContent = igang ? NAVNE[spiller]
+  el('turn-name').textContent = igang ? tur(NAVNE[spiller])
     : hverSinTerning() ? `${NAVNE[åbning.kaster || 'A']} slår`
     : 'Hvem begynder?';
   el('turn-dot').className = 'dot dot--' + spiller;
@@ -1637,6 +1641,12 @@ function meldNytILoggen() {
   if (/begynder|slå om|går videre|går tabt|vinder|forsøg/i.test(linje)) meld(linje);
 }
 
+/* "Tobias' tur", ikke bare "Tobias" — ellers ligner det en mærkat på
+ * spilleren og ikke en besked om, hvem der er ved. */
+function tur(navn) {
+  return /[sxzSXZ]$/.test(navn) ? `${navn}' tur` : `${navn}s tur`;
+}
+
 function tegnKnapper() {
   const t = game.turn;
   // Knappen dukker op, når det er ens tur, og forsvinder, når der er kastet.
@@ -1645,7 +1655,7 @@ function tegnKnapper() {
   const kastbar = kanKaste() && !greb;
   knap.hidden = !kastbar;
   knap.textContent = !åbning.afgjort
-    ? (hverSinTerning() ? `Slå din terning, ${NAVNE[åbning.kaster || 'A']}` : 'Kast om hvem der begynder')
+    ? (hverSinTerning() ? 'Slå din terning' : 'Slå om hvem der begynder')
     : t.stage === 'await-roll-one' ? 'Kast én terning' : 'Kast terningerne';
 
   if (åbning.afgjort && erAI(t.player) && !game.winner) {
@@ -2808,7 +2818,6 @@ el('btn-kopier').addEventListener('click', kopiérLink);
 el('kode-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') deltagISpil(); });
 el('navn-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('kode-felt').focus(); });
 el('btn-rules').addEventListener('click', () => visRegler(true));
-el('btn-rules-2').addEventListener('click', () => visRegler(true));
 el('btn-close').addEventListener('click', () => visRegler(false));
 el('sheet').addEventListener('click', (e) => { if (e.target === el('sheet')) visRegler(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') visRegler(false); });

@@ -233,7 +233,7 @@ function tegn() {
 
   // Før åbningskastet er der ingen tur endnu. På delt skærm slår de to
   // efter hinanden, og så skal der stå, hvem der er ved.
-  el('turn-name').textContent = igang ? NAVNE[spiller]
+  el('turn-name').textContent = igang ? tur(NAVNE[spiller])
     : hverSinTerning() ? `${NAVNE[åbning.kaster || 'A']} slår`
     : 'Hvem begynder?';
   el('turn-dot').className = 'dot dot--' + spiller;
@@ -428,6 +428,12 @@ function meldNytILoggen() {
   if (/begynder|slå om|går videre|går tabt|vinder|forsøg/i.test(linje)) meld(linje);
 }
 
+/* "Tobias' tur", ikke bare "Tobias" — ellers ligner det en mærkat på
+ * spilleren og ikke en besked om, hvem der er ved. */
+function tur(navn) {
+  return /[sxzSXZ]$/.test(navn) ? `${navn}' tur` : `${navn}s tur`;
+}
+
 function tegnKnapper() {
   const t = game.turn;
   // Knappen dukker op, når det er ens tur, og forsvinder, når der er kastet.
@@ -436,7 +442,7 @@ function tegnKnapper() {
   const kastbar = kanKaste() && !greb;
   knap.hidden = !kastbar;
   knap.textContent = !åbning.afgjort
-    ? (hverSinTerning() ? `Slå din terning, ${NAVNE[åbning.kaster || 'A']}` : 'Kast om hvem der begynder')
+    ? (hverSinTerning() ? 'Slå din terning' : 'Slå om hvem der begynder')
     : t.stage === 'await-roll-one' ? 'Kast én terning' : 'Kast terningerne';
 
   if (åbning.afgjort && erAI(t.player) && !game.winner) {
@@ -1599,7 +1605,6 @@ el('btn-kopier').addEventListener('click', kopiérLink);
 el('kode-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') deltagISpil(); });
 el('navn-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('kode-felt').focus(); });
 el('btn-rules').addEventListener('click', () => visRegler(true));
-el('btn-rules-2').addEventListener('click', () => visRegler(true));
 el('btn-close').addEventListener('click', () => visRegler(false));
 el('sheet').addEventListener('click', (e) => { if (e.target === el('sheet')) visRegler(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') visRegler(false); });

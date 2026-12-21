@@ -324,18 +324,24 @@ body {
 .traek-tilbage i { width: 6px; height: 6px; border-radius: 50%; background: rgba(128,138,150,.35); }
 .traek-tilbage i.on { background: var(--accent); }
 
-/* Knappen, der dukker op, når det er ens tur. Den ligger under brættet —
-   oven på det dækkede den de brikker og terninger, man skulle se. */
+/* Knappen, der dukker op, når det er ens tur. Den sidder i bjælken, hvor
+   Regler stod: oven på brættet dækkede den brikker og terninger, og under
+   det tog den den højde, brættet skulle bruge. Reglerne står nu kun på
+   forsiden — spillet kender familien. */
 .kast-knap {
-  display: block; margin: 0 auto; align-self: center;
-  appearance: none; font: inherit; font-weight: 700; font-size: 15px;
-  padding: 14px 28px; border-radius: 999px; border: 0; cursor: pointer;
-  background: var(--accent); color: var(--accent-ink);
-  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  appearance: none; font: inherit; font-weight: 700; font-size: 13.5px;
+  padding: 9px 18px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); flex: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,.16);
   animation: dukkerOp .28s cubic-bezier(.2,1.4,.4,1); white-space: nowrap;
 }
 .kast-knap:active { transform: translateY(1px); }
-@keyframes dukkerOp { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@keyframes dukkerOp { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
+
+/* Bjælken har nu tre ting: menu, hvis tur det er, og knappen. Navnet må
+   vige, hvis der ikke er plads — knappen må ikke. */
+.bar .turn { flex: 1; justify-content: center; min-width: 0; }
+.bar__knap, .kast-knap { flex: none; }
 
 /* Laget hvor terningerne er i luften. Hver terning flyver for sig med sin
    egen bane, sit eget drej og sin egen skygge på bordet under sig. */
@@ -510,7 +516,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     <div class="bar">
       <button class="bar__knap" id="btn-menu" type="button">‹ Menu</button>
       <div class="turn"><span class="dot dot--A" id="turn-dot"></span><span class="turn__navn" id="turn-name">Spiller 1</span></div>
-      <button class="bar__knap" id="btn-rules-2" type="button">Regler</button>
+      <button class="kast-knap" id="kast-knap" type="button" hidden>Kast</button>
     </div>
 
     <div class="banner" hidden id="banner">
@@ -534,8 +540,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <div class="melding" id="melding" hidden></div>
       </div>
     </div>
-
-    <button class="kast-knap" id="kast-knap" type="button" hidden>Kast terningerne</button>
   </section>
 </div>
 
