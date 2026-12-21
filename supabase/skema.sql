@@ -58,6 +58,14 @@ create table if not exists haendelser (
 
 -- ------------------------------------------------------------------ adgang
 
+-- Servicenøglen skal kunne nå tabellerne. Nye Supabase-projekter kan
+-- oprettes UDEN at give API-adgang til nye tabeller automatisk, og så ville
+-- serveren få "permission denied" på en database, der ser helt rigtig ud.
+-- Derfor står adgangen her i stedet for at afhænge af et flueben.
+grant usage on schema public to service_role;
+grant all privileges on table spil, spil_pladser, haendelser to service_role;
+grant all privileges on all sequences in schema public to service_role;
+
 alter table spil          enable row level security;
 alter table spil_pladser  enable row level security;
 alter table haendelser    enable row level security;
