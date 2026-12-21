@@ -119,7 +119,10 @@ function anvendVisning() {
   const rækker = document.querySelectorAll('.row');
   [øverst, nederst].forEach((liste, i) => {
     const felter = rækker[i].querySelectorAll('.point');
-    liste.forEach((fys, j) => { felter[j].dataset.phys = fys; });
+    liste.forEach((fys, j) => {
+      felter[j].dataset.phys = fys;
+      delete felter[j].dataset.stak;   // feltet står for et andet punkt nu
+    });
   });
   // Udslagsbakken hører til den række, hvor spillerens sidste sektion ligger
   rækker[0].querySelector('.ridge').id = 'off-' + visning;
@@ -217,7 +220,13 @@ function tegn() {
     const punkt = game.points[fys];
     const erMål = målFelter.has(felt);
     // Markeringen lægges sidst i stakken, så den altid ligger oven på de brikker der står der
-    p.querySelector('.stack').innerHTML = punkt.count ? brikker(punkt.count, punkt.owner) : '';
+    // Brikkerne bygges kun om, når feltet faktisk har ændret sig. Før blev
+    // alle 24 felter revet ned og bygget op ved hver eneste optegning.
+    const nøgle = punkt.count ? punkt.count + ':' + punkt.owner : '0';
+    if (p.dataset.stak !== nøgle) {
+      p.querySelector('.stack').innerHTML = punkt.count ? brikker(punkt.count, punkt.owner) : '';
+      p.dataset.stak = nøgle;
+    }
     p.classList.toggle('is-source', kanVælges.has(felt) && !valgt);
     p.classList.toggle('is-selected', !!valgt && valgt.slags === 'felt' && valgt.felt === felt);
     p.classList.toggle('is-target', erMål);
@@ -1597,7 +1606,9 @@ function åbneSpil(kode, plads, start) {
       visSkærm('spil');         // modstanderen er kommet
     }
     sætNavne();
-    tegn();
+    // Glider en brik lige nu, ville en optegning rive den ud af luften.
+    // Glidningen tegner selv om, når den er færdig.
+    if (!låst) tegn();
   });
   store.start();
 }

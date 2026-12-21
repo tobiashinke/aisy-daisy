@@ -1,11 +1,11 @@
 // POST /api/kast — serveren slår terningerne. Browseren får kun resultatet.
-const { ændreSpil, læsKrop, svarFejl, Engine } = require('../lib/spil.js');
+const { svar, ændreSpil, læsKrop, svarFejl, Engine } = require('../lib/spil.js');
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') return res.status(405).json({ fejl: 'Brug POST.' });
+  if (req.method !== 'POST') return svar(res, 405, { fejl: 'Brug POST.' });
   try {
     const { kode, plads } = læsKrop(req);
-    if (!kode || !plads) return res.status(400).json({ fejl: 'Der mangler kode eller plads.' });
+    if (!kode || !plads) return svar(res, 400, { fejl: 'Der mangler kode eller plads.' });
 
     const svar = await ændreSpil(String(kode), String(plads), (game) => {
       const t = game.turn;
@@ -16,6 +16,6 @@ module.exports = async (req, res) => {
       const sidste = t.rolls[t.rolls.length - 1];
       return { slags: 'kast', data: { terninger: sidste ? sidste.dice : [] } };
     });
-    res.status(200).json(svar);
+    svar(res, 200, svar);
   } catch (e) { svarFejl(res, e); }
 };

@@ -258,5 +258,24 @@ console.log('\nHelt spil (to tilfældige spillere, 200 ture)');
     'stoppede efter ' + guard + ' skridt, A ude: ' + g.borne.A + ', B ude: ' + g.borne.B);
 }
 
+// ---------------------------------------------------------------- serveren
+// Spillets tilstand må aldrig komme fra en gemt kopi: et GET uden
+// cache-styring kan browseren, Vercels kant eller et mobilselskabs proxy
+// gemme, og så ser man ikke modstanderens træk.
+{
+  const fs = require('fs'), sti = __dirname + '/aisy-daisy/api';
+  const ruter = fs.existsSync(sti) ? fs.readdirSync(sti).filter((f) => f.endsWith('.js')) : [];
+  check('der findes api-ruter at tjekke', ruter.length >= 5, String(ruter.length));
+  for (const r of ruter) {
+    const kode = fs.readFileSync(sti + '/' + r, 'utf8');
+    check(r + ' svarer gennem svar(), så no-store altid kommer med',
+      !/res\.status\(/.test(kode), r);
+  }
+  const lib = fs.readFileSync(__dirname + '/aisy-daisy/lib/spil.js', 'utf8');
+  check('svar() sætter no-store', /Cache-Control[^\n]*no-store/.test(lib));
+  const store = fs.readFileSync(__dirname + '/store.js', 'utf8');
+  check('browseren beder heller ikke om en gemt kopi', /cache: 'no-store'/.test(store));
+}
+
 console.log(`\n${pass} bestået, ${fail} fejlet\n`);
 process.exit(fail ? 1 : 0);

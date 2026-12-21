@@ -314,12 +314,15 @@ body {
   .board { box-shadow: 0 2px 14px rgba(0, 0, 0, .45); }
 }
 
-.row:first-of-type { border-radius: 12px 12px 0 0; }
-.row:last-of-type { border-radius: 0 0 12px 12px; }
-.row:first-of-type > .point:first-child .point__tri { border-top-left-radius: 12px; }
-.row:first-of-type > .point:last-child .point__tri { border-top-right-radius: 12px; }
-.row:last-of-type > .point:first-child .point__tri { border-bottom-left-radius: 12px; }
-.row:last-of-type > .point:last-child .point__tri { border-bottom-right-radius: 12px; }
+/* Rækkerne navngives, ikke :last-of-type: den tæller efter elementtype,
+   og feltet rummer flere div'er end de to rækker, så den nederste række
+   aldrig blev ramt — og de to nederste hjørner stod firkantede. */
+#top-row { border-radius: 12px 12px 0 0; }
+#bottom-row { border-radius: 0 0 12px 12px; }
+#top-row > .point:first-child .point__tri { border-top-left-radius: 12px; }
+#top-row > .point:last-child .point__tri { border-top-right-radius: 12px; }
+#bottom-row > .point:first-child .point__tri { border-bottom-left-radius: 12px; }
+#bottom-row > .point:last-child .point__tri { border-bottom-right-radius: 12px; }
 
 .row {
   display: grid; grid-template-columns: repeat(6, 1fr) clamp(26px, 3.6vw, 40px) repeat(6, 1fr);
@@ -368,7 +371,6 @@ body {
 .point--ned .point__glow { top: -7px; }
 .point--op  .point__glow { bottom: -7px; }
 .point.is-target .point__glow { opacity: 1; transform: scale(1); }
-.point.is-target .point__tri { filter: brightness(1.05) saturate(1.1); }
 .point.is-selected .point__tri { filter: brightness(1.12); }
 
 .point.er-loeftet .point__tri { opacity: .5; }
@@ -1269,6 +1271,9 @@ const API = {
   async kald(rute, krop) {
     const svar = await fetch('/api/' + rute, {
       method: krop ? 'POST' : 'GET',
+      // Spillets tilstand må aldrig komme fra en gemt kopi. Serveren siger
+      // det samme, men et GET uden dette kan nå at blive gemt undervejs.
+      cache: 'no-store',
       headers: { 'content-type': 'application/json' },
       body: krop ? JSON.stringify(krop) : undefined,
     });
@@ -1314,15 +1319,21 @@ function createRemoteStore({ kode, plads, start }) {
   const lyttere = new Set();
   const meld = () => lyttere.forEach((f) => f(game));
 
+  // Hvad der kan være ændret siden sidst. Uden dette meldte hvert eneste
+  // svar, også de mange hvor intet var sket — og så tegnede brættet sig
+  // om hvert andet sekund, midt i det hele.
+  const aftryk = () => [seq, side, navne && navne.A, navne && navne.B, fejl].join('|');
+
   function modtag(data) {
     if (!data) return;
     if (typeof data.seq === 'number' && data.seq < seq) return;   // et ældre svar
+    const før = aftryk();
     if (typeof data.seq === 'number') seq = data.seq;
     if (data.side) side = data.side;
     if (data.navne) navne = data.navne;
     if (data.game) game = data.game;
     fejl = null;
-    meld();
+    if (aftryk() !== før) meld();
   }
 
   async function hent() {
@@ -1335,7 +1346,11 @@ function createRemoteStore({ kode, plads, start }) {
     clearTimeout(ur);
     const skjult = typeof document !== 'undefined' && document.hidden;
     const minTur = game && side && game.turn.player === side;
-    const pause = skjult ? 15000 : (minTur ? 9000 : 2200);
+    // Mens man venter på den anden, er pausen det, spillet føles som. Den
+    // var på 2,2 sekunder, og et træk kunne altså stå stille så længe,
+    // før man så det. Nu hvor uændrede svar ikke tegner brættet om,
+    // koster det ikke noget at spørge oftere.
+    const pause = skjult ? 15000 : (minTur ? 6000 : 1000);
     ur = setTimeout(async () => { await hent(); planlæg(); }, pause);
   }
 
@@ -1501,7 +1516,10 @@ function anvendVisning() {
   const rækker = document.querySelectorAll('.row');
   [øverst, nederst].forEach((liste, i) => {
     const felter = rækker[i].querySelectorAll('.point');
-    liste.forEach((fys, j) => { felter[j].dataset.phys = fys; });
+    liste.forEach((fys, j) => {
+      felter[j].dataset.phys = fys;
+      delete felter[j].dataset.stak;   // feltet står for et andet punkt nu
+    });
   });
   // Udslagsbakken hører til den række, hvor spillerens sidste sektion ligger
   rækker[0].querySelector('.ridge').id = 'off-' + visning;
@@ -1599,7 +1617,13 @@ function tegn() {
     const punkt = game.points[fys];
     const erMål = målFelter.has(felt);
     // Markeringen lægges sidst i stakken, så den altid ligger oven på de brikker der står der
-    p.querySelector('.stack').innerHTML = punkt.count ? brikker(punkt.count, punkt.owner) : '';
+    // Brikkerne bygges kun om, når feltet faktisk har ændret sig. Før blev
+    // alle 24 felter revet ned og bygget op ved hver eneste optegning.
+    const nøgle = punkt.count ? punkt.count + ':' + punkt.owner : '0';
+    if (p.dataset.stak !== nøgle) {
+      p.querySelector('.stack').innerHTML = punkt.count ? brikker(punkt.count, punkt.owner) : '';
+      p.dataset.stak = nøgle;
+    }
     p.classList.toggle('is-source', kanVælges.has(felt) && !valgt);
     p.classList.toggle('is-selected', !!valgt && valgt.slags === 'felt' && valgt.felt === felt);
     p.classList.toggle('is-target', erMål);
@@ -2979,7 +3003,9 @@ function åbneSpil(kode, plads, start) {
       visSkærm('spil');         // modstanderen er kommet
     }
     sætNavne();
-    tegn();
+    // Glider en brik lige nu, ville en optegning rive den ud af luften.
+    // Glidningen tegner selv om, når den er færdig.
+    if (!låst) tegn();
   });
   store.start();
 }

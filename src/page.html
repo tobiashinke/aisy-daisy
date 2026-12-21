@@ -297,12 +297,15 @@ body {
   .board { box-shadow: 0 2px 14px rgba(0, 0, 0, .45); }
 }
 
-.row:first-of-type { border-radius: 12px 12px 0 0; }
-.row:last-of-type { border-radius: 0 0 12px 12px; }
-.row:first-of-type > .point:first-child .point__tri { border-top-left-radius: 12px; }
-.row:first-of-type > .point:last-child .point__tri { border-top-right-radius: 12px; }
-.row:last-of-type > .point:first-child .point__tri { border-bottom-left-radius: 12px; }
-.row:last-of-type > .point:last-child .point__tri { border-bottom-right-radius: 12px; }
+/* Rækkerne navngives, ikke :last-of-type: den tæller efter elementtype,
+   og feltet rummer flere div'er end de to rækker, så den nederste række
+   aldrig blev ramt — og de to nederste hjørner stod firkantede. */
+#top-row { border-radius: 12px 12px 0 0; }
+#bottom-row { border-radius: 0 0 12px 12px; }
+#top-row > .point:first-child .point__tri { border-top-left-radius: 12px; }
+#top-row > .point:last-child .point__tri { border-top-right-radius: 12px; }
+#bottom-row > .point:first-child .point__tri { border-bottom-left-radius: 12px; }
+#bottom-row > .point:last-child .point__tri { border-bottom-right-radius: 12px; }
 
 .row {
   display: grid; grid-template-columns: repeat(6, 1fr) clamp(26px, 3.6vw, 40px) repeat(6, 1fr);
@@ -351,7 +354,6 @@ body {
 .point--ned .point__glow { top: -7px; }
 .point--op  .point__glow { bottom: -7px; }
 .point.is-target .point__glow { opacity: 1; transform: scale(1); }
-.point.is-target .point__tri { filter: brightness(1.05) saturate(1.1); }
 .point.is-selected .point__tri { filter: brightness(1.12); }
 
 .point.er-loeftet .point__tri { opacity: .5; }

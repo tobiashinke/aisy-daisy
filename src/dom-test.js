@@ -267,6 +267,15 @@ function tjek(navn, ok, ekstra) {
   tjek('brættet har vendt sig', nederstFelter().join(',') !== førVending);
   // anvendVisning() flytter bakkerne om, når brættet vender. Uden en
   // eksplicit placering skubbede de menuknappen op øverst hver gang.
+  // Felterne genbruges mellem optegninger. Ved en vending står et felt for
+  // et andet punkt, så genbrugsnøglen skal nulstilles — ellers viser
+  // brættet forkerte brikker efter vendingen.
+  tjek('felterne viser de rigtige brikker efter vendingen',
+    [...d.querySelectorAll('.point')].every((p) => {
+      const fys = +p.dataset.phys;
+      const skal = w.eval('game.points[' + fys + '].count');
+      return p.querySelectorAll('.stack .piece').length === skal;
+    }));
   tjek('menuknappen blev liggende mellem bakkerne efter vendingen',
     [...d.querySelector('.rail').children].map((c) => c.id)[1] === 'btn-menu',
     [...d.querySelector('.rail').children].map((c) => c.id).join(','));
@@ -422,6 +431,13 @@ function tjek(navn, ok, ekstra) {
       }));
     tjek('feltet beskærer ikke, så prikken kan nå ud i rammen',
       /\.field \{[^}]*overflow: visible/.test(page));
+    // Alle fire hjørner skal være runde. :last-of-type tæller efter
+    // elementtype, så den regel ramte aldrig den nederste række.
+    tjek('begge rækker har runde yderhjørner',
+      /#top-row \{[^}]*border-radius/.test(page)
+      && /#bottom-row \{[^}]*border-radius/.test(page));
+    tjek('målfeltet lyser ikke op — prikken er nok',
+      !/\.point\.is-target \.point__tri/.test(page));
     tjek('prikken er dæmpet, ikke gul',
       /\.point__glow \{[^}]*background: var\(--prik\)/.test(page)
       && /--prik:/.test(page));

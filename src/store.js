@@ -49,6 +49,9 @@ const API = {
   async kald(rute, krop) {
     const svar = await fetch('/api/' + rute, {
       method: krop ? 'POST' : 'GET',
+      // Spillets tilstand må aldrig komme fra en gemt kopi. Serveren siger
+      // det samme, men et GET uden dette kan nå at blive gemt undervejs.
+      cache: 'no-store',
       headers: { 'content-type': 'application/json' },
       body: krop ? JSON.stringify(krop) : undefined,
     });
@@ -94,15 +97,21 @@ function createRemoteStore({ kode, plads, start }) {
   const lyttere = new Set();
   const meld = () => lyttere.forEach((f) => f(game));
 
+  // Hvad der kan være ændret siden sidst. Uden dette meldte hvert eneste
+  // svar, også de mange hvor intet var sket — og så tegnede brættet sig
+  // om hvert andet sekund, midt i det hele.
+  const aftryk = () => [seq, side, navne && navne.A, navne && navne.B, fejl].join('|');
+
   function modtag(data) {
     if (!data) return;
     if (typeof data.seq === 'number' && data.seq < seq) return;   // et ældre svar
+    const før = aftryk();
     if (typeof data.seq === 'number') seq = data.seq;
     if (data.side) side = data.side;
     if (data.navne) navne = data.navne;
     if (data.game) game = data.game;
     fejl = null;
-    meld();
+    if (aftryk() !== før) meld();
   }
 
   async function hent() {
@@ -115,7 +124,11 @@ function createRemoteStore({ kode, plads, start }) {
     clearTimeout(ur);
     const skjult = typeof document !== 'undefined' && document.hidden;
     const minTur = game && side && game.turn.player === side;
-    const pause = skjult ? 15000 : (minTur ? 9000 : 2200);
+    // Mens man venter på den anden, er pausen det, spillet føles som. Den
+    // var på 2,2 sekunder, og et træk kunne altså stå stille så længe,
+    // før man så det. Nu hvor uændrede svar ikke tegner brættet om,
+    // koster det ikke noget at spørge oftere.
+    const pause = skjult ? 15000 : (minTur ? 6000 : 1000);
     ur = setTimeout(async () => { await hent(); planlæg(); }, pause);
   }
 

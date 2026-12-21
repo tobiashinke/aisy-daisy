@@ -7,18 +7,18 @@
  *
  * Den læser én række og skriver ingenting.
  */
-const { db, svarFejl } = require('../lib/spil.js');
+const { svar, db, svarFejl } = require('../lib/spil.js');
 
 module.exports = async (req, res) => {
   // Vercel sender denne, hvis CRON_SECRET er sat. Er den ikke sat, er ruten
   // åben — den koster et enkelt opslag og afslører intet.
   const hemmelighed = process.env.CRON_SECRET;
   if (hemmelighed && req.headers.authorization !== `Bearer ${hemmelighed}`) {
-    return res.status(401).json({ fejl: 'Nej.' });
+    return svar(res, 401, { fejl: 'Nej.' });
   }
   try {
     const { error } = await db().from('spil').select('kode').limit(1);
     if (error) throw error;
-    res.status(200).json({ vågen: true, tid: new Date().toISOString() });
+    svar(res, 200, { vågen: true, tid: new Date().toISOString() });
   } catch (e) { svarFejl(res, e); }
 };

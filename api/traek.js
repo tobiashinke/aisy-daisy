@@ -1,12 +1,12 @@
 // POST /api/traek — serveren afgør, om trækket er lovligt, og udfører det.
-const { ændreSpil, læsKrop, svarFejl, Engine } = require('../lib/spil.js');
+const { svar, ændreSpil, læsKrop, svarFejl, Engine } = require('../lib/spil.js');
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') return res.status(405).json({ fejl: 'Brug POST.' });
+  if (req.method !== 'POST') return svar(res, 405, { fejl: 'Brug POST.' });
   try {
     const { kode, plads, move } = læsKrop(req);
-    if (!kode || !plads) return res.status(400).json({ fejl: 'Der mangler kode eller plads.' });
-    if (!move || typeof move !== 'object') return res.status(400).json({ fejl: 'Der mangler et træk.' });
+    if (!kode || !plads) return svar(res, 400, { fejl: 'Der mangler kode eller plads.' });
+    if (!move || typeof move !== 'object') return svar(res, 400, { fejl: 'Der mangler et træk.' });
 
     const svar = await ændreSpil(String(kode), String(plads), (game) => {
       // applyMove tjekker selv, at trækket er blandt de lovlige.
@@ -18,6 +18,6 @@ module.exports = async (req, res) => {
       });
       return { slags: 'traek', data: { move } };
     });
-    res.status(200).json(svar);
+    svar(res, 200, svar);
   } catch (e) { svarFejl(res, e); }
 };
