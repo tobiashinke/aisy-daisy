@@ -37,6 +37,7 @@
   --felt-b: #bfc7d1;     /* mørke felter */
   --bro: #c2cad4;        /* ophøjningen i midten */
   --prik: #9aa4b2;       /* markeringen af et muligt træk */
+  --pille: rgba(255, 255, 255, .78);  /* beskeden nederst, man kan se igennem */
   --holder: #dadee4;     /* brikholderen — dybere end fladen, så lyse brikker ses */
 
   --lys: #ffffff;        /* spiller 1's brikker */
@@ -54,6 +55,7 @@
     --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
     --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
     --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
+    --pille: rgba(26, 30, 36, .8);
     --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
     color-scheme: dark;
   }
@@ -62,6 +64,7 @@
   --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
   --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
   --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
+    --pille: rgba(26, 30, 36, .8);
   --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
   color-scheme: dark;
 }
@@ -538,6 +541,16 @@ body {
   animation: melder .26s ease-out; pointer-events: none; z-index: 6;
 }
 .melding.stor { background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 15px; }
+/* Mellem hændelserne står turen i pillen. Den skal kunne læses uden at
+   råbe, for den ligger oven på brættet og er der hele tiden. */
+.melding--rolig {
+  /* Gennemsigtig: pillen ligger oven på to felter, hvor der kan stå
+     brikker, og den er der hele tiden. */
+  background: var(--pille); color: var(--dæmpet); font-weight: 600;
+  font-size: 12.5px; padding: 6px 14px; animation: none;
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  box-shadow: 0 1px 5px rgba(17, 24, 36, .13);
+}
 @keyframes melder { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 button.act {
@@ -1682,6 +1695,7 @@ function tegn() {
   tegnTerninger();
   tegnKnapper();
   meldNytILoggen();
+  visStående();
 
   el('banner').hidden = !game.winner;
   if (game.winner) el('banner-text').textContent = `${NAVNE[game.winner]} har slået alle 15 brikker ud.`;
@@ -1864,7 +1878,35 @@ function meld(tekst, stor) {
   m.className = 'melding' + (stor ? ' stor' : '');
   m.hidden = false;
   clearTimeout(meldeUr);
-  meldeUr = setTimeout(() => { m.hidden = true; }, stor ? 2600 : 2000);
+  // Når hændelsen har været fremme, falder pillen tilbage til turen i
+  // stedet for at forsvinde. Så står der altid noget dernede.
+  meldeUr = setTimeout(() => { meldeUr = null; visStående(); }, stor ? 2600 : 2000);
+}
+
+/* Pillen ligger OVEN PÅ brættet og koster derfor ingen højde. Det, der
+ * står i den, når der ikke lige er sket noget, er hvis tur det er. Ved
+ * åbningen står der i stedet, hvad man skal gøre. */
+function ståendeTekst() {
+  if (!game) return '';
+  if (game.winner) return NAVNE[game.winner] + ' vandt!';
+  if (!åbning.afgjort) {
+    return hverSinTerning()
+      ? tur(NAVNE[åbning.kaster || 'A']) + ' — slå en terning'
+      : 'Slå en terning for at se, hvem der starter';
+  }
+  // "Computer 1s tur" er ikke dansk. Computeren har et navn i koden, men
+  // ved bordet er den bare computeren.
+  if (erAI(game.turn.player)) return 'Computerens tur';
+  return tur(NAVNE[game.turn.player]);
+}
+
+function visStående() {
+  const m = el('melding');
+  if (!m || meldeUr) return;          // en hændelse er fremme lige nu
+  const t = ståendeTekst();
+  m.textContent = t;
+  m.className = 'melding melding--rolig';
+  m.hidden = !t;
 }
 
 function meldNytILoggen() {
@@ -1872,9 +1914,15 @@ function meldNytILoggen() {
   const linje = game.log[game.log.length - 1]
     .replace(/\bA\b/g, NAVNE.A).replace(/\bB\b/g, NAVNE.B);
   sidsteLog = game.log.length;
-  // Kun det, der er værd at afbryde for
+  // Motorens linjer er skrevet til en log. I pillen er der plads til en
+  // kort sætning, så de vigtigste får deres egen.
   if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
-  if (/begynder|slå om|går videre|går tabt|vinder|forsøg/i.test(linje)) meld(linje);
+  if (/vinder/.test(linje)) return meld(linje, true);
+  if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
+  if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt — turen går videre');
+  if (/er spærret — kastet går tabt/.test(linje)) return meld('Feltet er spærret — kastet går tabt');
+  if (/ingen indslag/.test(linje)) return meld('Ingen indslag');
+  if (/begynder|slå om|går videre|går tabt|forsøg/i.test(linje)) meld(linje);
 }
 
 /* "Tobias' tur", ikke bare "Tobias" — ellers ligner det en mærkat på

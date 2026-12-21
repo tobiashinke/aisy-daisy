@@ -20,6 +20,7 @@
   --felt-b: #bfc7d1;     /* mørke felter */
   --bro: #c2cad4;        /* ophøjningen i midten */
   --prik: #9aa4b2;       /* markeringen af et muligt træk */
+  --pille: rgba(255, 255, 255, .78);  /* beskeden nederst, man kan se igennem */
   --holder: #dadee4;     /* brikholderen — dybere end fladen, så lyse brikker ses */
 
   --lys: #ffffff;        /* spiller 1's brikker */
@@ -37,6 +38,7 @@
     --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
     --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
     --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
+    --pille: rgba(26, 30, 36, .8);
     --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
     color-scheme: dark;
   }
@@ -45,6 +47,7 @@
   --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
   --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
   --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
+    --pille: rgba(26, 30, 36, .8);
   --holder: #101214; --lys: #f4f6f8; --mørk: #0b0c0e;
   color-scheme: dark;
 }
@@ -521,6 +524,16 @@ body {
   animation: melder .26s ease-out; pointer-events: none; z-index: 6;
 }
 .melding.stor { background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 15px; }
+/* Mellem hændelserne står turen i pillen. Den skal kunne læses uden at
+   råbe, for den ligger oven på brættet og er der hele tiden. */
+.melding--rolig {
+  /* Gennemsigtig: pillen ligger oven på to felter, hvor der kan stå
+     brikker, og den er der hele tiden. */
+  background: var(--pille); color: var(--dæmpet); font-weight: 600;
+  font-size: 12.5px; padding: 6px 14px; animation: none;
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  box-shadow: 0 1px 5px rgba(17, 24, 36, .13);
+}
 @keyframes melder { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 button.act {

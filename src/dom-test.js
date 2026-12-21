@@ -325,6 +325,21 @@ function tjek(navn, ok, ekstra) {
   tjek('ringen om bakken viser turen hele spillet',
     /\.tray\.er-tur \{[^}]*border-color: var\(--accent\)/.test(page));
 
+  // Beskeden ligger i pillen OVEN PÅ brættet, så den ikke koster højde.
+  // Mellem hændelserne står der, hvis tur det er.
+  const pille = d.getElementById('melding');
+  tjek('pillen står med turen, når intet lige er sket',
+    !pille.hidden && /\btur\b/.test(pille.textContent), pille.textContent);
+  tjek('og den er den rolige udgave',
+    pille.classList.contains('melding--rolig'), pille.className);
+  tjek('computeren hedder computeren i pillen, ikke "Computer 1s tur"',
+    /'Computerens tur'/.test(page));
+  tjek('pillen ligger oven på brættet og koster ingen højde',
+    /\.melding \{[^}]*position: absolute/.test(page));
+  tjek('man kan se igennem den',
+    /\.melding--rolig \{[^}]*background: var\(--pille\)/.test(page)
+    && /--pille:\s*rgba/.test(page));
+
   // En svævende brik hører til et greb. Er grebet sluppet, er den
   // efterladt — og så bliver den liggende som en rund brik oven på de
   // andre, hvor resten står på kant.
