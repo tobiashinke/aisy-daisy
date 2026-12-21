@@ -289,11 +289,32 @@ let terningSteder = [{ x: 60, y: 66 }, { x: 74, y: 71 }];
 
 /* Åbningskastet er én terning til hver spiller, og man skal kunne se dem
  * samtidig. Derfor ligger de i hver sin halvdel, i hver sin farve. */
+/* Står brættet på højkant, ligger spillerens halvdel til HØJRE i stedet
+ * for nederst. Terningernes pladser skal følge med — ellers lander de
+ * midt på brættet i stedet for hos den, der slog. */
+function drejet() {
+  return window.matchMedia('(orientation: portrait)').matches;
+}
+
+/* Den del af brættet, terningerne må lande på: altid spillerens egen
+ * halvdel, uanset hvilken vej brættet står. Procent af feltet. */
+function egetRum() {
+  return drejet()
+    ? { x0: 52, x1: 90, y0: 8, y1: 88 }
+    : { x0: 8, x1: 88, y0: 55, y1: 86 };
+}
+
 function åbningsSteder() {
-  const egenNederst = visning;
+  const mig = visning;
+  if (drejet()) {
+    return [
+      { x: mig === 'A' ? 70 : 24, y: 60, ejer: 'A' },
+      { x: mig === 'A' ? 24 : 70, y: 60, ejer: 'B' },
+    ];
+  }
   return [
-    { x: 66, y: egenNederst === 'A' ? 66 : 22, ejer: 'A' },
-    { x: 66, y: egenNederst === 'A' ? 22 : 66, ejer: 'B' },
+    { x: 66, y: mig === 'A' ? 66 : 22, ejer: 'A' },
+    { x: 66, y: mig === 'A' ? 22 : 66, ejer: 'B' },
   ];
 }
 
@@ -1084,17 +1105,19 @@ async function kastes(v) {
     // Dér, hvor man kastede dem hen — men inde på ens egen halvdel, og
     // aldrig oven i hinanden. Før fik de to hvert sit mål, men blev
     // begge klemt ind mod den samme kant og endte i samme punkt.
+    const r = egetRum();
     const rum = {
-      x0: plade.left + plade.width * 0.08, x1: plade.left + plade.width * 0.88,
-      y0: plade.top + plade.height * 0.55, y1: plade.top + plade.height * 0.86,
+      x0: plade.left + plade.width * r.x0 / 100, x1: plade.left + plade.width * r.x1 / 100,
+      y0: plade.top + plade.height * r.y0 / 100, y1: plade.top + plade.height * r.y1 / 100,
     };
     const afstand = halvTerning() * 3;   // midte til midte: halvanden terning
     const fart = Math.hypot(v.x, v.y);
     const n = fart || 1;
     const længde = Math.min(300, fart * 240);
     const først = terninger[0];
+    const midt = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
     const base = fart < 0.12
-      ? { x: plade.left + plade.width * 0.66, y: plade.top + plade.height * 0.72 }
+      ? { x: plade.left + plade.width * midt.x / 100, y: plade.top + plade.height * midt.y / 100 }
       : { x: først.x + v.x / n * længde, y: først.y + v.y / n * længde };
 
     const taget = [];
@@ -1164,9 +1187,10 @@ function færdigKastet() {
     // overleveringen, og det lignede et hop.
     const halvX = halv / plade.width * 100;
     const halvY = halv / plade.height * 100;
+    const r = egetRum();
     terningSteder = terninger.map((d) => ({
-      x: Math.max(8, Math.min(88, (d.x - plade.left) / plade.width * 100)) - halvX,
-      y: Math.max(55, Math.min(86, (d.y - plade.top) / plade.height * 100)) - halvY,
+      x: Math.max(r.x0, Math.min(r.x1, (d.x - plade.left) / plade.width * 100)) - halvX,
+      y: Math.max(r.y0, Math.min(r.y1, (d.y - plade.top) / plade.height * 100)) - halvY,
       vri: 0,
     }));
   }
