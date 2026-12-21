@@ -847,10 +847,13 @@ function tagOp(x, y) {
   hånd = document.createElement('div');
   hånd.className = 'kast-lag';
   document.body.appendChild(hånd);
-  // Skjul KUN de terninger, man tager op. Under opgøret ligger
-  // modstanderens allerede slåede terning også på brættet, og den skal
-  // blive liggende, mens man slår sin egen.
+  // Skjul de terninger, der kommer i luften — og kun dem. På delt skærm
+  // slår modstanderen selv, så deres allerede slåede terning skal blive
+  // liggende. Mod computeren og online flyver deres med, og så skal den
+  // væk: ellers blev den gamle terning liggende ved siden af den nye,
+  // når man slog om efter lige mange øjne.
   const mine = new Set(ejere);
+  if (!åbning.afgjort && !hverSinTerning()) mine.add(other(ejere[0]));
   el('dice').querySelectorAll('.d3').forEach((d) => {
     if (mine.has(d.dataset.ejer)) d.style.visibility = 'hidden';
   });
@@ -1001,6 +1004,46 @@ function klem(p, rum) {
   };
 }
 
+/* Det, en terning helst ikke skal lande oven på: brikkerne og broen i
+ * midten. Et tal, der ligger på en brik, kan man ikke læse. */
+function hindringer() {
+  const felt = document.querySelector('.field');
+  if (!felt) return [];
+  return [...felt.querySelectorAll('.piece, .ridge')]
+    .map((e) => e.getBoundingClientRect())
+    .filter((r) => r.width > 0);
+}
+
+/* Er der frit her? Både fri af brikker og bro og af de andre terninger. */
+function frit(p, halv, spærret, taget, afstand) {
+  for (const r of spærret) {
+    if (p.x + halv > r.left && p.x - halv < r.right
+      && p.y + halv > r.top && p.y - halv < r.bottom) return false;
+  }
+  return taget.every((t) => Math.hypot(p.x - t.x, p.y - t.y) >= afstand - 1);
+}
+
+/* Det nærmeste frie sted ved det, man sigtede efter. Findes der intet
+ * frit, tages det bedste bud, der i det mindste ikke dækker en anden
+ * terning — brættet kan være så fyldt, at der ikke er en ren plet. */
+function findPlads(ønsket, taget, afstand, rum, spærret, halv) {
+  const start = klem(ønsket, rum);
+  if (frit(start, halv, spærret, taget, afstand)) return start;
+  let bedst = null, nærmest = Infinity;
+  for (let i = 0; i <= 12; i++) {
+    for (let j = 0; j <= 6; j++) {
+      const p = {
+        x: rum.x0 + (rum.x1 - rum.x0) * i / 12,
+        y: rum.y0 + (rum.y1 - rum.y0) * j / 6,
+      };
+      if (!frit(p, halv, spærret, taget, afstand)) continue;
+      const afst = Math.hypot(p.x - start.x, p.y - start.y);
+      if (afst < nærmest) { nærmest = afst; bedst = p; }
+    }
+  }
+  return bedst || fritSted(taget[0] || start, taget, afstand, rum);
+}
+
 /* Et sted ved siden af de andre terninger, hvor denne kan ses for sig.
  * Prøver rundt om i otte retninger og tager den første, der både er
  * inde på brættet og fri af de øvrige. */
@@ -1110,9 +1153,12 @@ async function kastes(v) {
       ? { x: plade.left + plade.width * midt.x / 100, y: plade.top + plade.height * midt.y / 100 }
       : { x: først.x + v.x / n * længde, y: først.y + v.y / n * længde };
 
+    const spærret = hindringer();
+    const halv = halvTerning();
     const taget = [];
     sigte = terninger.map((d, i) => {
-      const p = i === 0 ? klem(base, rum) : fritSted(taget[0], taget, afstand, rum);
+      const ønsket = i === 0 ? base : { x: taget[0].x + afstand, y: taget[0].y };
+      const p = findPlads(ønsket, taget, afstand, rum, spærret, halv);
       taget.push(p);
       return p;
     });

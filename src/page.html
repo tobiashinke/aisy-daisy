@@ -201,6 +201,17 @@ body {
      den ikke lægger sig oven i brikkerne. */
   padding: 10px 0;
 }
+
+/* Broen i midten. Den tegnes som ÉT stykke hen over begge rækker — var
+   den bygget af de to halvdeles egne kasser, stod der en vandret søm
+   midt på den. */
+.field::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%;
+  width: clamp(26px, 3.6vw, 40px); transform: translateX(-50%);
+  background: var(--bro); pointer-events: none; z-index: 1;
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.55), inset -1px 0 0 rgba(255,255,255,.55),
+              2px 0 6px rgba(0,0,0,.1), -2px 0 6px rgba(0,0,0,.1);
+}
 .row {
   display: grid; grid-template-columns: repeat(6, 1fr) clamp(26px, 3.6vw, 40px) repeat(6, 1fr);
   min-width: 0; background: var(--plade);
@@ -259,10 +270,9 @@ body {
 .ridge {
   appearance: none; font: inherit; color: inherit;
   background: var(--bro); border: 0; margin: 0; padding: 5px 3px;
-  /* Midten skal ligne en midte: en smal bro, der hæver sig fra bunden,
-     med en lys kant til hver side og en skygge ned i pladen */
-  box-shadow: inset 1px 0 0 rgba(255,255,255,.55), inset -1px 0 0 rgba(255,255,255,.55),
-              2px 0 5px rgba(0,0,0,.09), -2px 0 5px rgba(0,0,0,.09);
+  /* Selve broen tegnes som ét stykke af .field::after. Her er kun det,
+     der ligger på den: udslagsbrikker og tal. */
+  background: transparent; position: relative; z-index: 2;
   display: flex; flex-direction: column; gap: 3px; align-items: stretch;
   justify-content: flex-start; min-width: 0; cursor: default;
 }
