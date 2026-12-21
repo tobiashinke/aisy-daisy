@@ -96,6 +96,8 @@ function tjek(navn, ok, ekstra) {
   tjek('man kan gå tilbage til menuen', vis('skaerm-menu'));
 
   console.log('\nRegelarket fra menuen');
+  tjek('fortsæt-knappen er fremhævet, ikke et af de tre valg',
+    d.getElementById('btn-continue').classList.contains('valg--fortsaet'));
   tjek('reglerne er et tekstlink, ikke et af spillets valg',
     d.getElementById('btn-rules').classList.contains('menu__link'));
   d.getElementById('btn-rules').click();

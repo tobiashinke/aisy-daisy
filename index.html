@@ -94,12 +94,20 @@ body {
   .menu {
     display: grid; grid-template-columns: 1fr 1fr;
     align-items: center; gap: clamp(24px, 5vw, 64px);
-    text-align: left; padding-block: 12px;
+    text-align: left; padding-block: 6px;
   }
-  .menu .menu__navn { font-size: clamp(44px, 7.4vw, 104px); }
-  .menu .menu__regel { margin: 22px 0 0; }
-  .menu .menu__valg { max-width: 420px; margin: 0; }
-  .menu .menu__link { margin: 14px 0 0; }
+  /* Navnet står midt i sin egen halvdel — venstrestillet så langt fra
+     valgene så det flød */
+  .menu__hoved { text-align: center; }
+  .menu .menu__navn { font-size: clamp(42px, 7vw, 100px); }
+  .menu .menu__regel { margin: 22px auto 0; }
+  .menu .menu__valg { max-width: 420px; margin: 0; gap: 8px; }
+  .menu .menu__link { margin: 8px 0 0; padding: 6px 12px; }
+  /* Fire valg plus linket skal kunne være der på 390 px i højden */
+  .menu .valg { padding: 11px 16px; }
+  .menu .valg b { font-size: 15px; }
+  .menu .valg small { font-size: 13px; }
+  .menu .valg--fortsaet { padding: 9px 16px; }
 }
 .menu__navn {
   font-weight: 800; font-size: clamp(46px, 14vw, 96px); line-height: .94;
@@ -121,6 +129,17 @@ body {
 .valg:active { transform: translateY(1px); }
 .valg b { font-weight: 700; font-size: 16px; }
 .valg small { color: var(--dæmpet); font-size: 13.5px; }
+
+/* "Fortsæt spillet" er ikke et af de tre valg — det er vejen tilbage til
+   noget, der allerede er i gang. Den er fremhævet og lavere, så der også
+   er plads til den på en liggende skærm. */
+.valg--fortsaet {
+  background: var(--accent); color: var(--accent-ink);
+  border-color: transparent; padding: 11px 18px;
+}
+.valg--fortsaet b { font-size: 15.5px; }
+.valg--fortsaet small { color: rgba(42, 29, 5, .68); font-size: 13px; }
+.valg--fortsaet:hover { border-color: transparent; filter: brightness(1.04); }
 
 /* Reglerne er noget, man slår op i — ikke et af spillets valg. */
 .menu__link {
@@ -514,7 +533,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     </div>
     <div class="menu__side">
     <nav class="menu__valg">
-      <button class="valg" type="button" id="btn-continue" hidden>
+      <button class="valg valg--fortsaet" type="button" id="btn-continue" hidden>
         <b>Fortsæt spillet</b><small id="continue-sub">Spillet er i gang</small>
       </button>
       <button class="valg" type="button" id="btn-online">
