@@ -13,7 +13,13 @@
  * er sluppet.
  *
  * Alle handlinger er async. Lokalt svarer de med det samme; over netværket
- * svarer de, når serveren har godkendt. Brættet mærker ikke forskellen.
+ * svarer de, når serveren har godkendt.
+ *
+ * Én undtagelse: over netværket viser træk() stillingen efter trækket med
+ * det samme og retter ind, når serveren svarer. Motoren er den samme begge
+ * steder, så et lovligt træk giver samme stilling — og brikken skal ikke
+ * stå stille, mens svaret er undervejs. Terningerne gør IKKE det samme.
+ * De kommer fra serveren, og det er hele grunden til, at den findes.
  */
 
 // ------------------------------------------------------------------ lokalt
@@ -151,9 +157,24 @@ function createRemoteStore({ kode, plads, start }) {
       return game;
     },
 
+    /* Trækket vises med det samme, uden at vente på serveren. Motoren er
+     * den samme her og på serveren, så et lovligt træk giver samme
+     * stilling begge steder. Svaret overskriver alligevel stillingen, når
+     * det kommer, så er de to alligevel uenige, vinder serveren.
+     * Terningerne gør IKKE det samme: de bliver ved med at komme fra
+     * serveren, og det er hele grunden til, at den findes. */
     async træk(m) {
+      const før = game ? JSON.parse(JSON.stringify(game)) : null;
+      let vist = false;
+      try {
+        if (game) { Engine.applyMove(game, m); vist = true; meld(); }
+      } catch (e) { /* kan ikke vises i forvejen — så venter vi på serveren */ }
       try { modtag(await API.kald('traek', { kode, plads, move: m })); }
-      catch (e) { fejl = e.message; meld(); }
+      catch (e) {
+        if (vist) game = før;        // serveren sagde nej — tilbage til før
+        fejl = e.message;
+        meld();
+      }
       return game;
     },
 

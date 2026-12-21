@@ -258,6 +258,86 @@ console.log('\nHelt spil (to tilfældige spillere, 200 ture)');
     'stoppede efter ' + guard + ' skridt, A ude: ' + g.borne.A + ', B ude: ' + g.borne.B);
 }
 
+// ---------------------------------------------------------------- online
+// Over netværket vises et træk med det samme og rettes ind, når serveren
+// svarer. Terningerne gør IKKE det samme.
+async function onlinePrøver() {
+  console.log('\nOnline: trækket vises uden at vente på serveren');
+  global.Engine = E;
+  const { createRemoteStore } = require('./store.js');
+
+  // Motoren vil have et rigtigt kast bag sig, ellers er der ingen træk
+  const spil = () => { const g = E.createGame({ seed: 7 }); E.roll(g); return g; };
+
+  let svarer, kaldt = [];
+  global.fetch = async (url, o) => {
+    kaldt.push(url);
+    const ud = await svarer(url, o);
+    if (ud.fejl) return { ok: false, json: async () => ud };
+    return { ok: true, json: async () => ud };
+  };
+
+  // 1) serveren svarer langsomt — brættet må ikke stå stille imens
+  let slip;
+  svarer = () => new Promise((r) => { slip = r; });
+  const s1 = createRemoteStore({ kode: 'ABCD', plads: 'x',
+    start: { game: spil(), side: 'A', navne: { A: 'Tobias', B: 'Sofie' }, seq: 1 } });
+  s1.stop();
+  const træk = E.legalMoves(s1.game)[0];
+  const terningerFørTræk = JSON.stringify(s1.game.turn.pending);
+  const førAntal = s1.game.points.reduce((n, p) => n + p.count, 0);
+  const løfte = s1.træk(træk);
+  check('trækket er vist, før serveren har svaret',
+    JSON.stringify(s1.game.turn.pending) !== terningerFørTræk,
+    terningerFørTræk + ' -> ' + JSON.stringify(s1.game.turn.pending));
+  check('og brikken er landet på brættet',
+    s1.game.points.reduce((n, p) => n + p.count, 0) === førAntal + 1,
+    førAntal + ' -> ' + s1.game.points.reduce((n, p) => n + p.count, 0));
+  slip({ seq: 2, game: spil() });
+  await løfte;
+  check('serverens svar overtager, når det kommer',
+    JSON.stringify(s1.game.turn.pending) === terningerFørTræk,
+    JSON.stringify(s1.game.turn.pending));
+
+  // 2) serveren siger nej — stillingen skal tilbage
+  svarer = async () => ({ fejl: 'Ikke din tur.' });
+  const s2 = createRemoteStore({ kode: 'ABCD', plads: 'x',
+    start: { game: spil(), side: 'A', navne: { A: 'Tobias', B: 'Sofie' }, seq: 1 } });
+  s2.stop();
+  const før2 = JSON.stringify(s2.game);
+  await s2.træk(E.legalMoves(s2.game)[0]);
+  check('et afvist træk ruller tilbage', JSON.stringify(s2.game) === før2);
+  check('og fejlen kommer frem', !!s2.fejl, String(s2.fejl));
+
+  // 3) terningerne må aldrig vises i forvejen
+  kaldt = [];
+  let kastetLokalt = false;
+  svarer = async () => { kastetLokalt = false; return { seq: 3, game: spil() }; };
+  const s3 = createRemoteStore({ kode: 'ABCD', plads: 'x',
+    start: { game: spil(), side: 'A', navne: { A: 'Tobias', B: 'Sofie' }, seq: 1 } });
+  s3.stop();
+  const terningerFør = JSON.stringify(s3.game.turn.dice);
+  const kastLøfte = s3.kast();
+  check('terningerne er uændrede, indtil serveren har slået',
+    JSON.stringify(s3.game.turn.dice) === terningerFør && !kastetLokalt);
+  await kastLøfte;
+
+  // 4) uændrede svar må ikke melde — ellers tegnes brættet om hele tiden
+  const s4 = createRemoteStore({ kode: 'ABCD', plads: 'x',
+    start: { game: spil(), side: 'A', navne: { A: 'Tobias', B: 'Sofie' }, seq: 5 } });
+  s4.stop();
+  let meldinger = 0;
+  s4.lyt(() => { meldinger++; });
+  svarer = async () => ({ seq: 5, side: 'A', navne: { A: 'Tobias', B: 'Sofie' }, game: spil() });
+  await s4.kast();
+  check('et svar uden nyt melder ikke', meldinger === 0, String(meldinger));
+  svarer = async () => ({ seq: 6, side: 'A', navne: { A: 'Tobias', B: 'Sofie' }, game: spil() });
+  await s4.kast();
+  check('et svar med nyt melder', meldinger === 1, String(meldinger));
+
+  delete global.fetch;
+}
+
 // ---------------------------------------------------------------- serveren
 // Spillets tilstand må aldrig komme fra en gemt kopi: et GET uden
 // cache-styring kan browseren, Vercels kant eller et mobilselskabs proxy
@@ -277,5 +357,7 @@ console.log('\nHelt spil (to tilfældige spillere, 200 ture)');
   check('browseren beder heller ikke om en gemt kopi', /cache: 'no-store'/.test(store));
 }
 
-console.log(`\n${pass} bestået, ${fail} fejlet\n`);
-process.exit(fail ? 1 : 0);
+onlinePrøver().then(() => {
+  console.log(`\n${pass} bestået, ${fail} fejlet\n`);
+  process.exit(fail ? 1 : 0);
+});

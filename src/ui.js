@@ -744,18 +744,26 @@ async function udfør(m, slipPunkt) {
       ).getBoundingClientRect();
 
   valgt = null;
+  const vis = () => {
+    tegn();
+    const tilEl = m.type === 'bearoff'
+      ? el('off-' + spiller)
+      : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
+    glid(fraRect, tilEl, spiller, m.hit);
+  };
+
+  // Over netværket har butikken allerede vist trækket, så brikken skal
+  // bevæge sig nu — ikke når serveren svarer. Lokalt er der intet at vente
+  // på, og dér tegnes der som før, efter at trækket er udført.
+  const svar = store.træk(m);
+  if (store.slags === 'server') vis();
   try {
-    await store.træk(m);
+    await svar;
   } catch (e) {
     tegn();
     return;
   }
-  tegn();
-
-  const tilEl = m.type === 'bearoff'
-    ? el('off-' + spiller)
-    : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
-  glid(fraRect, tilEl, spiller, m.hit);
+  if (store.slags !== 'server') vis();
 }
 
 // Brikken glider fra sit gamle sted til sit nye.
