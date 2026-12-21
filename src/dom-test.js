@@ -315,15 +315,17 @@ function tjek(navn, ok, ekstra) {
   tjek('den nye spillers terninger er kommet frem', egne().antal > 0 && egne().fremmede === 0,
     JSON.stringify(egne()));
   tjek('brættet har vendt sig', nederstFelter().join(',') !== førVending);
-  // Prikken i linjen under brættet er den eneste måde at se, hvilken
-  // farve der er i tur — på delt skærm kan man ellers ikke vide det.
-  tjek('prikken under brættet følger spillerens farve',
-    d.getElementById('status-prik').classList.contains('status__prik--B')
-      === (w.eval('game.turn.player') === 'B'),
-    w.eval('game.turn.player') + ' / ' + d.getElementById('status-prik').className);
-  tjek('og linjen siger, hvad der skal gøres',
-    /kast|træk|slå/i.test(d.getElementById('status-tekst').textContent),
+  // Linjen under brættet siger, hvis tur det er, og hvad der skal gøres.
+  // Fire sætninger i alt — ikke seks.
+  tjek('linjen siger, hvem der er i tur og hvad der skal gøres',
+    /^(.+) (kaster|trækker)$/.test(d.getElementById('status-tekst').textContent),
     d.getElementById('status-tekst').textContent);
+  tjek('linjen har kun fire forskellige sætninger',
+    (page.match(/navn \+ ' (kaster|trækker)'/g) || []).length === 2
+    && /'Slå om, hvem der begynder'/.test(page)
+    && /navnFor\(game\.winner\) \+ ' vandt'/.test(page));
+  tjek('og pillen gentager ikke det, linjen siger',
+    !/meld\(tur\(/.test(page) && !/meldTurskifte/.test(page));
 
   // anvendVisning() flytter bakkerne om, når brættet vender. Uden en
   // eksplicit placering skubbede de menuknappen op øverst hver gang.
@@ -392,8 +394,9 @@ function tjek(navn, ok, ekstra) {
   tjek('der er ingen stående udgave af pillen', !/melding--rolig/.test(page));
   tjek('pillen forsvinder igen af sig selv',
     /meldeUr = setTimeout\(\(\) => \{ meldeUr = null; m\.hidden = true;/.test(page));
-  tjek('turen meldes, når den skifter — ikke hele tiden',
-    /function meldTurskifte/.test(page));
+  // Turen står i linjen under brættet, så pillen skal ikke også sige den
+  tjek('pillen melder ikke turen — det gør linjen',
+    !/function meldTurskifte/.test(page));
   tjek('computeren hedder computeren, ikke "Computer 1"',
     /function navnFor\(p\) \{ return erAI\(p\) \? 'Computeren'/.test(page));
 

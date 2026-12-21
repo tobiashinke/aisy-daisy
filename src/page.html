@@ -261,24 +261,19 @@ body {
 }
 .rail__menu:hover { color: var(--ink); }
 
-/* En meget lav linje under brættet: hvis tur det er, hvad der skal gøres,
-   og — det vigtigste — hvilken farve man spiller med. På delt skærm kan
-   man ellers ikke vide det. Fast højde, så brættet ikke hopper. */
+/* En meget lav linje under brættet: hvis tur det er, og hvad der skal
+   gøres. Den fylder hele båndet mellem brættet og skærmens nederste kant,
+   og teksten står midt i det. Mellemrummet på 18 px trækkes tilbage, så
+   linjen ikke koster det to gange. */
 .status {
-  /* Spilleskærmens mellemrum er 18 px og ville lægge sig oven i linjens
-     egne 14. Linjen trækker det meste tilbage, så den koster 20 px i alt
-     og ikke 32. */
-  order: 9; flex: none; margin: -12px 0 0; height: 14px; line-height: 14px;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
+  order: 9; flex: 0 0 34px; margin: -18px 0 0;
+  display: flex; align-items: center; justify-content: center;
   font-size: 11px; letter-spacing: .01em; color: var(--dæmpet);
   overflow: hidden; white-space: nowrap;
 }
-.status__prik {
-  width: 9px; height: 9px; border-radius: 50%; flex: none;
-  background: var(--lys); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3);
-}
-.status__prik--B { background: var(--mørk); }
-.status:empty, .status[hidden] { display: none; }
+/* Linjen giver selv luften forneden, så siden ikke lægger sin egen oveni */
+body.spiller .wrap { padding-block-end: env(safe-area-inset-bottom, 0px); }
+.status[hidden] { display: none; }
 .bar__knap {
   appearance: none; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
   background: var(--flade); border: 1px solid var(--linje); color: var(--ink);
@@ -855,9 +850,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="act" id="btn-again" type="button">Spil igen</button>
     </div>
 
-    <p class="status" id="status" aria-live="polite">
-    <i class="status__prik" id="status-prik" aria-hidden="true"></i><span id="status-tekst"></span>
-  </p>
+    <p class="status" id="status" aria-live="polite"><span id="status-tekst"></span></p>
 
   <div class="board">
       <div class="rail">

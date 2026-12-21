@@ -278,24 +278,19 @@ body {
 }
 .rail__menu:hover { color: var(--ink); }
 
-/* En meget lav linje under brættet: hvis tur det er, hvad der skal gøres,
-   og — det vigtigste — hvilken farve man spiller med. På delt skærm kan
-   man ellers ikke vide det. Fast højde, så brættet ikke hopper. */
+/* En meget lav linje under brættet: hvis tur det er, og hvad der skal
+   gøres. Den fylder hele båndet mellem brættet og skærmens nederste kant,
+   og teksten står midt i det. Mellemrummet på 18 px trækkes tilbage, så
+   linjen ikke koster det to gange. */
 .status {
-  /* Spilleskærmens mellemrum er 18 px og ville lægge sig oven i linjens
-     egne 14. Linjen trækker det meste tilbage, så den koster 20 px i alt
-     og ikke 32. */
-  order: 9; flex: none; margin: -12px 0 0; height: 14px; line-height: 14px;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
+  order: 9; flex: 0 0 34px; margin: -18px 0 0;
+  display: flex; align-items: center; justify-content: center;
   font-size: 11px; letter-spacing: .01em; color: var(--dæmpet);
   overflow: hidden; white-space: nowrap;
 }
-.status__prik {
-  width: 9px; height: 9px; border-radius: 50%; flex: none;
-  background: var(--lys); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3);
-}
-.status__prik--B { background: var(--mørk); }
-.status:empty, .status[hidden] { display: none; }
+/* Linjen giver selv luften forneden, så siden ikke lægger sin egen oveni */
+body.spiller .wrap { padding-block-end: env(safe-area-inset-bottom, 0px); }
+.status[hidden] { display: none; }
 .bar__knap {
   appearance: none; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
   background: var(--flade); border: 1px solid var(--linje); color: var(--ink);
@@ -872,9 +867,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="act" id="btn-again" type="button">Spil igen</button>
     </div>
 
-    <p class="status" id="status" aria-live="polite">
-    <i class="status__prik" id="status-prik" aria-hidden="true"></i><span id="status-tekst"></span>
-  </p>
+    <p class="status" id="status" aria-live="polite"><span id="status-tekst"></span></p>
 
   <div class="board">
       <div class="rail">
@@ -1849,7 +1842,6 @@ function tegn() {
   tegnTerninger();
   tegnKnapper();
   meldNytILoggen();
-  meldTurskifte();
   visStatus();
 
   el('banner').hidden = !game.winner;
@@ -2039,44 +2031,25 @@ function meld(tekst, stor) {
 /* Den lave linje under brættet. Prikken er den vigtigste del: på delt
  * skærm kan man ellers ikke se, hvilken farve man selv spiller med. */
 function visStatus() {
-  const linje = el('status'), prik = el('status-prik'), tekst = el('status-tekst');
+  const linje = el('status'), tekst = el('status-tekst');
   if (!linje) return;
   if (!game) { linje.hidden = true; return; }
-  const spiller = game.winner || (åbning.afgjort ? game.turn.player : (åbning.kaster || 'A'));
-  prik.className = 'status__prik' + (spiller === 'B' ? ' status__prik--B' : '');
   tekst.textContent = statusTekst();
   linje.hidden = !tekst.textContent;
 }
 
+/* Fire sætninger i alt. Samme navn, samme bygning — linjen skal kunne
+ * læses uden at man læser den. */
 function statusTekst() {
-  if (game.winner) return NAVNE[game.winner] + ' vandt';
-  if (!åbning.afgjort) {
-    return hverSinTerning()
-      ? navnFor(åbning.kaster || 'A') + ' slår om, hvem der begynder'
-      : 'Slå om, hvem der begynder';
-  }
+  if (game.winner) return navnFor(game.winner) + ' vandt';
+  if (!åbning.afgjort) return 'Slå om, hvem der begynder';
   const navn = navnFor(game.turn.player);
-  if (!spilbar()) return navn + ' er i gang';
-  if (kanKaste()) return navn + ' — kast terningerne';
-  return Engine.legalMoves(game).length ? navn + ' — træk en brik' : navn;
+  return kanKaste() ? navn + ' kaster' : navn + ' trækker';
 }
 
 // "Computer 1s tur" er ikke dansk. Ved bordet er den bare computeren.
 function navnFor(p) { return erAI(p) ? 'Computeren' : NAVNE[p]; }
 
-/* Hvis tur det er, meldes når den skifter — ikke hele tiden. */
-let sidsteTurspiller = null;
-function meldTurskifte() {
-  if (!game || game.winner || !åbning.afgjort) { sidsteTurspiller = null; return; }
-  const p = game.turn.player;
-  if (p === sidsteTurspiller) return;
-  const først = sidsteTurspiller === null;
-  sidsteTurspiller = p;
-  if (først) return;              // ikke ved det allerførste kig
-  // "Computer 1s tur" er ikke dansk. Computeren har et navn i koden, men
-  // ved bordet er den bare computeren.
-  meld(tur(navnFor(p)));
-}
 
 function meldNytILoggen() {
   if (game.log.length <= sidsteLog) { sidsteLog = game.log.length; return; }
@@ -2085,13 +2058,13 @@ function meldNytILoggen() {
   sidsteLog = game.log.length;
   // Motorens linjer er skrevet til en log. I pillen er der plads til en
   // kort sætning, så de vigtigste får deres egen.
+  // Pillen siger kun det, linjen under brættet IKKE allerede siger. Hvis
+  // tur det er, hvem der begynder, og hvem der vandt, står dér.
   if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
-  if (/vinder/.test(linje)) return meld(NAVNE[game.winner] + ' vandt!', true);
   if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
-  if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt — turen går videre');
-  if (/er spærret — kastet går tabt/.test(linje)) return meld('Feltet er spærret — kastet går tabt');
-  if (/ingen indslag/.test(linje)) return meld('Ingen af terningerne kan slå ind');
-  if (/begynder|slå om|går videre|går tabt|forsøg/i.test(linje)) meld(linje);
+  if (/ingen indslag|er spærret — kastet går tabt/.test(linje)) return meld('Kan ikke slå ind');
+  if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt');
+  if (/slå om/.test(linje)) return meld('Lige mange øjne — slå om');
 }
 
 /* "Tobias' tur", ikke bare "Tobias" — ellers ligner det en mærkat på

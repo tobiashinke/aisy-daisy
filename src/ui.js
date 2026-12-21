@@ -264,7 +264,6 @@ function tegn() {
   tegnTerninger();
   tegnKnapper();
   meldNytILoggen();
-  meldTurskifte();
   visStatus();
 
   el('banner').hidden = !game.winner;
@@ -454,44 +453,25 @@ function meld(tekst, stor) {
 /* Den lave linje under brættet. Prikken er den vigtigste del: på delt
  * skærm kan man ellers ikke se, hvilken farve man selv spiller med. */
 function visStatus() {
-  const linje = el('status'), prik = el('status-prik'), tekst = el('status-tekst');
+  const linje = el('status'), tekst = el('status-tekst');
   if (!linje) return;
   if (!game) { linje.hidden = true; return; }
-  const spiller = game.winner || (åbning.afgjort ? game.turn.player : (åbning.kaster || 'A'));
-  prik.className = 'status__prik' + (spiller === 'B' ? ' status__prik--B' : '');
   tekst.textContent = statusTekst();
   linje.hidden = !tekst.textContent;
 }
 
+/* Fire sætninger i alt. Samme navn, samme bygning — linjen skal kunne
+ * læses uden at man læser den. */
 function statusTekst() {
-  if (game.winner) return NAVNE[game.winner] + ' vandt';
-  if (!åbning.afgjort) {
-    return hverSinTerning()
-      ? navnFor(åbning.kaster || 'A') + ' slår om, hvem der begynder'
-      : 'Slå om, hvem der begynder';
-  }
+  if (game.winner) return navnFor(game.winner) + ' vandt';
+  if (!åbning.afgjort) return 'Slå om, hvem der begynder';
   const navn = navnFor(game.turn.player);
-  if (!spilbar()) return navn + ' er i gang';
-  if (kanKaste()) return navn + ' — kast terningerne';
-  return Engine.legalMoves(game).length ? navn + ' — træk en brik' : navn;
+  return kanKaste() ? navn + ' kaster' : navn + ' trækker';
 }
 
 // "Computer 1s tur" er ikke dansk. Ved bordet er den bare computeren.
 function navnFor(p) { return erAI(p) ? 'Computeren' : NAVNE[p]; }
 
-/* Hvis tur det er, meldes når den skifter — ikke hele tiden. */
-let sidsteTurspiller = null;
-function meldTurskifte() {
-  if (!game || game.winner || !åbning.afgjort) { sidsteTurspiller = null; return; }
-  const p = game.turn.player;
-  if (p === sidsteTurspiller) return;
-  const først = sidsteTurspiller === null;
-  sidsteTurspiller = p;
-  if (først) return;              // ikke ved det allerførste kig
-  // "Computer 1s tur" er ikke dansk. Computeren har et navn i koden, men
-  // ved bordet er den bare computeren.
-  meld(tur(navnFor(p)));
-}
 
 function meldNytILoggen() {
   if (game.log.length <= sidsteLog) { sidsteLog = game.log.length; return; }
@@ -500,13 +480,13 @@ function meldNytILoggen() {
   sidsteLog = game.log.length;
   // Motorens linjer er skrevet til en log. I pillen er der plads til en
   // kort sætning, så de vigtigste får deres egen.
+  // Pillen siger kun det, linjen under brættet IKKE allerede siger. Hvis
+  // tur det er, hvem der begynder, og hvem der vandt, står dér.
   if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
-  if (/vinder/.test(linje)) return meld(NAVNE[game.winner] + ' vandt!', true);
   if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
-  if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt — turen går videre');
-  if (/er spærret — kastet går tabt/.test(linje)) return meld('Feltet er spærret — kastet går tabt');
-  if (/ingen indslag/.test(linje)) return meld('Ingen af terningerne kan slå ind');
-  if (/begynder|slå om|går videre|går tabt|forsøg/i.test(linje)) meld(linje);
+  if (/ingen indslag|er spærret — kastet går tabt/.test(linje)) return meld('Kan ikke slå ind');
+  if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt');
+  if (/slå om/.test(linje)) return meld('Lige mange øjne — slå om');
 }
 
 /* "Tobias' tur", ikke bare "Tobias" — ellers ligner det en mærkat på
