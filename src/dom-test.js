@@ -71,8 +71,8 @@ function tjek(navn, ok, ekstra) {
   // luft under brættet end over det. Linjen under brættet tager den nu.
   tjek('brættet skubbes ikke op af hjemmeindikatoren',
     /body\.spiller \.wrap \{ padding-block-end: 0; \}/.test(page));
-  tjek('men linjen under brættet holder sig fri af den',
-    /padding-bottom: calc\(env\(safe-area-inset-bottom, 0px\) \* 0\.72\);/.test(page));
+  tjek('og luften under brættet er den samme som over det',
+    /flex: 0 0 31px;/.test(page));
   tjek('og den holder afstand til statuslinjen',
     /top: max\(56px, env\(safe-area-inset-top, 0px\) \+ 16px\);/.test(page));
   // Computeren skal ikke spille sin tur, mens man ikke kan se brættet

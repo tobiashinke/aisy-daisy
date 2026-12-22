@@ -278,15 +278,11 @@ body {
    og teksten står midt i det. Mellemrummet på 18 px trækkes tilbage, så
    linjen ikke koster det to gange. */
 .status {
-  order: 9; flex: 0 0 auto; margin: -18px 0 0;
-  /* Hjemmeindikatoren ligger i de nederste ~21 px på en iPhone. Brættet
-     skal ikke derned, men den lille tekst kan godt dele pladsen med den,
-     så længe den holder sig over selve stregen. Linjen reserverer derfor
-     tre fjerdedele af det sikre område til sig selv og vokser kun en
-     smule — før blev hele brættet skubbet 21 px op, og så var der mere
-     luft under brættet end over det. */
-  height: calc(34px + env(safe-area-inset-bottom, 0px) * 0.3);
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) * 0.72);
+  /* 31 px er præcis luften over brættet (14 px wrap-padding + 17 px).
+     Linjen fylder hele den luft, så teksten står midt i den. Den tager
+     ikke højde for iPhonens hjemmeindikator: stregen er usynlig, til man
+     rører den, og man rører ikke en tekst man kun læser. */
+  order: 9; flex: 0 0 31px; margin: -18px 0 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 11px; letter-spacing: .01em; color: var(--dæmpet);
   overflow: hidden; white-space: nowrap;
