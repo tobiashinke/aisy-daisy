@@ -133,6 +133,13 @@ body {
   .menu .valg small { font-size: 13px; }
   .menu .valg--fortsaet { padding: 9px 16px; }
 }
+/* Med Safaris bjælker fremme er der kun omkring 340 px. Er et spil i gang,
+   er der fire valg, og så skal ikonerne stadig kunne ses. */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 380px) {
+  .menu .valg, .menu .valg--fortsaet { padding: 6px 16px; gap: 0; }
+  .menu .menu__valg { gap: 6px; }
+  .menu .menu__ikoner { margin-top: 8px; }
+}
 .menu__navn {
   font-weight: 800; font-size: clamp(46px, 14vw, 96px); line-height: .94;
   letter-spacing: -0.04em; margin: 0; color: var(--ink);
@@ -164,6 +171,16 @@ body {
 .valg--fortsaet b { font-size: 15.5px; }
 .valg--fortsaet small { color: rgba(42, 29, 5, .68); font-size: 13px; }
 .valg--fortsaet:hover { border-color: transparent; filter: brightness(1.04); }
+/* Krydset ligger oven på den gule boks, helt ude til højre */
+.fortsaet { position: relative; }
+.fortsaet .valg { width: 100%; padding-right: 64px; }
+.fortsaet__luk {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 56px; padding: 0;
+  appearance: none; border: 0; background: none; cursor: pointer;
+  color: var(--accent-ink); display: grid; place-items: center;
+}
+.fortsaet__luk svg { width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: rgba(42, 29, 5, .12); }
+.fortsaet__luk:hover svg { background: rgba(42, 29, 5, .2); }
 
 /* Reglerne er noget, man slår op i — ikke et af spillets valg. */
 .menu__link {
@@ -212,7 +229,7 @@ body {
   #skaerm-spil > .bar,
   #skaerm-spil > .board,
   #skaerm-spil > .status,
-  #skaerm-spil > .banner { display: none !important; }
+  #skaerm-spil > .slut { display: none !important; }
   .vend {
     display: flex; flex: 1; flex-direction: column; align-items: center;
     justify-content: center; gap: 16px; text-align: center; padding: 24px;
@@ -596,12 +613,24 @@ button.act {
 }
 button.act--ghost { background: transparent; color: var(--ink); border: 1px solid var(--linje); }
 
-.banner {
-  background: var(--ok); color: #fff; border-radius: var(--r); padding: 13px 16px;
-  font-weight: 700; display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; flex-wrap: wrap;
+/* Slutningen ligger oven på brættet og skubber ikke til noget. Kun selve
+   kortet kan røres, så knappen tilbage til menuen virker stadig. */
+.slut {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+  padding: 16px; pointer-events: none;
 }
-.banner .act { background: rgba(0,0,0,.25); color: #fff; }
+.slut__kort {
+  pointer-events: auto; width: min(320px, 100%); padding: 24px; text-align: center;
+  /* Hvidt i begge tilstande: et mørkt kort forsvinder i det mørke bræt */
+  background: #fff; color: #14161a; border-radius: 20px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 24px 64px rgba(0, 0, 0, .36);
+  animation: kortet .36s cubic-bezier(.2, 1.2, .4, 1);
+}
+@keyframes kortet { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+.slut__titel { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.slut__tekst { margin: 8px 0 20px; font-size: 16px; color: #636872; }
+.slut .act { background: #14161a; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .slut__kort { animation: none; } }
 
 /* ---------------------------------------------------------------- regelarket */
 .sheet {
@@ -822,22 +851,25 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   <section class="menu" id="skaerm-menu">
     <div class="menu__hoved">
       <h1 class="menu__navn">Aisy <em>Daisy</em></h1>
-      <p class="menu__under">Et familiespil for to</p>
+      <p class="menu__under" data-t="menu.under">Et familiespil for to</p>
       <div class="menu__regel"></div>
     </div>
     <div class="menu__side">
     <nav class="menu__valg">
-      <button class="valg valg--fortsaet" type="button" id="btn-continue" hidden>
-        <b>Fortsæt spillet</b><small id="continue-sub">Spillet er i gang</small>
-      </button>
+      <div class="fortsaet" id="fortsaet" hidden>
+        <button class="valg valg--fortsaet" type="button" id="btn-continue">
+          <b>Fortsæt spillet</b><small id="continue-sub"></small>
+        </button>
+        <button class="fortsaet__luk" type="button" id="btn-lukspil" aria-label="Luk spillet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
       <button class="valg" type="button" id="btn-online">
-        <b>Online med venner</b><small id="online-sub">Spil med hinanden, hvor I end er</small>
+        <b data-t="menu.online">Online med venner</b><small id="online-sub" data-t="menu.online.under">Spil med hinanden, hvor I end er</small>
       </button>
       <button class="valg" type="button" data-start="hotseat">
-        <b>På skift</b><small>I deler én telefon og skiftes</small>
+        <b data-t="menu.skift">På skift</b><small data-t="menu.skift.under">I deler én telefon og skiftes</small>
       </button>
       <button class="valg" type="button" data-start="vs">
-        <b>Én spiller</b><small>Spil mod computeren</small>
+        <b data-t="menu.vs">Én spiller</b><small data-t="menu.vs.under">Spil mod computeren</small>
       </button>
     </nav>
     <div class="menu__ikoner">
@@ -847,7 +879,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       </svg></button>
       <button class="ikonknap" type="button" id="btn-rules"
               aria-label="Spilleregler" title="Spilleregler"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M6 2h7.2L19 7.8V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.6V8h4.4L13 3.6ZM7.5 12h9v1.6h-9V12Zm0 3.6h9v1.6h-9v-1.6ZM7.5 8.4h4v1.6h-4V8.4Z"/></svg></button>
-      <button class="ikonknap ikonknap--tekst" type="button" id="btn-app" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8.5 9H6.5v11h11V9h-2M12 14V3.5M8.7 6.6 12 3.3l3.3 3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Gem som app</button>
+      <button class="ikonknap ikonknap--tekst" type="button" id="btn-app" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8.5 9H6.5v11h11V9h-2M12 14V3.5M8.7 6.6 12 3.3l3.3 3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="menu.app">Gem som app</span></button>
     </div>
     </div>
   </section>
@@ -861,9 +893,9 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <path d="M49 16l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
         <rect class="vend__saadan" x="62" y="9" width="40" height="26" rx="4.5"/>
       </svg>
-      <p class="vend__titel">Vend telefonen</p>
-      <p class="vend__under">Aisy Daisy spilles på langs — så er der plads til hele brættet.</p>
-      <button class="bar__knap vend__ud" id="vend-menu" type="button">‹ Menu</button>
+      <p class="vend__titel" data-t="vend.titel">Vend telefonen</p>
+      <p class="vend__under" data-t="vend.tekst">Aisy Daisy spilles på langs — så er der plads til hele brættet.</p>
+      <button class="bar__knap vend__ud" id="vend-menu" type="button" data-t="vend.menu">‹ Menu</button>
     </div>
 
     <div class="bar">
@@ -871,9 +903,12 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="kast-knap" id="kast-knap" type="button" hidden>Kast</button>
     </div>
 
-    <div class="banner" hidden id="banner">
-      <span id="banner-text"></span>
-      <button class="act" id="btn-again" type="button">Spil igen</button>
+    <div class="slut" id="slut" hidden>
+      <div class="slut__kort" role="status">
+        <p class="slut__titel" id="slut-titel"></p>
+        <p class="slut__tekst" id="slut-tekst"></p>
+        <button class="act stor" id="btn-again" type="button"></button>
+      </div>
     </div>
 
     <p class="status" id="status" aria-live="polite"><span id="status-tekst"></span></p>
@@ -901,19 +936,19 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Hvem spiller?">
     <span class="sheet__greb" aria-hidden="true"></span>
     <div class="sheet__bar">
-      <h2>Hvem spiller?</h2>
+      <h2 data-t="navn.hvem">Hvem spiller?</h2>
       <button class="sheet__kryds" id="navne-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
     <div class="sheet__body stak stak--delt">
       <label class="felt">
-        <span>Spiller 1</span>
+        <span data-t="navn.1">Spiller 1</span>
         <input id="navne-a" type="text" maxlength="18" autocomplete="name" enterkeyhint="next">
       </label>
       <label class="felt" id="navne-b-felt">
-        <span>Spiller 2</span>
+        <span data-t="navn.2">Spiller 2</span>
         <input id="navne-b" type="text" maxlength="18" autocomplete="off" enterkeyhint="go">
       </label>
-      <button class="act stor bred" id="navne-start" type="button">Start spillet</button>
+      <button class="act stor bred" id="navne-start" type="button" data-t="navn.start">Start spillet</button>
     </div>
   </div>
 </div>
@@ -929,28 +964,43 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     </div>
     <div class="sheet__body">
       <div class="stak stak--delt" id="trin-valg">
-        <button class="act stor" id="btn-opret" type="button">Opret nyt spil</button>
-        <button class="act stor act--ghost" id="btn-tildeltag" type="button">Deltag i spil</button>
+        <button class="act stor" id="btn-opret" type="button" data-t="online.opret">Opret nyt spil</button>
+        <button class="act stor act--ghost" id="btn-tildeltag" type="button" data-t="online.deltag">Deltag i spil</button>
       </div>
 
       <div class="stak" id="trin-kode" hidden>
         <!-- Feltet havde en kode som pladsholder, og den blev læst som KODEN.
              Nu står der en etiket over feltet i stedet. -->
-        <label class="felt"><span>Koden du har fået</span>
+        <label class="felt"><span data-t="online.kode">Koden du har fået</span>
           <input id="kode-felt" type="text" maxlength="6" autocapitalize="characters"
                  autocomplete="off" spellcheck="false" enterkeyhint="go">
         </label>
-        <button class="act stor" id="btn-deltag" type="button">Deltag</button>
+        <button class="act stor" id="btn-deltag" type="button" data-t="online.ind">Deltag</button>
       </div>
 
       <div class="stak stak--delt" id="trin-venter" hidden>
-        <p class="opsaet__under bred">Giv koden til den, du skal spille mod.</p>
+        <p class="opsaet__under bred" data-t="online.giv">Giv koden til den, du skal spille mod.</p>
         <div class="kode" id="kode-vist">······</div>
-        <button class="act stor" id="btn-kopier" type="button">Kopiér link</button>
-        <div class="venter-linje"><span class="prik-puls"></span><span id="venter-tekst">Venter på din modstander…</span></div>
+        <button class="act stor" id="btn-kopier" type="button" data-t="online.kopier">Kopiér link</button>
+        <div class="venter-linje"><span class="prik-puls"></span><span id="venter-tekst" data-t="online.venter">Venter på din modstander…</span></div>
       </div>
 
       <p class="opsaet__fejl" id="online-fejl" role="alert" hidden></p>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-luk" hidden>
+  <div class="sheet__inner" role="alertdialog" aria-modal="true" aria-label="Luk spillet?">
+    <span class="sheet__greb" aria-hidden="true"></span>
+    <div class="sheet__bar">
+      <h2 data-t="luk.titel">Luk spillet?</h2>
+      <button class="sheet__kryds" id="luk-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="sheet__body stak stak--delt">
+      <p class="bred" id="luk-tekst"></p>
+      <button class="act stor" id="luk-ja" type="button" data-t="luk.ja">Luk spillet</button>
+      <button class="act stor act--ghost" id="luk-nej" type="button" data-t="luk.nej">Behold spillet</button>
     </div>
   </div>
 </div>
@@ -959,18 +1009,18 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Gem som app">
     <span class="sheet__greb" aria-hidden="true"></span>
     <div class="sheet__bar">
-      <h2>Gem som app</h2>
+      <h2 data-t="menu.app">Gem som app</h2>
       <button class="sheet__kryds" id="app-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
     <div class="sheet__body stak">
-      <p id="app-safari" hidden>Åbn siden i Safari først. Herfra kan den ikke gemmes.</p>
+      <p id="app-safari" data-t="app.safari" hidden>Åbn siden i Safari først. Herfra kan den ikke gemmes.</p>
       <ol class="trinliste">
         <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9H6.5v11h11V9h-2M12 14V3.5M8.7 6.6 12 3.3l3.3 3.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>
-          <span><b>Tryk på Del</b><small>Kan du ikke se den, ligger den under de tre prikker.</small></span></li>
+          <span><b data-t="app.1">Tryk på Del</b><small data-t="app.1.under">Kan du ikke se den, ligger den under de tre prikker.</small></span></li>
         <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM12 8.5v7M8.5 12h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></i>
-          <span><b>Vælg Føj til hjemmeskærm</b><small>Den ligger længere nede på listen.</small></span></li>
+          <span><b data-t="app.2">Vælg Føj til hjemmeskærm</b><small data-t="app.2.under">Den ligger længere nede på listen.</small></span></li>
         <li><i><img src="/ikon-192.png" alt=""></i>
-          <span><b>Tryk på Tilføj</b><small>Så ligger Aisy Daisy mellem dine andre apps og fylder hele skærmen.</small></span></li>
+          <span><b data-t="app.3">Tryk på Tilføj</b><small data-t="app.3.under">Så ligger Aisy Daisy mellem dine andre apps og fylder hele skærmen.</small></span></li>
       </ol>
     </div>
   </div>
@@ -980,20 +1030,20 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Indstillinger">
     <span class="sheet__greb" aria-hidden="true"></span>
     <div class="sheet__bar">
-      <h2>Indstillinger</h2>
+      <h2 data-t="ind.titel">Indstillinger</h2>
       <button class="sheet__kryds" id="ind-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
     <div class="sheet__body ind__gitter">
       <div class="ind__kol">
       <label class="felt">
-        <span>Dit navn</span>
+        <span data-t="navn.dit">Dit navn</span>
         <input id="ind-navn" type="text" maxlength="18" autocomplete="name" enterkeyhint="done">
       </label>
 
       <div>
-        <div class="maerkat">Hjælp til placering</div>
+        <div class="maerkat" data-t="ind.hjaelp">Hjælp til placering</div>
         <label class="kontakt">
-          <span>Vis prik ved mulige felter</span>
+          <span data-t="ind.prik">Vis prik ved mulige felter</span>
           <input class="kontakt__boks" type="checkbox" id="ind-prikker" checked>
           <i class="kontakt__spor" aria-hidden="true"><i class="kontakt__knap"></i></i>
         </label>
@@ -1001,15 +1051,15 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       </div>
 
       <div>
-      <div class="maerkat">Brættet</div>
+      <div class="maerkat" data-t="ind.braet">Brættet</div>
       <div class="braetvalg" role="radiogroup" aria-label="Brættets udseende">
         <button class="braetvalg__kort" type="button" data-braet="neutral" role="radio" aria-checked="true">
           <svg class="braetvalg__prove braetvalg__prove--neutral" viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="var(--p-bund)"/><path d="M0 0 H10 L5 20 Z" fill="var(--p-b)"/><path d="M10 0 H20 L15 20 Z" fill="var(--p-a)"/><path d="M20 0 H30 L25 20 Z" fill="var(--p-b)"/><path d="M30 0 H40 L35 20 Z" fill="var(--p-a)"/><path d="M40 0 H50 L45 20 Z" fill="var(--p-b)"/><path d="M50 0 H60 L55 20 Z" fill="var(--p-a)"/><path d="M0 44 H10 L5 24 Z" fill="var(--p-a)"/><path d="M10 44 H20 L15 24 Z" fill="var(--p-b)"/><path d="M20 44 H30 L25 24 Z" fill="var(--p-a)"/><path d="M30 44 H40 L35 24 Z" fill="var(--p-b)"/><path d="M40 44 H50 L45 24 Z" fill="var(--p-a)"/><path d="M50 44 H60 L55 24 Z" fill="var(--p-b)"/></svg>
-          <b>Neutralt</b>
+          <b data-t="ind.neutral">Neutralt</b>
         </button>
         <button class="braetvalg__kort" type="button" data-braet="klassisk" role="radio" aria-checked="false">
           <svg class="braetvalg__prove braetvalg__prove--klassisk" viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="var(--p-bund)"/><path d="M0 0 H10 L5 20 Z" fill="var(--p-b)"/><path d="M10 0 H20 L15 20 Z" fill="var(--p-a)"/><path d="M20 0 H30 L25 20 Z" fill="var(--p-b)"/><path d="M30 0 H40 L35 20 Z" fill="var(--p-a)"/><path d="M40 0 H50 L45 20 Z" fill="var(--p-b)"/><path d="M50 0 H60 L55 20 Z" fill="var(--p-a)"/><path d="M0 44 H10 L5 24 Z" fill="var(--p-a)"/><path d="M10 44 H20 L15 24 Z" fill="var(--p-b)"/><path d="M20 44 H30 L25 24 Z" fill="var(--p-a)"/><path d="M30 44 H40 L35 24 Z" fill="var(--p-b)"/><path d="M40 44 H50 L45 24 Z" fill="var(--p-a)"/><path d="M50 44 H60 L55 24 Z" fill="var(--p-b)"/></svg>
-          <b>Klassisk</b>
+          <b data-t="ind.klassisk">Klassisk</b>
         </button>
       </div>
       </div>
@@ -1021,101 +1071,101 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Spilleregler">
     <span class="sheet__greb" aria-hidden="true"></span>
     <div class="sheet__bar">
-      <h2>Spilleregler</h2>
+      <h2 data-t="regler.001">Spilleregler</h2>
       <button class="sheet__kryds" id="btn-close" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
     <div class="sheet__body">
-      <p><em>Et familiespil for to</em></p>
+      <p><em data-t="regler.002">Et familiespil for to</em></p>
 
-      <h3>1. Om spillet</h3>
-      <p>I Aisy Daisy kæmper to spillere om at føre deres brikker hele spillepladen rundt. Brikkerne skal først slås ind, derefter rejse gennem alle fire sektioner og til sidst slås ud igen.</p>
-      <p><b>Målet:</b> Vær den første til at slå alle dine 15 brikker ud.</p>
-      <p>Brættet har fire sektioner med seks felter. I har 15 brikker hver, og der er to terninger.</p>
+      <h3 data-t="regler.003">1. Om spillet</h3>
+      <p data-t="regler.004">I Aisy Daisy kæmper to spillere om at føre deres brikker hele spillepladen rundt. Brikkerne skal først slås ind, derefter rejse gennem alle fire sektioner og til sidst slås ud igen.</p>
+      <p data-t="regler.005"><b>Målet:</b> Vær den første til at slå alle dine 15 brikker ud.</p>
+      <p data-t="regler.006">Brættet har fire sektioner med seks felter. I har 15 brikker hver, og der er to terninger.</p>
 
-      <h3>2. Sådan kommer I i gang</h3>
-      <p>I kan spille på tre måder: <b>online</b>, hvor I hver har jeres telefon, <b>på skift</b>, hvor I deler én og rækker den videre, eller <b>mod computeren</b>.</p>
-      <p>Brættet vender altid, så din egen side er nederst. Dine brikker ligger i bakken ved siden af brættet, indtil du slår dem ind.</p>
-      <p>Du slår dine brikker ind i din egen første sektion og bevæger dig rundt om brættet mod modstanderens startsektion. I bevæger jer altså i hver sin retning og møder hinanden undervejs.</p>
-      <p><b>Hvem starter?</b> I slår én terning hver – højeste værdi starter. Tag fat i terningen, og kast den ud over brættet.</p>
+      <h3 data-t="regler.007">2. Sådan kommer I i gang</h3>
+      <p data-t="regler.008">I kan spille på tre måder: <b>online</b>, hvor I hver har jeres telefon, <b>på skift</b>, hvor I deler én og rækker den videre, eller <b>mod computeren</b>.</p>
+      <p data-t="regler.009">Brættet vender altid, så din egen side er nederst. Dine brikker ligger i bakken ved siden af brættet, indtil du slår dem ind.</p>
+      <p data-t="regler.010">Du slår dine brikker ind i din egen første sektion og bevæger dig rundt om brættet mod modstanderens startsektion. I bevæger jer altså i hver sin retning og møder hinanden undervejs.</p>
+      <p data-t="regler.011"><b>Hvem starter?</b> I slår én terning hver – højeste værdi starter. Tag fat i terningen, og kast den ud over brættet.</p>
 
-      <h3>3. Sådan forløber en tur</h3>
-      <p>Tag fat i terningerne, og slip dem ud over brættet. Træk derefter en brik derhen, hvor den skal stå – en prik i rammen viser, hvor den kan placeres. Har du taget fat i en brik og fortryder, slipper du den dér, hvor du tog den.</p>
-      <p>Hver terning giver ét træk med den viste værdi. Hvad et træk bruges til, afhænger af hvilken fase dine brikker er i:</p>
+      <h3 data-t="regler.012">3. Sådan forløber en tur</h3>
+      <p data-t="regler.013">Tag fat i terningerne, og slip dem ud over brættet. Træk derefter en brik derhen, hvor den skal stå – en prik i rammen viser, hvor den kan placeres. Har du taget fat i en brik og fortryder, slipper du den dér, hvor du tog den.</p>
+      <p data-t="regler.014">Hver terning giver ét træk med den viste værdi. Hvad et træk bruges til, afhænger af hvilken fase dine brikker er i:</p>
       <table>
-        <tr><th>Fase</th><th>Træk bruges til</th></tr>
-        <tr><td><b>1. Indslag</b></td><td>Slå en brik ind på feltet med terningens værdi</td></tr>
-        <tr><td><b>2. Rejsen</b></td><td>Flytte en brik fremad med terningens værdi</td></tr>
-        <tr><td><b>3. Udslag</b></td><td>Slå en brik ud fra feltet med terningens værdi</td></tr>
+        <tr><th data-t="regler.015">Fase</th><th data-t="regler.016">Træk bruges til</th></tr>
+        <tr><td data-t="regler.017"><b>1. Indslag</b></td><td data-t="regler.018">Slå en brik ind på feltet med terningens værdi</td></tr>
+        <tr><td data-t="regler.019"><b>2. Rejsen</b></td><td data-t="regler.020">Flytte en brik fremad med terningens værdi</td></tr>
+        <tr><td data-t="regler.021"><b>3. Udslag</b></td><td data-t="regler.022">Slå en brik ud fra feltet med terningens værdi</td></tr>
       </table>
-      <p>Når begge træk er brugt, går turen videre til modstanderen.</p>
-      <p><b>Trækkeregler:</b></p>
+      <p data-t="regler.023">Når begge træk er brugt, går turen videre til modstanderen.</p>
+      <p data-t="regler.024"><b>Trækkeregler:</b></p>
       <ul>
-        <li>Der må højst stå fem brikker på samme felt.</li>
-        <li>Du skal bruge dine træk, når det er muligt – også når det ikke er en fordel. Træk, der ikke kan bruges, går tabt.</li>
-        <li>Kan kun den ene terning bruges, vælger du selv hvilken.</li>
+        <li data-t="regler.025">Der må højst stå fem brikker på samme felt.</li>
+        <li data-t="regler.026">Du skal bruge dine træk, når det er muligt – også når det ikke er en fordel. Træk, der ikke kan bruges, går tabt.</li>
+        <li data-t="regler.027">Kan kun den ene terning bruges, vælger du selv hvilken.</li>
       </ul>
 
-      <h3>4. Specialslag</h3>
-      <p>To kast har særlige regler. De gælder i alle spillets faser.</p>
-      <h4>Dobbeltslag</h4>
-      <p>Slår du to ens, får du <b>fire træk</b> med terningens værdi i stedet for to. Fordel dem frit mellem dine brikker.</p>
-      <p>Når alle fire træk er brugt, <b>kaster du igen</b>. Det gælder også, hvis trækkene ikke kunne bruges og gik tabt.</p>
-      <h4>Aisy Daisy</h4>
-      <p>Slår du 1 og 2, har du slået Aisy Daisy. Appen siger det, men det skal stadig siges højt!</p>
+      <h3 data-t="regler.028">4. Specialslag</h3>
+      <p data-t="regler.029">To kast har særlige regler. De gælder i alle spillets faser.</p>
+      <h4 data-t="regler.030">Dobbeltslag</h4>
+      <p data-t="regler.031">Slår du to ens, får du <b>fire træk</b> med terningens værdi i stedet for to. Fordel dem frit mellem dine brikker.</p>
+      <p data-t="regler.032">Når alle fire træk er brugt, <b>kaster du igen</b>. Det gælder også, hvis trækkene ikke kunne bruges og gik tabt.</p>
+      <h4 data-t="regler.033">Aisy Daisy</h4>
+      <p data-t="regler.034">Slår du 1 og 2, har du slået Aisy Daisy. Appen siger det, men det skal stadig siges højt!</p>
       <ol>
-        <li>Brug 1'eren og 2'eren som normalt.</li>
-        <li>Kast én terning – værdien gælder som et dobbeltslag.</li>
-        <li>Kast to terninger, og fortsæt turen.</li>
+        <li data-t="regler.035">Brug 1'eren og 2'eren som normalt.</li>
+        <li data-t="regler.036">Kast én terning – værdien gælder som et dobbeltslag.</li>
+        <li data-t="regler.037">Kast to terninger, og fortsæt turen.</li>
       </ol>
-      <p>Kan hverken 1'eren eller 2'eren bruges, går de to træk tabt – men du kaster stadig den ene terning i trin 2.</p>
+      <p data-t="regler.038">Kan hverken 1'eren eller 2'eren bruges, går de to træk tabt – men du kaster stadig den ene terning i trin 2.</p>
 
-      <h3>5. Spillets tre faser</h3>
-      <h4>Fase 1: Indslag</h4>
-      <p>Slå dine brikker ind i din første sektion. Terningens værdi bestemmer feltet: En 2'er og en 5'er sætter én brik på felt 2 og én på felt 5.</p>
-      <p>Alle 15 brikker skal være inde, før nogen af dem må rejse videre. I denne fase kan terningerne kun bruges til at slå ind – heller ikke til at flytte brikker rundt inde i første sektion.</p>
-      <h4>Fase 2: Rejsen rundt</h4>
-      <p>Flyt dine brikker fremad gennem sektionerne. De to træk kan bruges på to forskellige brikker eller på den samme brik i to trin.</p>
-      <p>En brik må ikke lande – heller ikke mellemlande – på et felt, som modstanderen spærrer.</p>
-      <h4>Fase 3: Udslag</h4>
-      <p>Udslaget begynder først, når alle 15 brikker står i sidste sektion.</p>
-      <p>I den fjerde og sidste sektion kan brikker ikke længere flyttes – de kan kun slås ud. Spred derfor dine brikker, inden de kommer ind.</p>
-      <p>En brik slås ud, når terningens værdi passer <b>præcist</b> til dens felt. Højere værdier kan ikke bruges.</p>
-      <p>Sidste sektion tælles fra udgangen og tilbage – spejlvendt af indslaget: feltet nærmest udgangen slås ud med en 1'er, det fjerneste med en 6'er.</p>
+      <h3 data-t="regler.039">5. Spillets tre faser</h3>
+      <h4 data-t="regler.040">Fase 1: Indslag</h4>
+      <p data-t="regler.041">Slå dine brikker ind i din første sektion. Terningens værdi bestemmer feltet: En 2'er og en 5'er sætter én brik på felt 2 og én på felt 5.</p>
+      <p data-t="regler.042">Alle 15 brikker skal være inde, før nogen af dem må rejse videre. I denne fase kan terningerne kun bruges til at slå ind – heller ikke til at flytte brikker rundt inde i første sektion.</p>
+      <h4 data-t="regler.043">Fase 2: Rejsen rundt</h4>
+      <p data-t="regler.044">Flyt dine brikker fremad gennem sektionerne. De to træk kan bruges på to forskellige brikker eller på den samme brik i to trin.</p>
+      <p data-t="regler.045">En brik må ikke lande – heller ikke mellemlande – på et felt, som modstanderen spærrer.</p>
+      <h4 data-t="regler.046">Fase 3: Udslag</h4>
+      <p data-t="regler.047">Udslaget begynder først, når alle 15 brikker står i sidste sektion.</p>
+      <p data-t="regler.048">I den fjerde og sidste sektion kan brikker ikke længere flyttes – de kan kun slås ud. Spred derfor dine brikker, inden de kommer ind.</p>
+      <p data-t="regler.049">En brik slås ud, når terningens værdi passer <b>præcist</b> til dens felt. Højere værdier kan ikke bruges.</p>
+      <p data-t="regler.050">Sidste sektion tælles fra udgangen og tilbage – spejlvendt af indslaget: feltet nærmest udgangen slås ud med en 1'er, det fjerneste med en 6'er.</p>
 
-      <h3>6. Kampen om felterne</h3>
-      <p><b>Slå hjem:</b> Lander du på et felt med præcis én af modstanderens brikker, slås den hjem. Den fjernes fra pladen og skal slås ind forfra.</p>
-      <p><b>Beskyttelse:</b> Står to eller flere af dine brikker på samme felt, er de beskyttede – og feltet er spærret: Modstanderen kan hverken lande eller mellemlande der.</p>
-      <p><b>Slå ind igen:</b> En hjemslået brik kan kun slås ind på et dobbeltslag eller Aisy Daisy. Du har op til tre kast pr. tur til at slå mindst én brik ind. Lykkes det ikke, går turen videre. Kan et dobbeltslag ikke bruges, fordi feltet er spærret, går kastet tabt.</p>
-      <p><b>Førsteret:</b> Så længe du har en brik slået hjem, kan du ikke lave andre træk. Alle dine hjemslåede brikker skal ind, før du må slå nye ind eller flytte dem, der står på pladen.</p>
-      <p><em>Eksempel: Har du tre brikker slået hjem og slår Aisy Daisy, slår du én ind på felt 1 og én på felt 2. Dobbeltslaget kan derefter slå den tredje ind – det tæller som ét af de fire træk.</em></p>
+      <h3 data-t="regler.051">6. Kampen om felterne</h3>
+      <p data-t="regler.052"><b>Slå hjem:</b> Lander du på et felt med præcis én af modstanderens brikker, slås den hjem. Den fjernes fra pladen og skal slås ind forfra.</p>
+      <p data-t="regler.053"><b>Beskyttelse:</b> Står to eller flere af dine brikker på samme felt, er de beskyttede – og feltet er spærret: Modstanderen kan hverken lande eller mellemlande der.</p>
+      <p data-t="regler.054"><b>Slå ind igen:</b> En hjemslået brik kan kun slås ind på et dobbeltslag eller Aisy Daisy. Du har op til tre kast pr. tur til at slå mindst én brik ind. Lykkes det ikke, går turen videre. Kan et dobbeltslag ikke bruges, fordi feltet er spærret, går kastet tabt.</p>
+      <p data-t="regler.055"><b>Førsteret:</b> Så længe du har en brik slået hjem, kan du ikke lave andre træk. Alle dine hjemslåede brikker skal ind, før du må slå nye ind eller flytte dem, der står på pladen.</p>
+      <p><em data-t="regler.056">Eksempel: Har du tre brikker slået hjem og slår Aisy Daisy, slår du én ind på felt 1 og én på felt 2. Dobbeltslaget kan derefter slå den tredje ind – det tæller som ét af de fire træk.</em></p>
 
-      <h3>7. Vinderen</h3>
-      <p>Den spiller, der først har slået alle 15 brikker ud, vinder.</p>
+      <h3 data-t="regler.057">7. Vinderen</h3>
+      <p data-t="regler.058">Den spiller, der først har slået alle 15 brikker ud, vinder.</p>
 
-      <h3>Hurtig oversigt</h3>
+      <h3 data-t="regler.059">Hurtig oversigt</h3>
       <table>
-        <tr><th>Situation</th><th>Regel</th></tr>
-        <tr><td>Maks pr. felt</td><td>5 brikker</td></tr>
-        <tr><td>Under indslag</td><td>Kun indslag – ingen flytning inde i første sektion</td></tr>
-        <tr><td>Rykke til næste sektion</td><td>Først når alle 15 brikker er inde</td></tr>
-        <tr><td>Modstander står alene</td><td>Lander du der, slås brikken hjem</td></tr>
-        <tr><td>2+ brikker sammen</td><td>Beskyttet og spærret felt</td></tr>
-        <tr><td>Slået hjem</td><td>Kun ind igen på dobbeltslag eller Aisy Daisy – 3 forsøg pr. tur</td></tr>
-        <tr><td>Brik slået hjem på brættet</td><td>Ingen andre træk, før den er inde</td></tr>
-        <tr><td>Kun én terning kan bruges</td><td>Du vælger selv hvilken</td></tr>
-        <tr><td>To ens</td><td>4 træk + kast igen</td></tr>
-        <tr><td>1 og 2</td><td>Aisy Daisy! Ryk, kast én terning (= dobbeltslag), kast igen</td></tr>
-        <tr><td>Sidste sektion</td><td>Ingen flytning – kun udslag med præcis værdi</td></tr>
-        <tr><td>Udslag begynder</td><td>Først når alle 15 brikker er i sidste sektion</td></tr>
-        <tr><td>Udslagets felter</td><td>Tælles fra udgangen: nærmest = 1'er, fjernest = 6'er</td></tr>
+        <tr><th data-t="regler.060">Situation</th><th data-t="regler.061">Regel</th></tr>
+        <tr><td data-t="regler.062">Maks pr. felt</td><td data-t="regler.063">5 brikker</td></tr>
+        <tr><td data-t="regler.064">Under indslag</td><td data-t="regler.065">Kun indslag – ingen flytning inde i første sektion</td></tr>
+        <tr><td data-t="regler.066">Rykke til næste sektion</td><td data-t="regler.067">Først når alle 15 brikker er inde</td></tr>
+        <tr><td data-t="regler.068">Modstander står alene</td><td data-t="regler.069">Lander du der, slås brikken hjem</td></tr>
+        <tr><td data-t="regler.070">2+ brikker sammen</td><td data-t="regler.071">Beskyttet og spærret felt</td></tr>
+        <tr><td data-t="regler.072">Slået hjem</td><td data-t="regler.073">Kun ind igen på dobbeltslag eller Aisy Daisy – 3 forsøg pr. tur</td></tr>
+        <tr><td data-t="regler.074">Brik slået hjem på brættet</td><td data-t="regler.075">Ingen andre træk, før den er inde</td></tr>
+        <tr><td data-t="regler.076">Kun én terning kan bruges</td><td data-t="regler.077">Du vælger selv hvilken</td></tr>
+        <tr><td data-t="regler.078">To ens</td><td data-t="regler.079">4 træk + kast igen</td></tr>
+        <tr><td data-t="regler.080">1 og 2</td><td data-t="regler.081">Aisy Daisy! Ryk, kast én terning (= dobbeltslag), kast igen</td></tr>
+        <tr><td data-t="regler.082">Sidste sektion</td><td data-t="regler.083">Ingen flytning – kun udslag med præcis værdi</td></tr>
+        <tr><td data-t="regler.084">Udslag begynder</td><td data-t="regler.085">Først når alle 15 brikker er i sidste sektion</td></tr>
+        <tr><td data-t="regler.086">Udslagets felter</td><td data-t="regler.087">Tælles fra udgangen: nærmest = 1'er, fjernest = 6'er</td></tr>
       </table>
 
-      <h3>Når I spiller i appen</h3>
-      <p><b>Brættet skal ligge ned.</b> Et bræt er bredere end det er højt, og en telefon er omvendt. Derfor beder appen jer vende telefonen.</p>
-      <p><b>Der er ingen fortryd.</b> Et træk står fast, så snart brikken er sluppet på et felt – præcis som ved bordet. Fortryder du, mens du stadig holder brikken, slipper du den bare dér, hvor du tog den.</p>
-      <p>Det er ikke en mangel, men en nødvendighed: spiller I hver for sig, er trækket hos modstanderen i samme øjeblik, og et kast, man kan rulle om, er ikke et kast.</p>
-      <p><b>Appen tæller for jer.</b> Den viser kun de træk, der er lovlige, og den holder selv styr på de tre forsøg, de fire træk i et dobbeltslag og hvornår udslaget må begynde.</p>
-      <p><em>God fornøjelse – og husk at sige "Aisy Daisy!"</em></p>
+      <h3 data-t="regler.088">Når I spiller i appen</h3>
+      <p data-t="regler.089"><b>Brættet skal ligge ned.</b> Et bræt er bredere end det er højt, og en telefon er omvendt. Derfor beder appen jer vende telefonen.</p>
+      <p data-t="regler.090"><b>Der er ingen fortryd.</b> Et træk står fast, så snart brikken er sluppet på et felt – præcis som ved bordet. Fortryder du, mens du stadig holder brikken, slipper du den bare dér, hvor du tog den.</p>
+      <p data-t="regler.091">Det er ikke en mangel, men en nødvendighed: spiller I hver for sig, er trækket hos modstanderen i samme øjeblik, og et kast, man kan rulle om, er ikke et kast.</p>
+      <p data-t="regler.092"><b>Appen tæller for jer.</b> Den viser kun de træk, der er lovlige, og den holder selv styr på de tre forsøg, de fire træk i et dobbeltslag og hvornår udslaget må begynde.</p>
+      <p><em data-t="regler.093">God fornøjelse – og husk at sige "Aisy Daisy!"</em></p>
     </div>
   </div>
 </div>
@@ -1124,16 +1174,16 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Dit navn">
     <span class="sheet__greb" aria-hidden="true"></span>
     <div class="sheet__bar">
-      <h2>Hvad hedder du?</h2>
+      <h2 data-t="navn.titel">Hvad hedder du?</h2>
       <button class="sheet__kryds" id="velkomst-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
     <div class="sheet__body stak">
-      <p>Navnet står under brættet, så I kan se, hvis tur det er.</p>
+      <p data-t="navn.tekst">Navnet står under brættet, så I kan se, hvis tur det er.</p>
       <label class="felt">
-        <span>Dit navn</span>
+        <span data-t="navn.dit">Dit navn</span>
         <input id="velkomst-navn" type="text" maxlength="18" autocomplete="name" enterkeyhint="done">
       </label>
-      <button class="act stor" id="velkomst-ok" type="button">Videre</button>
+      <button class="act stor" id="velkomst-ok" type="button" data-t="navn.videre">Videre</button>
     </div>
   </div>
 </div>
@@ -1817,6 +1867,12 @@ function createRemoteStore({ kode, plads, start }) {
       return game;
     },
 
+    /* Luk spillet for begge. Man er allerede på vej væk, så svaret ventes
+     * der ikke på — uden net er det lukket her, og det må række. */
+    luk() {
+      kø.then(() => API.kald('luk', { kode, plads })).catch(() => {});
+    },
+
     // Opgøret om, hvem der begynder: din ene terning, slået på serveren
     async åbning() {
       await skriv('aabning', { kode, plads });
@@ -1861,6 +1917,173 @@ function createRemoteStore({ kode, plads, start }) {
 if (typeof module !== 'undefined') module.exports = { createLocalStore, createRemoteStore, API };
 if (typeof window !== 'undefined') Object.assign(window, { createLocalStore, createRemoteStore, API });
 </script>
+<script>/* Alle tekster i spillet, samlet ét sted.
+ *
+ * Hver linje: nøgle, hvor teksten står, og den oprindelige tekst. Det i
+ * krøllede parenteser sættes ind af spillet. Egne rettelser ligger i
+ * databasen og hentes, når siden åbnes; findes der ingen, bruges disse.
+ * Reglerne står i page.html, og byg.js læser dem derfra. */
+const TEKSTGRUPPER = [
+  ['Menuen', [
+    ['menu.under', 'Under navnet', 'Et familiespil for to'],
+    ['menu.online', 'Online, overskrift', 'Online med venner'],
+    ['menu.online.under', 'Online, forklaring', 'Spil med hinanden, hvor I end er'],
+    ['menu.online.nede', 'Online, når serveren ikke svarer', 'Kan ikke nå serveren lige nu'],
+    ['menu.skift', 'På skift, overskrift', 'På skift'],
+    ['menu.skift.under', 'På skift, forklaring', 'I deler én telefon og skiftes'],
+    ['menu.vs', 'Én spiller, overskrift', 'Én spiller'],
+    ['menu.vs.under', 'Én spiller, forklaring', 'Spil mod computeren'],
+    ['menu.app', 'Knappen nederst', 'Gem som app'],
+    ['menu.fortsaet', 'Gul boks, spillet er i gang', 'Fortsæt spillet'],
+    ['menu.tilbage', 'Gul boks, spillet er ikke begyndt', 'Tilbage til spillet'],
+    ['menu.tilbage.under', 'Gul boks, spillet er ikke begyndt, forklaring', 'I har ikke slået om, hvem der begynder'],
+    ['menu.kode', 'Gul boks, mens man venter på modstanderen', 'Vis koden igen'],
+    ['menu.kode.under', 'Gul boks, mens man venter, forklaring', 'Venter på din modstander'],
+  ]],
+  ['Luk et spil', [
+    ['luk.titel', 'Spørgsmålet', 'Luk spillet?'],
+    ['luk.tekst', 'På skift og mod computeren', 'Det kan ikke åbnes igen.'],
+    ['luk.tekst.online', 'Online', 'Det bliver også lukket for {navn} og kan ikke åbnes igen.'],
+    ['luk.tekst.venter', 'Online, før modstanderen er kommet', 'Koden holder op med at virke.'],
+    ['luk.ja', 'Knappen, der lukker', 'Luk spillet'],
+    ['luk.nej', 'Knappen, der fortryder', 'Behold spillet'],
+  ]],
+  ['Når spillet er slut', [
+    ['vinder.titel', 'Overskrift', '{navn} vandt spillet'],
+    ['vinder.tekst', 'Under overskriften', 'Stort tillykke!'],
+    ['vinder.tekst.computer', 'Under overskriften, når computeren vinder', 'Bedre held næste gang.'],
+    ['vinder.igen', 'Knappen', 'Spil igen'],
+    ['vinder.linje', 'Linjen under brættet', '{navn} vandt'],
+    ['lukket.titel', 'Når modstanderen har lukket spillet', '{navn} har lukket spillet'],
+    ['lukket.tekst', 'Når modstanderen har lukket, forklaring', 'I kan starte et nyt fra menuen.'],
+    ['lukket.knap', 'Når modstanderen har lukket, knappen', 'Til menuen'],
+  ]],
+  ['Linjen under brættet', [
+    ['tur', 'Hvis tur det er', '{navns} tur'],
+    ['start.hvem', 'Før spillet, på skift og online', '{navn} slår om, hvem der begynder'],
+    ['start.alle', 'Før spillet, mod computeren', 'Slå om, hvem der begynder'],
+    ['start.vinder', 'Når det er afgjort online', '{navn} har flest øjne og begynder'],
+    ['start.lige', 'Når I slår det samme', 'Lige mange øjne — slå om'],
+    ['aisy', 'Ved 1 og 2', 'Aisy Daisy!'],
+    ['hjem.1', 'Slået hjem, første kast', '{navn} er slået hjem. Første forsøg'],
+    ['hjem.2', 'Slået hjem, andet kast', '{navn} er slået hjem. Andet forsøg'],
+    ['hjem.3', 'Slået hjem, tredje kast', '{navn} er slået hjem. Tredje forsøg'],
+    ['hjem.brugt', 'Når alle tre kast er brugt', 'Tre forsøg brugt'],
+    ['ind.nej', 'Når kastet ikke kan slå en brik ind', 'Kan ikke slå ind'],
+    ['ind.fuldt', 'Når feltet har fem egne brikker', 'Felt {felt} er fuldt'],
+    ['ind.spaerret', 'Når modstanderen spærrer feltet', 'Felt {felt} er spærret'],
+    ['traek.rest', 'Når resten af slaget går tabt', 'Kan ikke bruge alle træk'],
+    ['traek.foerst', 'Når man tager en brik før terningerne', 'Slå terningerne først'],
+    ['traek.ind', 'Når en brik ikke kan slås ind', 'Du kan ikke slå ind med {øjne}'],
+    ['traek.ind.alle', 'Når en brik ikke kan slås ind, uden øjne', 'Du kan ikke slå ind'],
+    ['traek.ryk', 'Når en brik ikke kan rykke', 'Den kan ikke rykke {øjne}'],
+    ['traek.ryk.alle', 'Når en brik ikke kan rykke, uden øjne', 'Den brik kan ikke rykke'],
+    ['net.vaek', 'Uden forbindelse', 'Ingen forbindelse — prøver igen'],
+    ['net.kast', 'Når kastet ikke nåede frem', 'Slaget nåede ikke frem. Prøv igen'],
+  ]],
+  ['Navne', [
+    ['navn.1', 'Spiller uden navn', 'Spiller 1'],
+    ['navn.2', 'Den anden spiller uden navn', 'Spiller 2'],
+    ['navn.computer', 'Computeren', 'Computeren'],
+    ['navn.modstander', 'Modstander uden navn', 'Modstanderen'],
+    ['navn.titel', 'Første gang, overskrift', 'Hvad hedder du?'],
+    ['navn.tekst', 'Første gang, forklaring', 'Navnet står under brættet, så I kan se, hvis tur det er.'],
+    ['navn.dit', 'Over feltet', 'Dit navn'],
+    ['navn.videre', 'Første gang, knappen', 'Videre'],
+    ['navn.hvem', 'På skift, overskrift', 'Hvem spiller?'],
+    ['navn.start', 'På skift, knappen', 'Start spillet'],
+  ]],
+  ['Online', [
+    ['online.opret', 'Knap', 'Opret nyt spil'],
+    ['online.deltag', 'Knap og overskrift', 'Deltag i spil'],
+    ['online.kode', 'Over kodefeltet', 'Koden du har fået'],
+    ['online.ind', 'Knappen under kodefeltet', 'Deltag'],
+    ['online.oprettet', 'Overskrift, når spillet er oprettet', 'Spillet er oprettet'],
+    ['online.giv', 'Over koden', 'Giv koden til den, du skal spille mod.'],
+    ['online.kopier', 'Knap', 'Kopiér link'],
+    ['online.kopieret', 'Knappen lige efter', 'Linket er kopieret'],
+    ['online.venter', 'Nederst', 'Venter på din modstander…'],
+    ['fejl.kort', 'Fejl: koden er for kort', 'Koden er på seks tegn.'],
+    ['fejl.ukendt', 'Fejl: koden findes ikke', 'Den kode findes ikke. Tjek den igen.'],
+    ['fejl.optaget', 'Fejl: spillet har to spillere', 'Der sidder allerede nogen på den plads.'],
+    ['fejl.lukket', 'Fejl: spillet er lukket', 'Det spil er lukket.'],
+    ['fejl.server', 'Fejl: ingen forbindelse', 'Kunne ikke nå serveren. Prøv igen om lidt.'],
+    ['fejl.kopier', 'Fejl: linket kunne ikke kopieres', 'Kunne ikke kopiere. Læs koden højt i stedet.'],
+    ['fejl.igen', 'Fejl: spil igen virkede ikke', 'Kunne ikke starte et nyt spil'],
+  ]],
+  ['Indstillinger', [
+    ['ind.titel', 'Overskrift', 'Indstillinger'],
+    ['ind.hjaelp', 'Over kontakten', 'Hjælp til placering'],
+    ['ind.prik', 'Ved kontakten', 'Vis prik ved mulige felter'],
+    ['ind.braet', 'Over billederne', 'Brættet'],
+    ['ind.neutral', 'Under billedet', 'Neutralt'],
+    ['ind.klassisk', 'Under billedet', 'Klassisk'],
+  ]],
+  ['Gem som app', [
+    ['app.safari', 'Når siden ikke er åbnet i Safari', 'Åbn siden i Safari først. Herfra kan den ikke gemmes.'],
+    ['app.1', 'Trin 1', 'Tryk på Del'],
+    ['app.1.under', 'Trin 1, forklaring', 'Kan du ikke se den, ligger den under de tre prikker.'],
+    ['app.2', 'Trin 2', 'Vælg Føj til hjemmeskærm'],
+    ['app.2.under', 'Trin 2, forklaring', 'Den ligger længere nede på listen.'],
+    ['app.3', 'Trin 3', 'Tryk på Tilføj'],
+    ['app.3.under', 'Trin 3, forklaring', 'Så ligger Aisy Daisy mellem dine andre apps og fylder hele skærmen.'],
+  ]],
+  ['Når telefonen står op', [
+    ['vend.titel', 'Overskrift', 'Vend telefonen'],
+    ['vend.tekst', 'Forklaring', 'Aisy Daisy spilles på langs — så er der plads til hele brættet.'],
+    ['vend.menu', 'Knappen øverst', '‹ Menu'],
+  ]],
+];
+
+const TEKST_STD = {};
+TEKSTGRUPPER.forEach(([, felter]) => felter.forEach(([k, , std]) => { TEKST_STD[k] = std; }));
+let TEKST_EGNE = {};
+
+/* Slå en tekst op. T('vinder.titel', { navn: 'Mia' }) */
+function T(nøgle, ind = {}) {
+  return råTekst(nøgle, ind).replace(/\*\*/g, '');
+}
+
+// Med stjernerne, til de steder, der kan vise fed
+function råTekst(nøgle, ind = {}) {
+  const s = TEKST_EGNE[nøgle] || TEKST_STD[nøgle] || '';
+  return s.replace(/\{([a-zæøå]+)\}/gi, (hele, n) => (n in ind ? ind[n] : hele));
+}
+
+/* Serverens fejl kommer som færdig tekst. Er det en af dem på listen, bruges
+ * den rettede udgave. */
+function fejltekst(besked) {
+  const k = Object.keys(TEKST_STD).find((n) => n.startsWith('fejl.') && TEKST_STD[n] === besked);
+  return k ? T(k) : besked;
+}
+
+/* **fed** bliver fed. Alt andet sættes ind som ren tekst, aldrig som kode. */
+function sætTekst(e, tekst) {
+  e.textContent = '';
+  tekst.split(/\*\*(.+?)\*\*/).forEach((del, i) => {
+    if (!del) return;
+    if (i % 2) { const b = document.createElement('b'); b.textContent = del; e.appendChild(b); }
+    else e.appendChild(document.createTextNode(del));
+  });
+}
+
+const oprindelig = new Map();       // så en slettet rettelse kan rulles tilbage
+
+function brugTekster(egne) {
+  TEKST_EGNE = egne && typeof egne === 'object' ? egne : {};
+  document.querySelectorAll('[data-t]').forEach((e) => {
+    if (!oprindelig.has(e)) oprindelig.set(e, e.innerHTML);
+    const egen = TEKST_EGNE[e.dataset.t];
+    if (egen) sætTekst(e, egen); else e.innerHTML = oprindelig.get(e);
+  });
+  document.querySelectorAll('.sheet__inner').forEach((s) => {
+    const h = s.querySelector('h2');
+    if (h) s.setAttribute('aria-label', h.textContent);
+  });
+}
+
+if (typeof module !== 'undefined') module.exports = { TEKSTGRUPPER };
+</script>
 <script>/* Aisy Daisy — brættet.
  * Al regellogik ligger i Engine. Her er kun visning og berøring.
  *
@@ -1875,7 +2098,7 @@ if (typeof window !== 'undefined') Object.assign(window, { createLocalStore, cre
  * indbygget egenskab i browseren, og en const med samme navn stopper hele scriptet.
  */
 
-const NAVNE = { A: 'Spiller 1', B: 'Spiller 2' };
+const NAVNE = { A: T('navn.1'), B: T('navn.2') };
 const nederstRække = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const øverstRække = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12];
 
@@ -1901,17 +2124,17 @@ function venterPåModstander() { return tilstand === 'online' && store.venter; }
 function sætNavne() {
   if (tilstand === 'online') {
     const n = store.navne || {};
-    NAVNE.A = n.A || 'Spiller 1';
-    NAVNE.B = n.B || 'Modstanderen';
+    NAVNE.A = n.A || T('navn.1');
+    NAVNE.B = n.B || T('navn.modstander');
     return;
   }
   // Spillerne kan skrive deres egne navne. Ens eget navn er det samme
   // overalt — også det, man spiller online under.
   const mit = (HUSK.læs('navn') || '').trim();
   const andens = (HUSK.læs('navn2') || '').trim();
-  NAVNE.A = tilstand === 'auto' ? 'Computer 1' : (mit || 'Spiller 1');
-  NAVNE.B = tilstand === 'hotseat' ? (andens || 'Spiller 2')
-    : tilstand === 'auto' ? 'Computer 2' : 'Computeren';
+  NAVNE.A = tilstand === 'auto' ? 'Computer 1' : (mit || T('navn.1'));
+  NAVNE.B = tilstand === 'hotseat' ? (andens || T('navn.2'))
+    : tilstand === 'auto' ? 'Computer 2' : T('navn.computer');
 }
 
 // ------------------------------------------------------------------ opbygning
@@ -2126,13 +2349,13 @@ function spejlÅbning(g) {
   if (åbning.afgjort && !varAfgjort && !førsteSvar) {
     // Hvorfor den ene begynder, skal siges — ellers ser det ud som om
     // spillet bare valgte en af dem
-    åbning.besked = `${NAVNE[g.turn.player]} har flest øjne og begynder`;
+    åbning.besked = T('start.vinder', { navn: NAVNE[g.turn.player] });
     meld(åbning.besked, true);
     åbning.vises = true;        // begge terninger bliver liggende et øjeblik
     clearTimeout(åbningsUr);
     åbningsUr = setTimeout(afslutÅbning, 1800);
   } else if (åbning.slåOm && !varSlåOm) {
-    åbning.besked = 'Lige mange øjne — slå om';
+    åbning.besked = T('start.lige');
     meld(åbning.besked);
   }
 }
@@ -2207,7 +2430,7 @@ function tegn() {
   // efter hinanden, og så skal der stå, hvem der er ved.
   el('turn-name').textContent = igang ? tur(NAVNE[spiller])
     : hverSinTerning() ? `${NAVNE[åbning.kaster || 'A']} slår`
-    : 'Slå om, hvem der begynder';
+    : T('start.alle');
   el('turn-dot').className = 'dot dot--' + spiller;
   el('turn-dot').hidden = !igang;
   tegnTerninger();
@@ -2215,11 +2438,36 @@ function tegn() {
   meldNytILoggen();
   visStatus();
 
-  el('banner').hidden = !game.winner;
-  if (game.winner) el('banner-text').textContent = `${NAVNE[game.winner]} har slået alle 15 brikker ud.`;
+  visSlut();
   opdaterMenu();
 
   planlægAI();
+}
+
+/* Kortet midt på skærmen, når spillet er vundet — eller når modstanderen
+ * har lukket det. Den sidste brik får lov at lande først. */
+let slutUr = null;
+
+function visSlut() {
+  const kort = el('slut');
+  const slut = !!(game.winner || game.lukket);
+  if (!slut) {
+    clearTimeout(slutUr); slutUr = null;
+    kort.hidden = true;
+    return;
+  }
+  // En sejr er en sejr, også selvom modstanderen lukker bagefter
+  const vandt = !!game.winner;
+  const navn = NAVNE[game.winner || game.lukket];
+  sætTekst(el('slut-titel'), råTekst(vandt ? 'vinder.titel' : 'lukket.titel', { navn }));
+  sætTekst(el('slut-tekst'), råTekst(!vandt ? 'lukket.tekst'
+    : erAI(game.winner) ? 'vinder.tekst.computer' : 'vinder.tekst'));
+  el('btn-again').textContent = T(game.lukket ? 'lukket.knap' : 'vinder.igen');
+  if (!kort.hidden || slutUr) return;
+  slutUr = setTimeout(() => {
+    slutUr = null;
+    if (game.winner || game.lukket) kort.hidden = false;
+  }, vandt ? 700 : 0);
 }
 
 /* Terningerne ligger på brættet som genstande, ikke som ikoner i en linje.
@@ -2425,31 +2673,29 @@ function visStatus() {
  * bare hvis tur det er. Om man skal slå eller trække kan man se på
  * brættet. Det ene sted, hvor der er noget at vide, er når en brik er
  * slået hjem: dér har man tre forsøg, og det tæller man ikke selv. */
-const FORSØG = ['Første', 'Andet', 'Tredje'];
-
 function statusTekst() {
-  if (game.winner) return navnFor(game.winner) + ' vandt';
+  if (game.winner) return T('vinder.linje', { navn: navnFor(game.winner) });
+  if (game.lukket) return '';
   // Uden forbindelse sker der ingenting, når man trykker. Sig det.
-  if (store.udenNet && store.udenNet()) return 'Ingen forbindelse — prøver igen';
+  if (store.udenNet && store.udenNet()) return T('net.vaek');
   // På delt skærm skiftes man om at slå åbningsterningen, så dér skal der
   // stå hvem. Spiller man mod computeren eller online, slår man kun sin
   // egen, og så er der ingen at tage fejl af.
   if (!åbning.afgjort) {
     return hverSinTerning()
-      ? `${navnFor(åbning.kaster || 'A')} slår om, hvem der begynder`
-      : 'Slå om, hvem der begynder';
+      ? T('start.hvem', { navn: navnFor(åbning.kaster || 'A') })
+      : T('start.alle');
   }
   const spiller = game.turn.player;
   const navn = navnFor(spiller);
   if (kanKaste() && game.bar[spiller] > 0) {
-    const nr = FORSØG[game.turn.barAttempts] || 'Sidste';
-    return `${navn} er slået hjem. ${nr} forsøg`;
+    return T('hjem.' + Math.min(3, (game.turn.barAttempts || 0) + 1), { navn });
   }
   return tur(navn);
 }
 
 // "Computer 1s tur" er ikke dansk. Ved bordet er den bare computeren.
-function navnFor(p) { return erAI(p) ? 'Computeren' : NAVNE[p]; }
+function navnFor(p) { return erAI(p) ? T('navn.computer') : NAVNE[p]; }
 
 
 function meldNytILoggen() {
@@ -2464,22 +2710,22 @@ function meldNytILoggen() {
   // Aisy Daisy er spillets egen regel, og den eneste, hvor man pludselig
   // har flere træk end terningerne viser. Beskeden kommer alligevel, så
   // den må lige så godt sige hvad der sker.
-  if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
-  if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
+  if (/Aisy Daisy/.test(linje)) return meld(T('aisy'), true);
+  if (/kan ikke bruge resten/.test(linje)) return meld(T('traek.rest'));
   // Hvorfor man ikke kunne slå ind, er det eneste sted hvor forskellen
   // betyder noget: fem egne brikker lukker feltet lige så godt som to af
   // modstanderens, men fra bordet ser det ud som om der er frit.
   const lukket = /men felt (\d+) er (fuldt|spærret)/.exec(linje);
-  if (lukket) return meld(`Felt ${lukket[1]} er ${lukket[2]}`);
-  if (/ingen indslag/.test(linje)) return meld('Kan ikke slå ind');
-  if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt');
-  if (/slå om/.test(linje)) return meld('Lige mange øjne — slå om');
+  if (lukket) return meld(T(lukket[2] === 'fuldt' ? 'ind.fuldt' : 'ind.spaerret', { felt: lukket[1] }));
+  if (/ingen indslag/.test(linje)) return meld(T('ind.nej'));
+  if (/alle tre forsøg/.test(linje)) return meld(T('hjem.brugt'));
+  if (/slå om/.test(linje)) return meld(T('start.lige'));
 }
 
 /* "Tobias' tur", ikke bare "Tobias" — ellers ligner det en mærkat på
  * spilleren og ikke en besked om, hvem der er ved. */
 function tur(navn) {
-  return /[sxzSXZ]$/.test(navn) ? `${navn}' tur` : `${navn}s tur`;
+  return T('tur', { navns: navn + (/[sxzSXZ]$/.test(navn) ? "'" : 's') });
 }
 
 function tegnKnapper() {
@@ -2525,7 +2771,7 @@ function afgørStart() {
     // terningen i luften intet tal at lande på
     åbning.slåOm = true;
     åbning.kaster = 'A';          // opgøret begynder forfra hos spiller 1
-    åbning.besked = 'Lige mange øjne — slå om';
+    åbning.besked = 'slå om';
     return null;
   }
   const starter = a > b ? 'A' : 'B';
@@ -2674,13 +2920,13 @@ function visNærmeste(x, y) {
 
 /* Hvorfor kan den brik ikke rykke? Terningerne, der er tilbage, er svaret. */
 function forklarUdenTræk(kilde) {
-  if (kanKaste()) return meld('Slå terningerne først');
+  if (kanKaste()) return meld(T('traek.foerst'));
   const øjne = [...new Set(game.turn.pending)].sort((a, b) => a - b);
   const liste = øjne.join(' eller ');
   if (kilde.slags === 'pulje') {
-    meld(liste ? `Du kan ikke slå ind med ${liste}` : 'Du kan ikke slå ind');
+    meld(liste ? T('traek.ind', { øjne: liste }) : T('traek.ind.alle'));
   } else {
-    meld(liste ? `Den kan ikke rykke ${liste}` : 'Den brik kan ikke rykke');
+    meld(liste ? T('traek.ryk', { øjne: liste }) : T('traek.ryk.alle'));
   }
 }
 
@@ -3367,7 +3613,7 @@ async function kastes(v) {
  * for der er ikke noget. */
 function kastetGlippede() {
   slipGrebet();
-  if (!store.udenNet()) meld('Slaget nåede ikke frem. Prøv igen');
+  if (!store.udenNet()) meld(T('net.kast'));
 }
 
 /* Modstanderens kast. Det flyver præcis som ens eget, bare ind fra hans
@@ -3659,19 +3905,56 @@ function visSkærm(hvilken) {
 function opdaterMenu() {
   const knap = el('btn-continue');
   if (!knap) return;
-  const kan = spilIGang && !game.winner;
-  knap.hidden = !kan;
-  if (kan && venterPåModstander()) {
-    knap.querySelector('b').textContent = 'Vis koden igen';
-    el('continue-sub').textContent = 'Venter på din modstander';
-  } else if (kan) {
-    // Man kan ikke fortsætte noget, der ikke er begyndt
-    const igang = åbning.afgjort;
-    knap.querySelector('b').textContent = igang ? 'Fortsæt spillet' : 'Tilbage til spillet';
-    el('continue-sub').textContent = igang
-      ? tur(NAVNE[game.turn.player])
-      : 'I har ikke slået om, hvem der begynder';
+  const kan = spilIGang && !game.winner && !game.lukket;
+  el('fortsaet').hidden = !kan;
+  if (!kan) return;
+  const titel = knap.querySelector('b'), under = el('continue-sub');
+  if (venterPåModstander()) {
+    titel.textContent = T('menu.kode');
+    under.textContent = T('menu.kode.under');
+  } else if (åbning.afgjort) {
+    titel.textContent = T('menu.fortsaet');
+    under.textContent = tur(NAVNE[game.turn.player]);
+  } else {                       // man kan ikke fortsætte noget, der ikke er begyndt
+    titel.textContent = T('menu.tilbage');
+    under.textContent = T('menu.tilbage.under');
   }
+}
+
+/* Luk et spil fra menuen. Online får modstanderen det at vide — ellers sad
+ * han og ventede på et træk, der aldrig kommer. */
+function spørgOmLuk() {
+  el('luk-tekst').textContent = tilstand !== 'online' ? T('luk.tekst')
+    : venterPåModstander() ? T('luk.tekst.venter')
+    : T('luk.tekst.online', { navn: NAVNE[other(store.minSide() || 'A')] });
+  visArk('sheet-luk', true);
+}
+
+function lukSpil() {
+  visArk('sheet-luk', false);
+  if (tilstand === 'online') store.luk();
+  rydSpil();
+  opdaterMenu();
+}
+
+// Væk med spillet, uden at begynde på et nyt
+function rydSpil() {
+  slipGrebet();
+  ventende = null;
+  clearTimeout(trinUr); trinUr = null;
+  clearTimeout(aiUr); aiUr = null;
+  clearTimeout(åbningsUr); åbningsUr = null;
+  if (store.slags === 'server') {
+    store.stop();
+    glemSpillet();
+    // Stod koden i adressen, ville en genindlæsning åbne det lukkede spil
+    if (/[?&]spil=/.test(location.search)) history.replaceState(null, '', location.pathname);
+    store = createLocalStore();
+    store.lyt((g) => { game = g; });
+    aktivKode = '';
+    skiftTilstand('hotseat');
+  }
+  spilIGang = false;
 }
 
 async function startSpil(hvilken) {
@@ -3734,19 +4017,19 @@ const HUSK = {
  * komme i gang. */
 /* Uden et navn hed BEGGE "Spiller 1", og så kunne man ikke se, hvem
  * beskederne handlede om. Den, der deltager, er Spiller 2. */
-function mitNavn(standard = 'Spiller 1') {
+function mitNavn(standard = T('navn.1')) {
   return (HUSK.læs('navn') || '').trim() || standard;
 }
 
 function onlineFejl(besked) {
   const p = el('online-fejl');
   p.hidden = !besked;
-  p.textContent = besked || '';
+  p.textContent = besked ? fejltekst(besked) : '';
 }
 
 /* Online er én skuffe med tre trin. Før var det tre hele skærme, mens alt
  * andet var skuffer — og så vidste man ikke, hvor man var. */
-const TRIN = { valg: 'Online med venner', kode: 'Deltag i spil', venter: 'Spillet er oprettet' };
+const TRIN = { valg: 'menu.online', kode: 'online.deltag', venter: 'online.oprettet' };
 let onlineTrin = 'valg';
 let aktivKode = '';
 
@@ -3756,8 +4039,8 @@ function visTrin(trin) {
   onlineTrin = trin;
   onlineFejl('');
   Object.keys(TRIN).forEach((t) => { el('trin-' + t).hidden = t !== trin; });
-  el('online-titel').textContent = TRIN[trin];
-  inder.setAttribute('aria-label', TRIN[trin]);
+  el('online-titel').textContent = T(TRIN[trin]);
+  inder.setAttribute('aria-label', T(TRIN[trin]));
   el('online-tilbage').hidden = trin !== 'kode';
   if (trin === 'venter') el('kode-vist').textContent = aktivKode;
   if (!arkÅbent('sheet-online')) { visArk('sheet-online', true); return; }
@@ -3782,7 +4065,7 @@ async function undersøgServer() {
   if (harServer !== null) return harServer;
   harServer = await API.findes();
   if (!harServer) {
-    el('online-sub').textContent = 'Kan ikke nå serveren lige nu';
+    el('online-sub').textContent = T('menu.online.nede');
   }
   return harServer;
 }
@@ -3796,7 +4079,7 @@ async function visOnline() {
   el('btn-tildeltag').disabled = !klar;
   el('btn-deltag').disabled = !klar;
   if (!klar) {
-    onlineFejl('Kunne ikke nå serveren. Prøv igen om lidt.');
+    onlineFejl(TEKST_STD['fejl.server']);
   }
 }
 
@@ -3820,9 +4103,9 @@ async function opretSpil() {
 }
 
 async function deltagISpil(kodeFraLink) {
-  const navn = mitNavn('Spiller 2');
+  const navn = mitNavn(T('navn.2'));
   const kode = (kodeFraLink || el('kode-felt').value || '').trim().toUpperCase();
-  if (kode.length < 4) { onlineFejl('Koden er på seks tegn.'); return; }
+  if (kode.length < 4) { onlineFejl(TEKST_STD['fejl.kort']); return; }
   el('btn-deltag').disabled = true;
   onlineFejl('');
   try {
@@ -3954,13 +4237,13 @@ function anvend(g) {
 let kopiUr = null;
 function kopiérLink() {
   const link = location.origin + location.pathname + '?spil=' + aktivKode;
-  const nej = () => onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
+  const nej = () => onlineFejl(TEKST_STD['fejl.kopier']);
   if (!navigator.clipboard || !navigator.clipboard.writeText) return nej();
   navigator.clipboard.writeText(link).then(() => {
     // Kvitteringen står på selve knappen, så skuffen ikke skifter højde
-    el('btn-kopier').textContent = 'Linket er kopieret';
+    el('btn-kopier').textContent = T('online.kopieret');
     clearTimeout(kopiUr);
-    kopiUr = setTimeout(() => { el('btn-kopier').textContent = 'Kopiér link'; }, 2200);
+    kopiUr = setTimeout(() => { el('btn-kopier').textContent = T('online.kopier'); }, 2200);
   }, nej);
 }
 
@@ -3989,7 +4272,7 @@ async function genoptagOnline() {
 
   try {
     const data = await API.hent(gemt.kode, plads);
-    if (!data || !data.game) { glemSpillet(); return false; }
+    if (!data || !data.game || data.game.lukket) { glemSpillet(); return false; }
     åbneSpil(gemt.kode, plads, data);
     opdaterMenu();          // nu står der "Fortsæt spillet" i menuen
     return true;
@@ -4152,6 +4435,10 @@ el('btn-continue').addEventListener('click', () => {
   tegn();
 });
 el('btn-menu').addEventListener('click', () => visSkærm('menu'));
+el('btn-lukspil').addEventListener('click', spørgOmLuk);
+el('luk-ja').addEventListener('click', lukSpil);
+el('luk-nej').addEventListener('click', () => visArk('sheet-luk', false));
+kobSkuffe('sheet-luk', () => visArk('sheet-luk', false), 'luk-luk');
 el('btn-online').addEventListener('click', () => medNavn(visOnline));
 kobSkuffe('sheet-online', () => visArk('sheet-online', false), 'online-luk');
 el('btn-tildeltag').addEventListener('click', () => { visDeltag(); el('kode-felt').focus(); });
@@ -4187,18 +4474,20 @@ kobSkuffe('sheet-velkomst', () => { efterNavn = null; visArk('sheet-velkomst', f
 el('btn-opret').addEventListener('click', opretSpil);
 el('btn-deltag').addEventListener('click', () => medNavn(deltagISpil));
 
-/* Knappen på vinderbanneret stod der uden at gøre noget — der sad ingen
- * hændelse på den, i nogen spilform. */
 el('btn-again').addEventListener('click', spilIgen);
 
 async function spilIgen() {
+  if (game.lukket) {          // modstanderen er gået
+    rydSpil();
+    return visSkærm('menu');
+  }
   if (tilstand !== 'online') return startSpil(tilstand);
   const knap = el('btn-again');
   knap.disabled = true;
   try {
     await store.igen();     // serveren bygger et nyt spil i samme rum
   } catch (e) {
-    meld(e.message || 'Kunne ikke starte et nyt spil');
+    meld(e.message ? fejltekst(e.message) : T('fejl.igen'));
   } finally {
     knap.disabled = false;
   }
@@ -4282,6 +4571,28 @@ document.querySelectorAll('.braetvalg__kort').forEach((k) => {
 sætBræt(HUSK.læs('braet'));
 kobSkuffe('sheet', () => visRegler(false), 'btn-close');
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lukAlleArk(); });
+/* Egne tekster. De gemte bruges med det samme, så intet skifter for øjnene
+ * af en; de nyeste hentes imens og er på plads et øjeblik efter. */
+function gemteTekster() {
+  try { return JSON.parse(HUSK.læs('tekster') || '{}'); } catch (e) { return {}; }
+}
+
+async function hentTekster() {
+  if (typeof fetch === 'undefined') return;
+  let egne;
+  try { egne = (await API.kald('tekster')).tekster; } catch (e) { return; }
+  const nye = JSON.stringify(egne || {});
+  if (nye === (HUSK.læs('tekster') || '{}')) return;
+  HUSK.skriv('tekster', nye);
+  brugTekster(egne);
+  sætNavne();
+  if (arkÅbent('sheet-online')) el('online-titel').textContent = T(TRIN[onlineTrin]);
+  if (el('skaerm-spil').hidden) opdaterMenu(); else tegn();
+}
+brugTekster(gemteTekster());
+sætNavne();
+hentTekster();
+
 // Computer mod computer er et testværktøj, ikke et valg i spillet.
 // Den tændes med ?auto=1 i adressen.
 if (/[?&]auto=1\b/.test(location.search)) {

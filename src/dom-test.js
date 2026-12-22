@@ -90,7 +90,7 @@ function tjek(navn, ok, ekstra) {
   tjek('ingen scriptfejl', fejl.length === 0, fejl.join(' | '));
   tjek('menuen vises først', vis('skaerm-menu'));
   tjek('spillet er skjult', !vis('skaerm-spil'));
-  tjek('fortsæt er skjult, når intet spil er i gang', !vis('btn-continue'));
+  tjek('fortsæt er skjult, når intet spil er i gang', !vis('fortsaet'));
   tjek('ingen rullemenu for modstander', !d.getElementById('mode'));
   tjek('ingen computer mod computer i brugerfladen',
     !/computer mod computer/i.test(d.getElementById('skaerm-menu').textContent
@@ -294,7 +294,7 @@ function tjek(navn, ok, ekstra) {
     await vent(1600);
   }
   tjek('uafgjort opgør bliver sagt højt',
-    /lige mange/i.test(w.eval('game.log[game.log.length - 1] || ""')),
+    /slå om/i.test(w.eval('game.log[game.log.length - 1] || ""')),
     w.eval('game.log[game.log.length - 1] || "(intet)"'));
   tjek('beskeden kom på skærmen',
     /lige mange/i.test(d.getElementById('status-tekst').textContent),
@@ -401,7 +401,7 @@ function tjek(navn, ok, ekstra) {
   // Fire sætninger i alt — ikke seks.
   // På delt skærm skiftes man om at slå åbningsterningen
   tjek('åbningslinjen siger, hvem der skal slå, på delt skærm',
-    /\$\{navnFor\(åbning\.kaster \|\| 'A'\)\} slår om, hvem der begynder/.test(page));
+    /T\('start\.hvem', \{ navn: navnFor\(åbning\.kaster \|\| 'A'\) \}\)/.test(page));
   // En hændelse ("Kan ikke bruge alle træk") låner linjen et par sekunder.
   // Vent til den er leveret tilbage, ellers er prøven et lotteri.
   w.eval('meldeUr && clearTimeout(meldeUr)');
@@ -413,8 +413,8 @@ function tjek(navn, ok, ekstra) {
   // Det ene sted, hvor der er noget at vide: de tre forsøg, man ikke
   // selv kan tælle.
   tjek('men den tæller forsøgene, når en brik er slået hjem',
-    /er slået hjem\. \$\{nr\} forsøg/.test(page)
-    && /\['Første', 'Andet', 'Tredje'\]/.test(page));
+    w.eval("T('hjem.2', { navn: 'Mia' })") === 'Mia er slået hjem. Andet forsøg'
+    && /T\('hjem\.' \+ Math\.min\(3,/.test(page));
   tjek('og pillen gentager ikke det, linjen siger',
     !/meld\(tur\(/.test(page) && !/meldTurskifte/.test(page));
 
@@ -495,13 +495,14 @@ function tjek(navn, ok, ekstra) {
     /er fuldt med fem egne brikker/.test(page)
     && /er spærret af modstanderen/.test(page));
   tjek('og linjen viser grunden',
-    /Felt \$\{lukket\[1\]\} er \$\{lukket\[2\]\}/.test(page));
+    w.eval("T('ind.spaerret', { felt: 4 })") === 'Felt 4 er spærret'
+    && /lukket\[2\] === 'fuldt' \? 'ind\.fuldt' : 'ind\.spaerret'/.test(page));
   tjek('en hændelse overtager linjen og falder tilbage igen',
     /meldeUr = setTimeout\(\(\) => \{ meldeUr = null; visStatus\(\);/.test(page));
   tjek('og den stående tekst overskriver ikke en hændelse',
     /if \(!linje \|\| meldeUr\) return;/.test(page));
   tjek('computeren hedder computeren, ikke "Computer 1"',
-    /function navnFor\(p\) \{ return erAI\(p\) \? 'Computeren'/.test(page));
+    /function navnFor\(p\) \{ return erAI\(p\) \? T\('navn\.computer'\)/.test(page));
 
   // Et spil er ikke en tekstside
   tjek('siden kan ikke trækkes op og ned, mens man spiller',
@@ -695,6 +696,43 @@ function tjek(navn, ok, ekstra) {
       }
     }
   }
+
+  console.log('\nVinderen');
+  w.eval("clearTimeout(aiUr); game.winner = 'A'; NAVNE.A = 'Mia'; tegn()");
+  await vent(800);
+  tjek('kortet vises, når den sidste brik er landet', vis('slut'));
+  tjek('og siger hvem der vandt', d.getElementById('slut-titel').textContent === 'Mia vandt spillet'
+    && d.getElementById('slut-tekst').textContent === 'Stort tillykke!');
+  tjek('det spærrer ikke for menuknappen', /\.slut \{[^}]*pointer-events: none/.test(page));
+  d.getElementById('btn-again').click();
+  await vent(200);
+  tjek('spil igen fjerner det', !vis('slut') && !w.eval('game.winner'));
+
+  console.log('\nLuk et spil');
+  d.getElementById('btn-menu').click();
+  await vent(100);
+  tjek('den gule boks har et kryds', vis('fortsaet') && !!d.getElementById('btn-lukspil'));
+  d.getElementById('btn-lukspil').click();
+  await vent(400);
+  tjek('der spørges først', vis('sheet-luk') && vis('fortsaet'));
+  d.getElementById('luk-nej').click();
+  await vent(500);
+  tjek('man kan fortryde', !vis('sheet-luk') && vis('fortsaet'));
+  d.getElementById('btn-lukspil').click();
+  d.getElementById('luk-ja').click();
+  await vent(500);
+  tjek('og så er det væk', !vis('sheet-luk') && !vis('fortsaet'));
+
+  console.log('\nEgne tekster');
+  w.eval("brugTekster({ 'menu.vs': 'Mod <b>robotten</b>', 'regler.005': '**Målet:** Kom først.', 'vinder.titel': 'Hurra for {navn}!' })");
+  const vs = d.querySelector('[data-t="menu.vs"]');
+  tjek('en rettet tekst vises, og aldrig som kode', vs.textContent === 'Mod <b>robotten</b>' && !vs.children.length);
+  tjek('stjerner bliver fed', d.querySelector('[data-t="regler.005"]').innerHTML === '<b>Målet:</b> Kom først.');
+  tjek('navne sættes ind', w.eval("T('vinder.titel', { navn: 'Mia' })") === 'Hurra for Mia!');
+  w.eval('brugTekster({})');
+  tjek('og den oprindelige kommer igen', vs.textContent === 'Én spiller'
+    && d.querySelector('[data-t="regler.005"]').innerHTML.startsWith('<b>Målet:</b> Vær den første'));
+  await w.eval("startSpil('hotseat')");
 
   console.log('\nComputeren spiller selv (kun via adressen)');
   w.skiftTilstand ? w.skiftTilstand('auto') : null;

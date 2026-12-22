@@ -11,7 +11,39 @@ const fs = require('fs');
 let p = fs.readFileSync('page.html', 'utf8');
 p = p.replace('/*ENGINE*/', () => fs.readFileSync('engine.js', 'utf8'))
      .replace('/*STORE*/', () => fs.readFileSync('store.js', 'utf8'))
+     .replace('/*TEKSTER*/', () => fs.readFileSync('tekster.js', 'utf8'))
      .replace('/*UI*/',    () => fs.readFileSync('ui.js', 'utf8'));
+
+// ------------------------------------------------------------------ teksterne
+/* Listen til siden, hvor teksterne rettes: dem fra tekster.js og reglerne,
+ * som står i page.html. Står en tekst begge steder, skal de være ens. */
+const { TEKSTGRUPPER } = require('./tekster.js');
+const ren = (h) => h.replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '');
+const kendte = new Map(TEKSTGRUPPER.flatMap(([, f]) => f.map(([k, , std]) => [k, std])));
+const HVOR = { h2: 'Overskrift', h3: 'Overskrift', h4: 'Lille overskrift', p: 'Afsnit', em: 'Afsnit', li: 'Punkt', th: 'Tabel, overskrift', td: 'Tabel' };
+const afsnit = [];
+for (const m of p.matchAll(/<(\w+)([^>]*?) data-t="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)) {
+  const [, tag, , nøgle, indhold] = m;
+  const tekst = ren(indhold);
+  if (!nøgle.startsWith('regler.')) {
+    if (kendte.get(nøgle) !== tekst) throw new Error(`${nøgle}: "${tekst}" passer ikke med tekster.js`);
+    continue;
+  }
+  if (tag === 'h2') afsnit.push(['Spilleregler', []]);
+  if (tag === 'h3') afsnit.push([`Regler: ${tekst.replace(/^\d+\. /, '')}`, []]);
+  afsnit[afsnit.length - 1][1].push([nøgle, HVOR[tag], tekst]);
+}
+const liste = [...TEKSTGRUPPER, ...afsnit];
+const nøgler = liste.flatMap(([, f]) => f.map(([k]) => k));
+if (new Set(nøgler).size !== nøgler.length) throw new Error('to tekster har samme nøgle');
+for (const m of fs.readFileSync('ui.js', 'utf8').matchAll(/\bT\('([^']+)'[,)]/g)) {
+  if (!kendte.has(m[1])) throw new Error('ukendt tekst: ' + m[1]);
+}
+const standard = Object.fromEntries(liste.flatMap(([, f]) => f.map(([k, , std]) => [k, std])));
+fs.writeFileSync('tekst-standard.json', JSON.stringify(standard, null, 1) + '\n');
+fs.writeFileSync('tekster.html', fs.readFileSync('tekster-side.html', 'utf8')
+  .replace('/*LISTE*/', () => JSON.stringify(liste).replace(/</g, '\\u003c')));
+console.log('tekster:', nøgler.length);
 
 // Det, der hører til i hovedet, flyttes derop
 p = p.replace(/^<title>.*?<\/title>\n/, '')

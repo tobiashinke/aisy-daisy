@@ -252,6 +252,12 @@ function createRemoteStore({ kode, plads, start }) {
       return game;
     },
 
+    /* Luk spillet for begge. Man er allerede på vej væk, så svaret ventes
+     * der ikke på — uden net er det lukket her, og det må række. */
+    luk() {
+      kø.then(() => API.kald('luk', { kode, plads })).catch(() => {});
+    },
+
     // Opgøret om, hvem der begynder: din ene terning, slået på serveren
     async åbning() {
       await skriv('aabning', { kode, plads });

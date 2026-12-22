@@ -58,6 +58,25 @@ async function kald(rute, krop) {
       return alle.every((h, i) => h.nr === i + 1) && g.spor.length <= 24
         && JSON.stringify(E.dehydrate(igen)) === JSON.stringify(E.dehydrate(g));
     })());
+    tjek('et lukket spil er lukket for begge', await (async () => {
+      const a = await kald('nyt', { navn: 'A' });
+      const b = await kald('deltag', { kode: a.kode, navn: 'B' });
+      const f = await kald(`spil?kode=${a.kode}&plads=${a.plads}`);
+      await kald('luk', { kode: a.kode, plads: b.plads });
+      const s = await kald(`spil?kode=${a.kode}&plads=${a.plads}`);
+      const nej = await kald('aabning', { kode: a.kode, plads: a.plads }).catch((e) => e);
+      return s.game.lukket === 'B' && s.seq > f.seq && nej.status === 409;
+    })());
+    tjek('en lukket kode kan ikke bruges', await (async () => {
+      const a = await kald('nyt', { navn: 'A' });
+      await kald('luk', { kode: a.kode, plads: a.plads });
+      const nej = await kald('deltag', { kode: a.kode, navn: 'B' }).catch((e) => e);
+      return nej.message === 'Det spil er lukket.';
+    })());
+    tjek('tekster kan ikke rettes uden koden', await (async () => {
+      const nej = await kald('tekster', { kode: 'forkert', tekster: { aisy: 'Hak' } }).catch((e) => e);
+      return nej.status === 403 && Object.keys((await kald('tekster')).tekster).length === 0;
+    })());
     tjek('de to får hver sin plads', ny.plads !== med.plads);
 
     // --- opgøret om, hvem der begynder

@@ -91,7 +91,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const fil = path.join(__dirname, adresse.pathname === '/' ? 'aisy-daisy.html' : adresse.pathname);
+  const fil = path.join(__dirname, { '/': 'aisy-daisy.html', '/tekster': 'tekster.html' }[adresse.pathname] || adresse.pathname);
   fs.readFile(fil, (fejl, data) => {
     if (fejl) { res.statusCode = 404; res.end('ikke fundet'); return; }
     res.setHeader('content-type', typer[path.extname(fil)] || 'application/octet-stream');

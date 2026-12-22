@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Tekster · Aisy Daisy</title>
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f4f6; --flade: #fff; --ink: #14161a; --dæmpet: #636872; --linje: #dcdfe5;
+  --accent: #e9a023; --accent-ink: #2a1d05; --fejl: #b8432c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0e1013; --flade: #191c21; --ink: #f1f3f5; --dæmpet: #9aa1ac; --linje: #2b3038; --fejl: #f08a74; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+main { max-width: 680px; margin: 0 auto; padding: 40px 16px 120px; }
+h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.03em; margin: 0 0 8px; }
+.intro { color: var(--dæmpet); margin: 0 0 24px; }
+input, textarea, button { font: inherit; color: inherit; }
+input, textarea {
+  width: 100%; padding: 12px; border: 1px solid var(--linje); border-radius: 12px;
+  background: var(--flade); font-size: 16px; display: block;
+}
+textarea { resize: none; overflow: hidden; }
+:is(input, textarea, button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { cursor: pointer; }
+.knap { border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+.knap:disabled { opacity: .45; cursor: default; }
+details { border-top: 1px solid var(--linje); }
+summary {
+  list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 12px;
+  padding: 16px 0; font-weight: 700; font-size: 18px;
+}
+summary::-webkit-details-marker { display: none; }
+summary small { margin-left: auto; font-weight: 400; font-size: 14px; color: var(--dæmpet); }
+.felter { display: grid; gap: 20px; padding: 4px 0 28px; }
+.navn { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; margin-bottom: 4px; font-size: 14px; color: var(--dæmpet); }
+.tilbage { border: 0; background: none; padding: 0; font-size: 14px; color: inherit; text-decoration: underline; text-underline-offset: 3px; flex: none; }
+.rettet textarea { border-color: var(--accent); }
+.obs { margin: 4px 0 0; font-size: 14px; color: var(--fejl); }
+.bund {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--flade); border-top: 1px solid var(--linje);
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px));
+}
+.bund div { max-width: 648px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bund span { font-size: 14px; color: var(--dæmpet); }
+#laas { display: grid; gap: 12px; max-width: 360px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tekster</h1>
+  <form id="laas" hidden>
+    <p class="intro" style="margin:0">Skriv koden for at rette teksterne.</p>
+    <input id="kode" type="password" autocomplete="current-password" aria-label="Kode">
+    <button class="knap" type="submit">Åbn</button>
+    <p class="obs" id="laas-fejl" role="alert" hidden></p>
+  </form>
+  <div id="indhold" hidden>
+    <p class="intro">Ret en tekst, og tryk Gem. Den nye tekst vises, næste gang spillet åbnes. Ord i krøllede parenteser, som {navn}, sætter spillet selv ind. Skriv **to stjerner** om det, der skal være fed.</p>
+    <input id="soeg" type="search" placeholder="Søg i teksterne" aria-label="Søg i teksterne" style="margin-bottom:24px">
+    <div id="grupper"></div>
+    <p class="intro" id="intet" hidden>Ingen tekster passer.</p>
+  </div>
+</main>
+<div class="bund" id="bund" hidden><div><span id="status" role="status"></span><button class="knap" id="gem" type="button" disabled>Gem</button></div></div>
+<script>
+const LISTE = /*LISTE*/;
+const el = (id) => document.getElementById(id);
+const std = {}, felt = {};
+let gemt = {}, kode = '';
+
+const hukommelse = {
+  læs() { try { return localStorage.getItem('aisy.tekstkode') || ''; } catch (e) { return ''; } },
+  skriv(v) { try { localStorage.setItem('aisy.tekstkode', v); } catch (e) { /* privat vindue */ } },
+};
+
+async function kald(krop) {
+  const svar = await fetch('/api/tekster', {
+    method: krop ? 'POST' : 'GET', cache: 'no-store',
+    headers: { 'content-type': 'application/json' }, body: krop ? JSON.stringify(krop) : undefined,
+  });
+  const data = await svar.json().catch(() => ({}));
+  if (!svar.ok) throw Object.assign(new Error(data.fejl || 'Noget gik galt.'), { status: svar.status });
+  return data;
+}
+
+const pæn = (s) => s.replace(/\s+/g, ' ').trim();
+const huller = (s) => (s.match(/\{[a-zæøå]+\}/gi) || []);
+const højde = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+
+// Rettelserne, som de står i felterne nu
+function egne() {
+  const ud = {};
+  for (const k in felt) { const v = pæn(felt[k].ind.value); if (v && v !== std[k]) ud[k] = v; }
+  return ud;
+}
+
+function antalÆndret() {
+  const nu = egne();
+  return Object.keys(std).filter((k) => (nu[k] || '') !== (gemt[k] || '')).length;
+}
+
+function opdater(besked) {
+  for (const k in felt) {
+    const f = felt[k], v = pæn(f.ind.value);
+    f.boks.classList.toggle('rettet', !!v && v !== std[k]);
+    f.tilbage.hidden = v === std[k];
+    const mangler = v ? huller(std[k]).filter((h) => !v.includes(h)) : [];
+    f.obs.hidden = !mangler.length;
+    f.obs.textContent = mangler.length ? `${mangler.join(' og ')} mangler, så det bliver ikke vist.` : '';
+  }
+  document.querySelectorAll('details').forEach((d) => {
+    const n = d.querySelectorAll('.rettet').length;
+    d.querySelector('small').textContent = n ? `${n} rettet` : '';
+  });
+  const n = antalÆndret();
+  el('gem').disabled = !n;
+  el('status').textContent = besked || (n ? (n === 1 ? '1 ændring er ikke gemt' : `${n} ændringer er ikke gemt`) : 'Alt er gemt');
+}
+
+function byg() {
+  LISTE.forEach(([titel, felter]) => {
+    const d = document.createElement('details');
+    const s = document.createElement('summary');
+    s.append(titel, document.createElement('small'));
+    const g = document.createElement('div');
+    g.className = 'felter';
+    felter.forEach(([k, hvor, tekst]) => {
+      std[k] = tekst;
+      const boks = document.createElement('div');
+      const top = document.createElement('div'); top.className = 'navn';
+      const mærke = document.createElement('label'); mærke.textContent = hvor; mærke.htmlFor = 'f-' + k;
+      const tilbage = document.createElement('button');
+      tilbage.type = 'button'; tilbage.className = 'tilbage'; tilbage.textContent = 'Brug den oprindelige';
+      const ind = document.createElement('textarea');
+      ind.id = 'f-' + k; ind.rows = 1; ind.maxLength = 2000; ind.value = gemt[k] || tekst; ind.placeholder = tekst;
+      const obs = document.createElement('p'); obs.className = 'obs'; obs.hidden = true;
+      ind.addEventListener('input', () => { højde(ind); opdater(); });
+      ind.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+      ind.addEventListener('blur', () => { if (!pæn(ind.value)) { ind.value = tekst; højde(ind); opdater(); } });
+      tilbage.addEventListener('click', () => { ind.value = tekst; højde(ind); opdater(); ind.focus(); });
+      top.append(mærke, tilbage);
+      boks.append(top, ind, obs);
+      g.append(boks);
+      felt[k] = { ind, boks, tilbage, obs };
+    });
+    d.append(s, g);
+    d.addEventListener('toggle', () => { if (d.open) d.querySelectorAll('textarea').forEach(højde); });
+    el('grupper').append(d);
+  });
+}
+
+el('soeg').addEventListener('input', () => {
+  const q = el('soeg').value.trim().toLowerCase();
+  let fundet = 0;
+  document.querySelectorAll('details').forEach((d) => {
+    let her = 0;
+    d.querySelectorAll('.felter > div').forEach((b) => {
+      const med = !q || (b.querySelector('textarea').value + ' ' + b.querySelector('label').textContent).toLowerCase().includes(q);
+      b.hidden = !med; her += med;
+    });
+    d.hidden = !her; d.open = !!q && her > 0;
+    fundet += her;
+  });
+  el('intet').hidden = fundet > 0;
+});
+
+el('gem').addEventListener('click', async () => {
+  el('gem').disabled = true;
+  el('status').textContent = 'Gemmer…';
+  try {
+    gemt = (await kald({ kode, tekster: egne() })).tekster;
+    opdater('Gemt. Åbn spillet igen for at se det');
+  } catch (e) {
+    opdater('Blev ikke gemt. ' + (e.status ? e.message : 'Er du på nettet?'));
+  }
+});
+
+window.addEventListener('beforeunload', (e) => { if (!el('indhold').hidden && antalÆndret()) e.preventDefault(); });
+window.addEventListener('resize', () => document.querySelectorAll('details[open] textarea').forEach(højde));
+
+async function luk_op(k) {
+  await kald({ kode: k });
+  kode = k;
+  hukommelse.skriv(k);
+  gemt = (await kald()).tekster;
+  el('laas').hidden = true;
+  el('indhold').hidden = false;
+  el('bund').hidden = false;
+  byg();
+  opdater();
+}
+
+el('laas').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  el('laas-fejl').hidden = true;
+  try { await luk_op(el('kode').value.trim()); }
+  catch (f) { el('laas-fejl').textContent = f.status ? f.message : 'Kunne ikke nå serveren. Prøv igen.'; el('laas-fejl').hidden = false; }
+});
+
+(async () => {
+  const fraLink = decodeURIComponent(location.hash.slice(1));
+  if (fraLink) history.replaceState(null, '', location.pathname);   // koden skal ikke blive stående i adressen
+  const k = fraLink || hukommelse.læs();
+  if (k) { try { return await luk_op(k); } catch (e) { /* så spørges der */ } }
+  el('laas').hidden = false;
+})();
+</script>
+</body>
+</html>

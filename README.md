@@ -16,6 +16,9 @@ Reglerne er familiens egne og ligger i appen under **Spilleregler**.
 | `src/store.js` | Laget mellem bræt og spiltilstand. Lokalt eller over serveren |
 | `src/ui.js` | Brættet: tegning og berøring |
 | `src/page.html` | Siden uden om, med regelarket |
+| `src/tekster.js` | Alle tekster uden for reglerne, med nøgle og oprindelig ordlyd |
+| `tekster.html` | Siden `/tekster`, hvor teksterne rettes. Bygget fra `src/tekster-side.html` |
+| `api/tekster.js` | Gemmer rettelserne i tabellen `spil` under koden `TEKSTER`. Slet ikke den række ved oprydning |
 | `api/` | Serverruterne |
 | `lib/` | Fælles serverlogik og en kopi af motoren |
 | `supabase/skema.sql` | Databasen |

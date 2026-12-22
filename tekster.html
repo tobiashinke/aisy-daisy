@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Tekster · Aisy Daisy</title>
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f4f6; --flade: #fff; --ink: #14161a; --dæmpet: #636872; --linje: #dcdfe5;
+  --accent: #e9a023; --accent-ink: #2a1d05; --fejl: #b8432c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0e1013; --flade: #191c21; --ink: #f1f3f5; --dæmpet: #9aa1ac; --linje: #2b3038; --fejl: #f08a74; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+main { max-width: 680px; margin: 0 auto; padding: 40px 16px 120px; }
+h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.03em; margin: 0 0 8px; }
+.intro { color: var(--dæmpet); margin: 0 0 24px; }
+input, textarea, button { font: inherit; color: inherit; }
+input, textarea {
+  width: 100%; padding: 12px; border: 1px solid var(--linje); border-radius: 12px;
+  background: var(--flade); font-size: 16px; display: block;
+}
+textarea { resize: none; overflow: hidden; }
+:is(input, textarea, button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { cursor: pointer; }
+.knap { border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+.knap:disabled { opacity: .45; cursor: default; }
+details { border-top: 1px solid var(--linje); }
+summary {
+  list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 12px;
+  padding: 16px 0; font-weight: 700; font-size: 18px;
+}
+summary::-webkit-details-marker { display: none; }
+summary small { margin-left: auto; font-weight: 400; font-size: 14px; color: var(--dæmpet); }
+.felter { display: grid; gap: 20px; padding: 4px 0 28px; }
+.navn { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; margin-bottom: 4px; font-size: 14px; color: var(--dæmpet); }
+.tilbage { border: 0; background: none; padding: 0; font-size: 14px; color: inherit; text-decoration: underline; text-underline-offset: 3px; flex: none; }
+.rettet textarea { border-color: var(--accent); }
+.obs { margin: 4px 0 0; font-size: 14px; color: var(--fejl); }
+.bund {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--flade); border-top: 1px solid var(--linje);
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px));
+}
+.bund div { max-width: 648px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bund span { font-size: 14px; color: var(--dæmpet); }
+#laas { display: grid; gap: 12px; max-width: 360px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tekster</h1>
+  <form id="laas" hidden>
+    <p class="intro" style="margin:0">Skriv koden for at rette teksterne.</p>
+    <input id="kode" type="password" autocomplete="current-password" aria-label="Kode">
+    <button class="knap" type="submit">Åbn</button>
+    <p class="obs" id="laas-fejl" role="alert" hidden></p>
+  </form>
+  <div id="indhold" hidden>
+    <p class="intro">Ret en tekst, og tryk Gem. Den nye tekst vises, næste gang spillet åbnes. Ord i krøllede parenteser, som {navn}, sætter spillet selv ind. Skriv **to stjerner** om det, der skal være fed.</p>
+    <input id="soeg" type="search" placeholder="Søg i teksterne" aria-label="Søg i teksterne" style="margin-bottom:24px">
+    <div id="grupper"></div>
+    <p class="intro" id="intet" hidden>Ingen tekster passer.</p>
+  </div>
+</main>
+<div class="bund" id="bund" hidden><div><span id="status" role="status"></span><button class="knap" id="gem" type="button" disabled>Gem</button></div></div>
+<script>
+const LISTE = [["Menuen",[["menu.under","Under navnet","Et familiespil for to"],["menu.online","Online, overskrift","Online med venner"],["menu.online.under","Online, forklaring","Spil med hinanden, hvor I end er"],["menu.online.nede","Online, når serveren ikke svarer","Kan ikke nå serveren lige nu"],["menu.skift","På skift, overskrift","På skift"],["menu.skift.under","På skift, forklaring","I deler én telefon og skiftes"],["menu.vs","Én spiller, overskrift","Én spiller"],["menu.vs.under","Én spiller, forklaring","Spil mod computeren"],["menu.app","Knappen nederst","Gem som app"],["menu.fortsaet","Gul boks, spillet er i gang","Fortsæt spillet"],["menu.tilbage","Gul boks, spillet er ikke begyndt","Tilbage til spillet"],["menu.tilbage.under","Gul boks, spillet er ikke begyndt, forklaring","I har ikke slået om, hvem der begynder"],["menu.kode","Gul boks, mens man venter på modstanderen","Vis koden igen"],["menu.kode.under","Gul boks, mens man venter, forklaring","Venter på din modstander"]]],["Luk et spil",[["luk.titel","Spørgsmålet","Luk spillet?"],["luk.tekst","På skift og mod computeren","Det kan ikke åbnes igen."],["luk.tekst.online","Online","Det bliver også lukket for {navn} og kan ikke åbnes igen."],["luk.tekst.venter","Online, før modstanderen er kommet","Koden holder op med at virke."],["luk.ja","Knappen, der lukker","Luk spillet"],["luk.nej","Knappen, der fortryder","Behold spillet"]]],["Når spillet er slut",[["vinder.titel","Overskrift","{navn} vandt spillet"],["vinder.tekst","Under overskriften","Stort tillykke!"],["vinder.tekst.computer","Under overskriften, når computeren vinder","Bedre held næste gang."],["vinder.igen","Knappen","Spil igen"],["vinder.linje","Linjen under brættet","{navn} vandt"],["lukket.titel","Når modstanderen har lukket spillet","{navn} har lukket spillet"],["lukket.tekst","Når modstanderen har lukket, forklaring","I kan starte et nyt fra menuen."],["lukket.knap","Når modstanderen har lukket, knappen","Til menuen"]]],["Linjen under brættet",[["tur","Hvis tur det er","{navns} tur"],["start.hvem","Før spillet, på skift og online","{navn} slår om, hvem der begynder"],["start.alle","Før spillet, mod computeren","Slå om, hvem der begynder"],["start.vinder","Når det er afgjort online","{navn} har flest øjne og begynder"],["start.lige","Når I slår det samme","Lige mange øjne — slå om"],["aisy","Ved 1 og 2","Aisy Daisy!"],["hjem.1","Slået hjem, første kast","{navn} er slået hjem. Første forsøg"],["hjem.2","Slået hjem, andet kast","{navn} er slået hjem. Andet forsøg"],["hjem.3","Slået hjem, tredje kast","{navn} er slået hjem. Tredje forsøg"],["hjem.brugt","Når alle tre kast er brugt","Tre forsøg brugt"],["ind.nej","Når kastet ikke kan slå en brik ind","Kan ikke slå ind"],["ind.fuldt","Når feltet har fem egne brikker","Felt {felt} er fuldt"],["ind.spaerret","Når modstanderen spærrer feltet","Felt {felt} er spærret"],["traek.rest","Når resten af slaget går tabt","Kan ikke bruge alle træk"],["traek.foerst","Når man tager en brik før terningerne","Slå terningerne først"],["traek.ind","Når en brik ikke kan slås ind","Du kan ikke slå ind med {øjne}"],["traek.ind.alle","Når en brik ikke kan slås ind, uden øjne","Du kan ikke slå ind"],["traek.ryk","Når en brik ikke kan rykke","Den kan ikke rykke {øjne}"],["traek.ryk.alle","Når en brik ikke kan rykke, uden øjne","Den brik kan ikke rykke"],["net.vaek","Uden forbindelse","Ingen forbindelse — prøver igen"],["net.kast","Når kastet ikke nåede frem","Slaget nåede ikke frem. Prøv igen"]]],["Navne",[["navn.1","Spiller uden navn","Spiller 1"],["navn.2","Den anden spiller uden navn","Spiller 2"],["navn.computer","Computeren","Computeren"],["navn.modstander","Modstander uden navn","Modstanderen"],["navn.titel","Første gang, overskrift","Hvad hedder du?"],["navn.tekst","Første gang, forklaring","Navnet står under brættet, så I kan se, hvis tur det er."],["navn.dit","Over feltet","Dit navn"],["navn.videre","Første gang, knappen","Videre"],["navn.hvem","På skift, overskrift","Hvem spiller?"],["navn.start","På skift, knappen","Start spillet"]]],["Online",[["online.opret","Knap","Opret nyt spil"],["online.deltag","Knap og overskrift","Deltag i spil"],["online.kode","Over kodefeltet","Koden du har fået"],["online.ind","Knappen under kodefeltet","Deltag"],["online.oprettet","Overskrift, når spillet er oprettet","Spillet er oprettet"],["online.giv","Over koden","Giv koden til den, du skal spille mod."],["online.kopier","Knap","Kopiér link"],["online.kopieret","Knappen lige efter","Linket er kopieret"],["online.venter","Nederst","Venter på din modstander…"],["fejl.kort","Fejl: koden er for kort","Koden er på seks tegn."],["fejl.ukendt","Fejl: koden findes ikke","Den kode findes ikke. Tjek den igen."],["fejl.optaget","Fejl: spillet har to spillere","Der sidder allerede nogen på den plads."],["fejl.lukket","Fejl: spillet er lukket","Det spil er lukket."],["fejl.server","Fejl: ingen forbindelse","Kunne ikke nå serveren. Prøv igen om lidt."],["fejl.kopier","Fejl: linket kunne ikke kopieres","Kunne ikke kopiere. Læs koden højt i stedet."],["fejl.igen","Fejl: spil igen virkede ikke","Kunne ikke starte et nyt spil"]]],["Indstillinger",[["ind.titel","Overskrift","Indstillinger"],["ind.hjaelp","Over kontakten","Hjælp til placering"],["ind.prik","Ved kontakten","Vis prik ved mulige felter"],["ind.braet","Over billederne","Brættet"],["ind.neutral","Under billedet","Neutralt"],["ind.klassisk","Under billedet","Klassisk"]]],["Gem som app",[["app.safari","Når siden ikke er åbnet i Safari","Åbn siden i Safari først. Herfra kan den ikke gemmes."],["app.1","Trin 1","Tryk på Del"],["app.1.under","Trin 1, forklaring","Kan du ikke se den, ligger den under de tre prikker."],["app.2","Trin 2","Vælg Føj til hjemmeskærm"],["app.2.under","Trin 2, forklaring","Den ligger længere nede på listen."],["app.3","Trin 3","Tryk på Tilføj"],["app.3.under","Trin 3, forklaring","Så ligger Aisy Daisy mellem dine andre apps og fylder hele skærmen."]]],["Når telefonen står op",[["vend.titel","Overskrift","Vend telefonen"],["vend.tekst","Forklaring","Aisy Daisy spilles på langs — så er der plads til hele brættet."],["vend.menu","Knappen øverst","‹ Menu"]]],["Spilleregler",[["regler.001","Overskrift","Spilleregler"],["regler.002","Afsnit","Et familiespil for to"]]],["Regler: Om spillet",[["regler.003","Overskrift","1. Om spillet"],["regler.004","Afsnit","I Aisy Daisy kæmper to spillere om at føre deres brikker hele spillepladen rundt. Brikkerne skal først slås ind, derefter rejse gennem alle fire sektioner og til sidst slås ud igen."],["regler.005","Afsnit","**Målet:** Vær den første til at slå alle dine 15 brikker ud."],["regler.006","Afsnit","Brættet har fire sektioner med seks felter. I har 15 brikker hver, og der er to terninger."]]],["Regler: Sådan kommer I i gang",[["regler.007","Overskrift","2. Sådan kommer I i gang"],["regler.008","Afsnit","I kan spille på tre måder: **online**, hvor I hver har jeres telefon, **på skift**, hvor I deler én og rækker den videre, eller **mod computeren**."],["regler.009","Afsnit","Brættet vender altid, så din egen side er nederst. Dine brikker ligger i bakken ved siden af brættet, indtil du slår dem ind."],["regler.010","Afsnit","Du slår dine brikker ind i din egen første sektion og bevæger dig rundt om brættet mod modstanderens startsektion. I bevæger jer altså i hver sin retning og møder hinanden undervejs."],["regler.011","Afsnit","**Hvem starter?** I slår én terning hver – højeste værdi starter. Tag fat i terningen, og kast den ud over brættet."]]],["Regler: Sådan forløber en tur",[["regler.012","Overskrift","3. Sådan forløber en tur"],["regler.013","Afsnit","Tag fat i terningerne, og slip dem ud over brættet. Træk derefter en brik derhen, hvor den skal stå – en prik i rammen viser, hvor den kan placeres. Har du taget fat i en brik og fortryder, slipper du den dér, hvor du tog den."],["regler.014","Afsnit","Hver terning giver ét træk med den viste værdi. Hvad et træk bruges til, afhænger af hvilken fase dine brikker er i:"],["regler.015","Tabel, overskrift","Fase"],["regler.016","Tabel, overskrift","Træk bruges til"],["regler.017","Tabel","**1. Indslag**"],["regler.018","Tabel","Slå en brik ind på feltet med terningens værdi"],["regler.019","Tabel","**2. Rejsen**"],["regler.020","Tabel","Flytte en brik fremad med terningens værdi"],["regler.021","Tabel","**3. Udslag**"],["regler.022","Tabel","Slå en brik ud fra feltet med terningens værdi"],["regler.023","Afsnit","Når begge træk er brugt, går turen videre til modstanderen."],["regler.024","Afsnit","**Trækkeregler:**"],["regler.025","Punkt","Der må højst stå fem brikker på samme felt."],["regler.026","Punkt","Du skal bruge dine træk, når det er muligt – også når det ikke er en fordel. Træk, der ikke kan bruges, går tabt."],["regler.027","Punkt","Kan kun den ene terning bruges, vælger du selv hvilken."]]],["Regler: Specialslag",[["regler.028","Overskrift","4. Specialslag"],["regler.029","Afsnit","To kast har særlige regler. De gælder i alle spillets faser."],["regler.030","Lille overskrift","Dobbeltslag"],["regler.031","Afsnit","Slår du to ens, får du **fire træk** med terningens værdi i stedet for to. Fordel dem frit mellem dine brikker."],["regler.032","Afsnit","Når alle fire træk er brugt, **kaster du igen**. Det gælder også, hvis trækkene ikke kunne bruges og gik tabt."],["regler.033","Lille overskrift","Aisy Daisy"],["regler.034","Afsnit","Slår du 1 og 2, har du slået Aisy Daisy. Appen siger det, men det skal stadig siges højt!"],["regler.035","Punkt","Brug 1'eren og 2'eren som normalt."],["regler.036","Punkt","Kast én terning – værdien gælder som et dobbeltslag."],["regler.037","Punkt","Kast to terninger, og fortsæt turen."],["regler.038","Afsnit","Kan hverken 1'eren eller 2'eren bruges, går de to træk tabt – men du kaster stadig den ene terning i trin 2."]]],["Regler: Spillets tre faser",[["regler.039","Overskrift","5. Spillets tre faser"],["regler.040","Lille overskrift","Fase 1: Indslag"],["regler.041","Afsnit","Slå dine brikker ind i din første sektion. Terningens værdi bestemmer feltet: En 2'er og en 5'er sætter én brik på felt 2 og én på felt 5."],["regler.042","Afsnit","Alle 15 brikker skal være inde, før nogen af dem må rejse videre. I denne fase kan terningerne kun bruges til at slå ind – heller ikke til at flytte brikker rundt inde i første sektion."],["regler.043","Lille overskrift","Fase 2: Rejsen rundt"],["regler.044","Afsnit","Flyt dine brikker fremad gennem sektionerne. De to træk kan bruges på to forskellige brikker eller på den samme brik i to trin."],["regler.045","Afsnit","En brik må ikke lande – heller ikke mellemlande – på et felt, som modstanderen spærrer."],["regler.046","Lille overskrift","Fase 3: Udslag"],["regler.047","Afsnit","Udslaget begynder først, når alle 15 brikker står i sidste sektion."],["regler.048","Afsnit","I den fjerde og sidste sektion kan brikker ikke længere flyttes – de kan kun slås ud. Spred derfor dine brikker, inden de kommer ind."],["regler.049","Afsnit","En brik slås ud, når terningens værdi passer **præcist** til dens felt. Højere værdier kan ikke bruges."],["regler.050","Afsnit","Sidste sektion tælles fra udgangen og tilbage – spejlvendt af indslaget: feltet nærmest udgangen slås ud med en 1'er, det fjerneste med en 6'er."]]],["Regler: Kampen om felterne",[["regler.051","Overskrift","6. Kampen om felterne"],["regler.052","Afsnit","**Slå hjem:** Lander du på et felt med præcis én af modstanderens brikker, slås den hjem. Den fjernes fra pladen og skal slås ind forfra."],["regler.053","Afsnit","**Beskyttelse:** Står to eller flere af dine brikker på samme felt, er de beskyttede – og feltet er spærret: Modstanderen kan hverken lande eller mellemlande der."],["regler.054","Afsnit","**Slå ind igen:** En hjemslået brik kan kun slås ind på et dobbeltslag eller Aisy Daisy. Du har op til tre kast pr. tur til at slå mindst én brik ind. Lykkes det ikke, går turen videre. Kan et dobbeltslag ikke bruges, fordi feltet er spærret, går kastet tabt."],["regler.055","Afsnit","**Førsteret:** Så længe du har en brik slået hjem, kan du ikke lave andre træk. Alle dine hjemslåede brikker skal ind, før du må slå nye ind eller flytte dem, der står på pladen."],["regler.056","Afsnit","Eksempel: Har du tre brikker slået hjem og slår Aisy Daisy, slår du én ind på felt 1 og én på felt 2. Dobbeltslaget kan derefter slå den tredje ind – det tæller som ét af de fire træk."]]],["Regler: Vinderen",[["regler.057","Overskrift","7. Vinderen"],["regler.058","Afsnit","Den spiller, der først har slået alle 15 brikker ud, vinder."]]],["Regler: Hurtig oversigt",[["regler.059","Overskrift","Hurtig oversigt"],["regler.060","Tabel, overskrift","Situation"],["regler.061","Tabel, overskrift","Regel"],["regler.062","Tabel","Maks pr. felt"],["regler.063","Tabel","5 brikker"],["regler.064","Tabel","Under indslag"],["regler.065","Tabel","Kun indslag – ingen flytning inde i første sektion"],["regler.066","Tabel","Rykke til næste sektion"],["regler.067","Tabel","Først når alle 15 brikker er inde"],["regler.068","Tabel","Modstander står alene"],["regler.069","Tabel","Lander du der, slås brikken hjem"],["regler.070","Tabel","2+ brikker sammen"],["regler.071","Tabel","Beskyttet og spærret felt"],["regler.072","Tabel","Slået hjem"],["regler.073","Tabel","Kun ind igen på dobbeltslag eller Aisy Daisy – 3 forsøg pr. tur"],["regler.074","Tabel","Brik slået hjem på brættet"],["regler.075","Tabel","Ingen andre træk, før den er inde"],["regler.076","Tabel","Kun én terning kan bruges"],["regler.077","Tabel","Du vælger selv hvilken"],["regler.078","Tabel","To ens"],["regler.079","Tabel","4 træk + kast igen"],["regler.080","Tabel","1 og 2"],["regler.081","Tabel","Aisy Daisy! Ryk, kast én terning (= dobbeltslag), kast igen"],["regler.082","Tabel","Sidste sektion"],["regler.083","Tabel","Ingen flytning – kun udslag med præcis værdi"],["regler.084","Tabel","Udslag begynder"],["regler.085","Tabel","Først når alle 15 brikker er i sidste sektion"],["regler.086","Tabel","Udslagets felter"],["regler.087","Tabel","Tælles fra udgangen: nærmest = 1'er, fjernest = 6'er"]]],["Regler: Når I spiller i appen",[["regler.088","Overskrift","Når I spiller i appen"],["regler.089","Afsnit","**Brættet skal ligge ned.** Et bræt er bredere end det er højt, og en telefon er omvendt. Derfor beder appen jer vende telefonen."],["regler.090","Afsnit","**Der er ingen fortryd.** Et træk står fast, så snart brikken er sluppet på et felt – præcis som ved bordet. Fortryder du, mens du stadig holder brikken, slipper du den bare dér, hvor du tog den."],["regler.091","Afsnit","Det er ikke en mangel, men en nødvendighed: spiller I hver for sig, er trækket hos modstanderen i samme øjeblik, og et kast, man kan rulle om, er ikke et kast."],["regler.092","Afsnit","**Appen tæller for jer.** Den viser kun de træk, der er lovlige, og den holder selv styr på de tre forsøg, de fire træk i et dobbeltslag og hvornår udslaget må begynde."],["regler.093","Afsnit","God fornøjelse – og husk at sige \"Aisy Daisy!\""]]]];
+const el = (id) => document.getElementById(id);
+const std = {}, felt = {};
+let gemt = {}, kode = '';
+
+const hukommelse = {
+  læs() { try { return localStorage.getItem('aisy.tekstkode') || ''; } catch (e) { return ''; } },
+  skriv(v) { try { localStorage.setItem('aisy.tekstkode', v); } catch (e) { /* privat vindue */ } },
+};
+
+async function kald(krop) {
+  const svar = await fetch('/api/tekster', {
+    method: krop ? 'POST' : 'GET', cache: 'no-store',
+    headers: { 'content-type': 'application/json' }, body: krop ? JSON.stringify(krop) : undefined,
+  });
+  const data = await svar.json().catch(() => ({}));
+  if (!svar.ok) throw Object.assign(new Error(data.fejl || 'Noget gik galt.'), { status: svar.status });
+  return data;
+}
+
+const pæn = (s) => s.replace(/\s+/g, ' ').trim();
+const huller = (s) => (s.match(/\{[a-zæøå]+\}/gi) || []);
+const højde = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+
+// Rettelserne, som de står i felterne nu
+function egne() {
+  const ud = {};
+  for (const k in felt) { const v = pæn(felt[k].ind.value); if (v && v !== std[k]) ud[k] = v; }
+  return ud;
+}
+
+function antalÆndret() {
+  const nu = egne();
+  return Object.keys(std).filter((k) => (nu[k] || '') !== (gemt[k] || '')).length;
+}
+
+function opdater(besked) {
+  for (const k in felt) {
+    const f = felt[k], v = pæn(f.ind.value);
+    f.boks.classList.toggle('rettet', !!v && v !== std[k]);
+    f.tilbage.hidden = v === std[k];
+    const mangler = v ? huller(std[k]).filter((h) => !v.includes(h)) : [];
+    f.obs.hidden = !mangler.length;
+    f.obs.textContent = mangler.length ? `${mangler.join(' og ')} mangler, så det bliver ikke vist.` : '';
+  }
+  document.querySelectorAll('details').forEach((d) => {
+    const n = d.querySelectorAll('.rettet').length;
+    d.querySelector('small').textContent = n ? `${n} rettet` : '';
+  });
+  const n = antalÆndret();
+  el('gem').disabled = !n;
+  el('status').textContent = besked || (n ? (n === 1 ? '1 ændring er ikke gemt' : `${n} ændringer er ikke gemt`) : 'Alt er gemt');
+}
+
+function byg() {
+  LISTE.forEach(([titel, felter]) => {
+    const d = document.createElement('details');
+    const s = document.createElement('summary');
+    s.append(titel, document.createElement('small'));
+    const g = document.createElement('div');
+    g.className = 'felter';
+    felter.forEach(([k, hvor, tekst]) => {
+      std[k] = tekst;
+      const boks = document.createElement('div');
+      const top = document.createElement('div'); top.className = 'navn';
+      const mærke = document.createElement('label'); mærke.textContent = hvor; mærke.htmlFor = 'f-' + k;
+      const tilbage = document.createElement('button');
+      tilbage.type = 'button'; tilbage.className = 'tilbage'; tilbage.textContent = 'Brug den oprindelige';
+      const ind = document.createElement('textarea');
+      ind.id = 'f-' + k; ind.rows = 1; ind.maxLength = 2000; ind.value = gemt[k] || tekst; ind.placeholder = tekst;
+      const obs = document.createElement('p'); obs.className = 'obs'; obs.hidden = true;
+      ind.addEventListener('input', () => { højde(ind); opdater(); });
+      ind.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+      ind.addEventListener('blur', () => { if (!pæn(ind.value)) { ind.value = tekst; højde(ind); opdater(); } });
+      tilbage.addEventListener('click', () => { ind.value = tekst; højde(ind); opdater(); ind.focus(); });
+      top.append(mærke, tilbage);
+      boks.append(top, ind, obs);
+      g.append(boks);
+      felt[k] = { ind, boks, tilbage, obs };
+    });
+    d.append(s, g);
+    d.addEventListener('toggle', () => { if (d.open) d.querySelectorAll('textarea').forEach(højde); });
+    el('grupper').append(d);
+  });
+}
+
+el('soeg').addEventListener('input', () => {
+  const q = el('soeg').value.trim().toLowerCase();
+  let fundet = 0;
+  document.querySelectorAll('details').forEach((d) => {
+    let her = 0;
+    d.querySelectorAll('.felter > div').forEach((b) => {
+      const med = !q || (b.querySelector('textarea').value + ' ' + b.querySelector('label').textContent).toLowerCase().includes(q);
+      b.hidden = !med; her += med;
+    });
+    d.hidden = !her; d.open = !!q && her > 0;
+    fundet += her;
+  });
+  el('intet').hidden = fundet > 0;
+});
+
+el('gem').addEventListener('click', async () => {
+  el('gem').disabled = true;
+  el('status').textContent = 'Gemmer…';
+  try {
+    gemt = (await kald({ kode, tekster: egne() })).tekster;
+    opdater('Gemt. Åbn spillet igen for at se det');
+  } catch (e) {
+    opdater('Blev ikke gemt. ' + (e.status ? e.message : 'Er du på nettet?'));
+  }
+});
+
+window.addEventListener('beforeunload', (e) => { if (!el('indhold').hidden && antalÆndret()) e.preventDefault(); });
+window.addEventListener('resize', () => document.querySelectorAll('details[open] textarea').forEach(højde));
+
+async function luk_op(k) {
+  await kald({ kode: k });
+  kode = k;
+  hukommelse.skriv(k);
+  gemt = (await kald()).tekster;
+  el('laas').hidden = true;
+  el('indhold').hidden = false;
+  el('bund').hidden = false;
+  byg();
+  opdater();
+}
+
+el('laas').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  el('laas-fejl').hidden = true;
+  try { await luk_op(el('kode').value.trim()); }
+  catch (f) { el('laas-fejl').textContent = f.status ? f.message : 'Kunne ikke nå serveren. Prøv igen.'; el('laas-fejl').hidden = false; }
+});
+
+(async () => {
+  const fraLink = decodeURIComponent(location.hash.slice(1));
+  if (fraLink) history.replaceState(null, '', location.pathname);   // koden skal ikke blive stående i adressen
+  const k = fraLink || hukommelse.læs();
+  if (k) { try { return await luk_op(k); } catch (e) { /* så spørges der */ } }
+  el('laas').hidden = false;
+})();
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@
  * indbygget egenskab i browseren, og en const med samme navn stopper hele scriptet.
  */
 
-const NAVNE = { A: 'Spiller 1', B: 'Spiller 2' };
+const NAVNE = { A: T('navn.1'), B: T('navn.2') };
 const nederstRække = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const øverstRække = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12];
 
@@ -38,17 +38,17 @@ function venterPåModstander() { return tilstand === 'online' && store.venter; }
 function sætNavne() {
   if (tilstand === 'online') {
     const n = store.navne || {};
-    NAVNE.A = n.A || 'Spiller 1';
-    NAVNE.B = n.B || 'Modstanderen';
+    NAVNE.A = n.A || T('navn.1');
+    NAVNE.B = n.B || T('navn.modstander');
     return;
   }
   // Spillerne kan skrive deres egne navne. Ens eget navn er det samme
   // overalt — også det, man spiller online under.
   const mit = (HUSK.læs('navn') || '').trim();
   const andens = (HUSK.læs('navn2') || '').trim();
-  NAVNE.A = tilstand === 'auto' ? 'Computer 1' : (mit || 'Spiller 1');
-  NAVNE.B = tilstand === 'hotseat' ? (andens || 'Spiller 2')
-    : tilstand === 'auto' ? 'Computer 2' : 'Computeren';
+  NAVNE.A = tilstand === 'auto' ? 'Computer 1' : (mit || T('navn.1'));
+  NAVNE.B = tilstand === 'hotseat' ? (andens || T('navn.2'))
+    : tilstand === 'auto' ? 'Computer 2' : T('navn.computer');
 }
 
 // ------------------------------------------------------------------ opbygning
@@ -263,13 +263,13 @@ function spejlÅbning(g) {
   if (åbning.afgjort && !varAfgjort && !førsteSvar) {
     // Hvorfor den ene begynder, skal siges — ellers ser det ud som om
     // spillet bare valgte en af dem
-    åbning.besked = `${NAVNE[g.turn.player]} har flest øjne og begynder`;
+    åbning.besked = T('start.vinder', { navn: NAVNE[g.turn.player] });
     meld(åbning.besked, true);
     åbning.vises = true;        // begge terninger bliver liggende et øjeblik
     clearTimeout(åbningsUr);
     åbningsUr = setTimeout(afslutÅbning, 1800);
   } else if (åbning.slåOm && !varSlåOm) {
-    åbning.besked = 'Lige mange øjne — slå om';
+    åbning.besked = T('start.lige');
     meld(åbning.besked);
   }
 }
@@ -344,7 +344,7 @@ function tegn() {
   // efter hinanden, og så skal der stå, hvem der er ved.
   el('turn-name').textContent = igang ? tur(NAVNE[spiller])
     : hverSinTerning() ? `${NAVNE[åbning.kaster || 'A']} slår`
-    : 'Slå om, hvem der begynder';
+    : T('start.alle');
   el('turn-dot').className = 'dot dot--' + spiller;
   el('turn-dot').hidden = !igang;
   tegnTerninger();
@@ -352,11 +352,36 @@ function tegn() {
   meldNytILoggen();
   visStatus();
 
-  el('banner').hidden = !game.winner;
-  if (game.winner) el('banner-text').textContent = `${NAVNE[game.winner]} har slået alle 15 brikker ud.`;
+  visSlut();
   opdaterMenu();
 
   planlægAI();
+}
+
+/* Kortet midt på skærmen, når spillet er vundet — eller når modstanderen
+ * har lukket det. Den sidste brik får lov at lande først. */
+let slutUr = null;
+
+function visSlut() {
+  const kort = el('slut');
+  const slut = !!(game.winner || game.lukket);
+  if (!slut) {
+    clearTimeout(slutUr); slutUr = null;
+    kort.hidden = true;
+    return;
+  }
+  // En sejr er en sejr, også selvom modstanderen lukker bagefter
+  const vandt = !!game.winner;
+  const navn = NAVNE[game.winner || game.lukket];
+  sætTekst(el('slut-titel'), råTekst(vandt ? 'vinder.titel' : 'lukket.titel', { navn }));
+  sætTekst(el('slut-tekst'), råTekst(!vandt ? 'lukket.tekst'
+    : erAI(game.winner) ? 'vinder.tekst.computer' : 'vinder.tekst'));
+  el('btn-again').textContent = T(game.lukket ? 'lukket.knap' : 'vinder.igen');
+  if (!kort.hidden || slutUr) return;
+  slutUr = setTimeout(() => {
+    slutUr = null;
+    if (game.winner || game.lukket) kort.hidden = false;
+  }, vandt ? 700 : 0);
 }
 
 /* Terningerne ligger på brættet som genstande, ikke som ikoner i en linje.
@@ -562,31 +587,29 @@ function visStatus() {
  * bare hvis tur det er. Om man skal slå eller trække kan man se på
  * brættet. Det ene sted, hvor der er noget at vide, er når en brik er
  * slået hjem: dér har man tre forsøg, og det tæller man ikke selv. */
-const FORSØG = ['Første', 'Andet', 'Tredje'];
-
 function statusTekst() {
-  if (game.winner) return navnFor(game.winner) + ' vandt';
+  if (game.winner) return T('vinder.linje', { navn: navnFor(game.winner) });
+  if (game.lukket) return '';
   // Uden forbindelse sker der ingenting, når man trykker. Sig det.
-  if (store.udenNet && store.udenNet()) return 'Ingen forbindelse — prøver igen';
+  if (store.udenNet && store.udenNet()) return T('net.vaek');
   // På delt skærm skiftes man om at slå åbningsterningen, så dér skal der
   // stå hvem. Spiller man mod computeren eller online, slår man kun sin
   // egen, og så er der ingen at tage fejl af.
   if (!åbning.afgjort) {
     return hverSinTerning()
-      ? `${navnFor(åbning.kaster || 'A')} slår om, hvem der begynder`
-      : 'Slå om, hvem der begynder';
+      ? T('start.hvem', { navn: navnFor(åbning.kaster || 'A') })
+      : T('start.alle');
   }
   const spiller = game.turn.player;
   const navn = navnFor(spiller);
   if (kanKaste() && game.bar[spiller] > 0) {
-    const nr = FORSØG[game.turn.barAttempts] || 'Sidste';
-    return `${navn} er slået hjem. ${nr} forsøg`;
+    return T('hjem.' + Math.min(3, (game.turn.barAttempts || 0) + 1), { navn });
   }
   return tur(navn);
 }
 
 // "Computer 1s tur" er ikke dansk. Ved bordet er den bare computeren.
-function navnFor(p) { return erAI(p) ? 'Computeren' : NAVNE[p]; }
+function navnFor(p) { return erAI(p) ? T('navn.computer') : NAVNE[p]; }
 
 
 function meldNytILoggen() {
@@ -601,22 +624,22 @@ function meldNytILoggen() {
   // Aisy Daisy er spillets egen regel, og den eneste, hvor man pludselig
   // har flere træk end terningerne viser. Beskeden kommer alligevel, så
   // den må lige så godt sige hvad der sker.
-  if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
-  if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
+  if (/Aisy Daisy/.test(linje)) return meld(T('aisy'), true);
+  if (/kan ikke bruge resten/.test(linje)) return meld(T('traek.rest'));
   // Hvorfor man ikke kunne slå ind, er det eneste sted hvor forskellen
   // betyder noget: fem egne brikker lukker feltet lige så godt som to af
   // modstanderens, men fra bordet ser det ud som om der er frit.
   const lukket = /men felt (\d+) er (fuldt|spærret)/.exec(linje);
-  if (lukket) return meld(`Felt ${lukket[1]} er ${lukket[2]}`);
-  if (/ingen indslag/.test(linje)) return meld('Kan ikke slå ind');
-  if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt');
-  if (/slå om/.test(linje)) return meld('Lige mange øjne — slå om');
+  if (lukket) return meld(T(lukket[2] === 'fuldt' ? 'ind.fuldt' : 'ind.spaerret', { felt: lukket[1] }));
+  if (/ingen indslag/.test(linje)) return meld(T('ind.nej'));
+  if (/alle tre forsøg/.test(linje)) return meld(T('hjem.brugt'));
+  if (/slå om/.test(linje)) return meld(T('start.lige'));
 }
 
 /* "Tobias' tur", ikke bare "Tobias" — ellers ligner det en mærkat på
  * spilleren og ikke en besked om, hvem der er ved. */
 function tur(navn) {
-  return /[sxzSXZ]$/.test(navn) ? `${navn}' tur` : `${navn}s tur`;
+  return T('tur', { navns: navn + (/[sxzSXZ]$/.test(navn) ? "'" : 's') });
 }
 
 function tegnKnapper() {
@@ -662,7 +685,7 @@ function afgørStart() {
     // terningen i luften intet tal at lande på
     åbning.slåOm = true;
     åbning.kaster = 'A';          // opgøret begynder forfra hos spiller 1
-    åbning.besked = 'Lige mange øjne — slå om';
+    åbning.besked = 'slå om';
     return null;
   }
   const starter = a > b ? 'A' : 'B';
@@ -811,13 +834,13 @@ function visNærmeste(x, y) {
 
 /* Hvorfor kan den brik ikke rykke? Terningerne, der er tilbage, er svaret. */
 function forklarUdenTræk(kilde) {
-  if (kanKaste()) return meld('Slå terningerne først');
+  if (kanKaste()) return meld(T('traek.foerst'));
   const øjne = [...new Set(game.turn.pending)].sort((a, b) => a - b);
   const liste = øjne.join(' eller ');
   if (kilde.slags === 'pulje') {
-    meld(liste ? `Du kan ikke slå ind med ${liste}` : 'Du kan ikke slå ind');
+    meld(liste ? T('traek.ind', { øjne: liste }) : T('traek.ind.alle'));
   } else {
-    meld(liste ? `Den kan ikke rykke ${liste}` : 'Den brik kan ikke rykke');
+    meld(liste ? T('traek.ryk', { øjne: liste }) : T('traek.ryk.alle'));
   }
 }
 
@@ -1504,7 +1527,7 @@ async function kastes(v) {
  * for der er ikke noget. */
 function kastetGlippede() {
   slipGrebet();
-  if (!store.udenNet()) meld('Slaget nåede ikke frem. Prøv igen');
+  if (!store.udenNet()) meld(T('net.kast'));
 }
 
 /* Modstanderens kast. Det flyver præcis som ens eget, bare ind fra hans
@@ -1796,19 +1819,56 @@ function visSkærm(hvilken) {
 function opdaterMenu() {
   const knap = el('btn-continue');
   if (!knap) return;
-  const kan = spilIGang && !game.winner;
-  knap.hidden = !kan;
-  if (kan && venterPåModstander()) {
-    knap.querySelector('b').textContent = 'Vis koden igen';
-    el('continue-sub').textContent = 'Venter på din modstander';
-  } else if (kan) {
-    // Man kan ikke fortsætte noget, der ikke er begyndt
-    const igang = åbning.afgjort;
-    knap.querySelector('b').textContent = igang ? 'Fortsæt spillet' : 'Tilbage til spillet';
-    el('continue-sub').textContent = igang
-      ? tur(NAVNE[game.turn.player])
-      : 'I har ikke slået om, hvem der begynder';
+  const kan = spilIGang && !game.winner && !game.lukket;
+  el('fortsaet').hidden = !kan;
+  if (!kan) return;
+  const titel = knap.querySelector('b'), under = el('continue-sub');
+  if (venterPåModstander()) {
+    titel.textContent = T('menu.kode');
+    under.textContent = T('menu.kode.under');
+  } else if (åbning.afgjort) {
+    titel.textContent = T('menu.fortsaet');
+    under.textContent = tur(NAVNE[game.turn.player]);
+  } else {                       // man kan ikke fortsætte noget, der ikke er begyndt
+    titel.textContent = T('menu.tilbage');
+    under.textContent = T('menu.tilbage.under');
   }
+}
+
+/* Luk et spil fra menuen. Online får modstanderen det at vide — ellers sad
+ * han og ventede på et træk, der aldrig kommer. */
+function spørgOmLuk() {
+  el('luk-tekst').textContent = tilstand !== 'online' ? T('luk.tekst')
+    : venterPåModstander() ? T('luk.tekst.venter')
+    : T('luk.tekst.online', { navn: NAVNE[other(store.minSide() || 'A')] });
+  visArk('sheet-luk', true);
+}
+
+function lukSpil() {
+  visArk('sheet-luk', false);
+  if (tilstand === 'online') store.luk();
+  rydSpil();
+  opdaterMenu();
+}
+
+// Væk med spillet, uden at begynde på et nyt
+function rydSpil() {
+  slipGrebet();
+  ventende = null;
+  clearTimeout(trinUr); trinUr = null;
+  clearTimeout(aiUr); aiUr = null;
+  clearTimeout(åbningsUr); åbningsUr = null;
+  if (store.slags === 'server') {
+    store.stop();
+    glemSpillet();
+    // Stod koden i adressen, ville en genindlæsning åbne det lukkede spil
+    if (/[?&]spil=/.test(location.search)) history.replaceState(null, '', location.pathname);
+    store = createLocalStore();
+    store.lyt((g) => { game = g; });
+    aktivKode = '';
+    skiftTilstand('hotseat');
+  }
+  spilIGang = false;
 }
 
 async function startSpil(hvilken) {
@@ -1871,19 +1931,19 @@ const HUSK = {
  * komme i gang. */
 /* Uden et navn hed BEGGE "Spiller 1", og så kunne man ikke se, hvem
  * beskederne handlede om. Den, der deltager, er Spiller 2. */
-function mitNavn(standard = 'Spiller 1') {
+function mitNavn(standard = T('navn.1')) {
   return (HUSK.læs('navn') || '').trim() || standard;
 }
 
 function onlineFejl(besked) {
   const p = el('online-fejl');
   p.hidden = !besked;
-  p.textContent = besked || '';
+  p.textContent = besked ? fejltekst(besked) : '';
 }
 
 /* Online er én skuffe med tre trin. Før var det tre hele skærme, mens alt
  * andet var skuffer — og så vidste man ikke, hvor man var. */
-const TRIN = { valg: 'Online med venner', kode: 'Deltag i spil', venter: 'Spillet er oprettet' };
+const TRIN = { valg: 'menu.online', kode: 'online.deltag', venter: 'online.oprettet' };
 let onlineTrin = 'valg';
 let aktivKode = '';
 
@@ -1893,8 +1953,8 @@ function visTrin(trin) {
   onlineTrin = trin;
   onlineFejl('');
   Object.keys(TRIN).forEach((t) => { el('trin-' + t).hidden = t !== trin; });
-  el('online-titel').textContent = TRIN[trin];
-  inder.setAttribute('aria-label', TRIN[trin]);
+  el('online-titel').textContent = T(TRIN[trin]);
+  inder.setAttribute('aria-label', T(TRIN[trin]));
   el('online-tilbage').hidden = trin !== 'kode';
   if (trin === 'venter') el('kode-vist').textContent = aktivKode;
   if (!arkÅbent('sheet-online')) { visArk('sheet-online', true); return; }
@@ -1919,7 +1979,7 @@ async function undersøgServer() {
   if (harServer !== null) return harServer;
   harServer = await API.findes();
   if (!harServer) {
-    el('online-sub').textContent = 'Kan ikke nå serveren lige nu';
+    el('online-sub').textContent = T('menu.online.nede');
   }
   return harServer;
 }
@@ -1933,7 +1993,7 @@ async function visOnline() {
   el('btn-tildeltag').disabled = !klar;
   el('btn-deltag').disabled = !klar;
   if (!klar) {
-    onlineFejl('Kunne ikke nå serveren. Prøv igen om lidt.');
+    onlineFejl(TEKST_STD['fejl.server']);
   }
 }
 
@@ -1957,9 +2017,9 @@ async function opretSpil() {
 }
 
 async function deltagISpil(kodeFraLink) {
-  const navn = mitNavn('Spiller 2');
+  const navn = mitNavn(T('navn.2'));
   const kode = (kodeFraLink || el('kode-felt').value || '').trim().toUpperCase();
-  if (kode.length < 4) { onlineFejl('Koden er på seks tegn.'); return; }
+  if (kode.length < 4) { onlineFejl(TEKST_STD['fejl.kort']); return; }
   el('btn-deltag').disabled = true;
   onlineFejl('');
   try {
@@ -2091,13 +2151,13 @@ function anvend(g) {
 let kopiUr = null;
 function kopiérLink() {
   const link = location.origin + location.pathname + '?spil=' + aktivKode;
-  const nej = () => onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
+  const nej = () => onlineFejl(TEKST_STD['fejl.kopier']);
   if (!navigator.clipboard || !navigator.clipboard.writeText) return nej();
   navigator.clipboard.writeText(link).then(() => {
     // Kvitteringen står på selve knappen, så skuffen ikke skifter højde
-    el('btn-kopier').textContent = 'Linket er kopieret';
+    el('btn-kopier').textContent = T('online.kopieret');
     clearTimeout(kopiUr);
-    kopiUr = setTimeout(() => { el('btn-kopier').textContent = 'Kopiér link'; }, 2200);
+    kopiUr = setTimeout(() => { el('btn-kopier').textContent = T('online.kopier'); }, 2200);
   }, nej);
 }
 
@@ -2126,7 +2186,7 @@ async function genoptagOnline() {
 
   try {
     const data = await API.hent(gemt.kode, plads);
-    if (!data || !data.game) { glemSpillet(); return false; }
+    if (!data || !data.game || data.game.lukket) { glemSpillet(); return false; }
     åbneSpil(gemt.kode, plads, data);
     opdaterMenu();          // nu står der "Fortsæt spillet" i menuen
     return true;
@@ -2289,6 +2349,10 @@ el('btn-continue').addEventListener('click', () => {
   tegn();
 });
 el('btn-menu').addEventListener('click', () => visSkærm('menu'));
+el('btn-lukspil').addEventListener('click', spørgOmLuk);
+el('luk-ja').addEventListener('click', lukSpil);
+el('luk-nej').addEventListener('click', () => visArk('sheet-luk', false));
+kobSkuffe('sheet-luk', () => visArk('sheet-luk', false), 'luk-luk');
 el('btn-online').addEventListener('click', () => medNavn(visOnline));
 kobSkuffe('sheet-online', () => visArk('sheet-online', false), 'online-luk');
 el('btn-tildeltag').addEventListener('click', () => { visDeltag(); el('kode-felt').focus(); });
@@ -2324,18 +2388,20 @@ kobSkuffe('sheet-velkomst', () => { efterNavn = null; visArk('sheet-velkomst', f
 el('btn-opret').addEventListener('click', opretSpil);
 el('btn-deltag').addEventListener('click', () => medNavn(deltagISpil));
 
-/* Knappen på vinderbanneret stod der uden at gøre noget — der sad ingen
- * hændelse på den, i nogen spilform. */
 el('btn-again').addEventListener('click', spilIgen);
 
 async function spilIgen() {
+  if (game.lukket) {          // modstanderen er gået
+    rydSpil();
+    return visSkærm('menu');
+  }
   if (tilstand !== 'online') return startSpil(tilstand);
   const knap = el('btn-again');
   knap.disabled = true;
   try {
     await store.igen();     // serveren bygger et nyt spil i samme rum
   } catch (e) {
-    meld(e.message || 'Kunne ikke starte et nyt spil');
+    meld(e.message ? fejltekst(e.message) : T('fejl.igen'));
   } finally {
     knap.disabled = false;
   }
@@ -2419,6 +2485,28 @@ document.querySelectorAll('.braetvalg__kort').forEach((k) => {
 sætBræt(HUSK.læs('braet'));
 kobSkuffe('sheet', () => visRegler(false), 'btn-close');
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lukAlleArk(); });
+/* Egne tekster. De gemte bruges med det samme, så intet skifter for øjnene
+ * af en; de nyeste hentes imens og er på plads et øjeblik efter. */
+function gemteTekster() {
+  try { return JSON.parse(HUSK.læs('tekster') || '{}'); } catch (e) { return {}; }
+}
+
+async function hentTekster() {
+  if (typeof fetch === 'undefined') return;
+  let egne;
+  try { egne = (await API.kald('tekster')).tekster; } catch (e) { return; }
+  const nye = JSON.stringify(egne || {});
+  if (nye === (HUSK.læs('tekster') || '{}')) return;
+  HUSK.skriv('tekster', nye);
+  brugTekster(egne);
+  sætNavne();
+  if (arkÅbent('sheet-online')) el('online-titel').textContent = T(TRIN[onlineTrin]);
+  if (el('skaerm-spil').hidden) opdaterMenu(); else tegn();
+}
+brugTekster(gemteTekster());
+sætNavne();
+hentTekster();
+
 // Computer mod computer er et testværktøj, ikke et valg i spillet.
 // Den tændes med ?auto=1 i adressen.
 if (/[?&]auto=1\b/.test(location.search)) {
