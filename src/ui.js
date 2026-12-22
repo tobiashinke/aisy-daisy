@@ -845,6 +845,18 @@ function visNærmeste(x, y) {
   if (bud) bud.e.classList.add('er-naermest');
 }
 
+/* Hvorfor kan den brik ikke rykke? Terningerne, der er tilbage, er svaret. */
+function forklarUdenTræk(kilde) {
+  if (kanKaste()) return meld('Slå terningerne først');
+  const øjne = [...new Set(game.turn.pending)].sort((a, b) => a - b);
+  const liste = øjne.join(' eller ');
+  if (kilde.slags === 'pulje') {
+    meld(liste ? `Du kan ikke slå ind med ${liste}` : 'Du kan ikke slå ind');
+  } else {
+    meld(liste ? `Den kan ikke rykke ${liste}` : 'Den brik kan ikke rykke');
+  }
+}
+
 function kobBrikker() {
   const bræt = document.querySelector('.board');
 
@@ -866,25 +878,37 @@ function kobBrikker() {
 
     let kilde = null, øverst = null, vært = null;
 
-    // I indslagsfasen kommer brikken fra bunken, ikke fra brættet.
-    if (pulje && pulje.id === 'pool-' + spiller
-        && træk.some((m) => m.type === 'enter' || m.type === 'reenter')) {
-      kilde = { slags: 'pulje' };
+    /* Man skal kunne løfte sin egen brik, også når den ikke kan rykke
+     * nogen steder hen. Før sad den bom fast, og så ligner det en app,
+     * der hænger — ikke et træk, der ikke er lovligt. Den løftes, falder
+     * tilbage, og linjen under brættet siger hvorfor. */
+    if (pulje && pulje.id === 'pool-' + spiller && pulje.querySelector('.kant')) {
+      const kanInd = træk.some((m) => m.type === 'enter' || m.type === 'reenter');
+      kilde = { slags: 'pulje', uden: !kanInd };
       øverst = pulje.querySelector('.kant:last-of-type');
       vært = pulje;
     } else if (p) {
       const felt = Engine.fieldOf(spiller, +p.dataset.phys);
+      const minBrik = p.querySelector('.stack .piece--' + spiller);
       if (træk.some((m) => m.from === felt)) {
         kilde = { slags: 'felt', felt };
+        øverst = p.querySelector('.stack .piece:last-of-type');
+        vært = p;
+      } else if (minBrik) {
+        kilde = { slags: 'felt', felt, uden: true };
         øverst = p.querySelector('.stack .piece:last-of-type');
         vært = p;
       }
     }
     if (!kilde) return;
 
-    valgt = kilde;
-    valgtVedGreb = true;
-    tegn();
+    // En brik uden træk vælges ikke — så bliver de brikker, der FAKTISK
+    // kan rykke, stående med deres mærke, mens man holder den forkerte.
+    if (!kilde.uden) {
+      valgt = kilde;
+      valgtVedGreb = true;
+      tegn();
+    }
 
     const r = (øverst || vært).getBoundingClientRect();
     const str = Math.max(18, kilde.slags === 'pulje' ? r.height || 22 : r.width || 22);
@@ -915,6 +939,13 @@ function kobBrikker() {
     g.flyder.remove();
     g.vært.classList.remove('er-loeftet');
     document.querySelectorAll('.er-naermest').forEach((x) => x.classList.remove('er-naermest'));
+
+    if (g.kilde.uden) {
+      valgtVedGreb = false;
+      forklarUdenTræk(g.kilde);
+      tegn();
+      return;
+    }
 
     // Et tryk uden bevægelse er et valg — det klarer det almindelige klik.
     if (!g.flyttet) { tegn(); return; }
