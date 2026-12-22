@@ -244,10 +244,14 @@ body {
     justify-content: center; gap: 18px; text-align: center; padding: 24px;
   }
 }
-.vend__pause { margin: 0; font-size: 13px; color: var(--dæmpet); }
-/* Knappen står øverst, så man kan komme ud uden at vende telefonen */
-.vend__ud { position: absolute; top: 0; left: 0; }
-.vend { position: relative; }
+/* Knappen står øverst, så man kan komme ud uden at vende telefonen. Den
+   lå lige i kanten af iOS' statuslinje og blev sløret af den, så den
+   holder god afstand til det sikre område — ikke bare til kanten. */
+.vend__ud {
+  position: fixed;
+  top: max(56px, env(safe-area-inset-top, 0px) + 16px);
+  left: max(16px, env(safe-area-inset-left, 0px) + 4px);
+}
 
 .vend__tegn {
   width: 132px; height: auto; fill: none;
@@ -858,7 +862,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       </svg>
       <p class="vend__titel">Vend telefonen</p>
       <p class="vend__under">Aisy Daisy spilles på langs — så er der plads til hele brættet.</p>
-      <p class="vend__pause">Spillet venter på dig.</p>
       <button class="bar__knap vend__ud" id="vend-menu" type="button">‹ Menu</button>
     </div>
 

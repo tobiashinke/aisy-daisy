@@ -66,6 +66,9 @@ function tjek(navn, ok, ekstra) {
     /#skaerm-spil > \.status,/.test(page));
   tjek('og der er en vej til menuen uden at vende telefonen',
     !!d.getElementById('vend-menu'));
+  // Knappen lå i kanten af iOS' statuslinje og blev sløret af den
+  tjek('og den holder afstand til statuslinjen',
+    /top: max\(56px, env\(safe-area-inset-top, 0px\) \+ 16px\);/.test(page));
   // Computeren skal ikke spille sin tur, mens man ikke kan se brættet
   tjek('computeren venter, mens telefonen står op',
     /if \(aiUr \|\| låst \|\| game\.winner \|\| staaende\(\)\) return;/.test(page));
