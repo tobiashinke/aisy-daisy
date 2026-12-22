@@ -390,6 +390,13 @@ function tjek(navn, ok, ekstra) {
   // Alt hvad spillet siger, står ét sted: linjen under brættet. To steder
   // at kigge var ét for meget.
   tjek('der er kun ét sted, spillet siger noget', !/class="melding"/.test(page));
+  // Brikken lander på det felt, den RØRER. Afstandsregler slog fejl ved
+  // kanten: felt 1 ligger klods op ad bakken, brikken kommer fra.
+  tjek('målet er det felt, brikken overlapper mest',
+    /const dækning = bredde \* højde/.test(page)
+    && /if \(bredde <= 0 \|\| højde <= 0\) continue;/.test(page));
+  tjek('der er ingen afstandsgrænse tilbage',
+    !/bredde \* 0\.9/.test(page) && !/str \* 6/.test(page));
   // Fem egne brikker lukker feltet lige så godt som to af modstanderens.
   // Beskeden skal sige hvilken af delene det er — ellers ser det ud som
   // om spillet nægter et lovligt træk.

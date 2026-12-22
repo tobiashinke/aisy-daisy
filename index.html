@@ -2069,7 +2069,10 @@ function meldNytILoggen() {
   // kort sætning, så de vigtigste får deres egen.
   // Pillen siger kun det, linjen under brættet IKKE allerede siger. Hvis
   // tur det er, hvem der begynder, og hvem der vandt, står dér.
-  if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
+  // Aisy Daisy er spillets egen regel, og den eneste, hvor man pludselig
+  // har flere træk end terningerne viser. Beskeden kommer alligevel, så
+  // den må lige så godt sige hvad der sker.
+  if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy! Spil 1 og 2, og slå så igen', true);
   if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
   // Hvorfor man ikke kunne slå ind, er det eneste sted hvor forskellen
   // betyder noget: fem egne brikker lukker feltet lige så godt som to af
@@ -2223,33 +2226,37 @@ function påBrættet(p) {
 /* Det felt, brikken lander på: det man peger på, ellers det nærmeste
  * lovlige. Rammer man ved siden af, skal trækket ikke smides væk —
  * felterne er smallere end en fingerspids. */
-function målFor(x, y, træk, vært) {
+/* Brikken lander på det felt, den RØRER — altså hvor den svævende brik
+ * og feltets firkant overlapper. Rører den flere, vinder det felt, den
+ * dækker mest af. Rører den ingen, går den tilbage, hvor den kom fra.
+ *
+ * Det er den tredje regel på to dage, og den første der ikke kan tage
+ * fejl ved kanten. Afstand i brikbredder rakte flere felter. Afstand i
+ * feltbredder var bedre, men "slip den, hvor du tog den = fortryd" slog
+ * fejl netop ved felt 1: det felt ligger klods op ad bakken, brikken
+ * kommer fra, så genindslaget på en 1'er blev læst som en fortrydelse.
+ * Overlap kender ingen af de problemer: enten rører brikken feltet,
+ * eller også gør den ikke. */
+function målFor(x, y, træk) {
   const p = sigtePunkt(x, y);
+  const halv = (brikGreb ? brikGreb.str : 24) / 2;
+  const brik = { v: p.x - halv, h: p.x + halv, t: p.y - halv, b: p.y + halv };
   const spiller = game.turn.player;
-  const bud = [];
+  let bedst = null;
   for (const m of træk) {
     const e = m.type === 'bearoff'
       ? el('off-' + spiller)
       : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
     if (!e) continue;
-    bud.push({ m, e, afstand: afstandTilFelt(p, e.getBoundingClientRect()) });
+    const r = e.getBoundingClientRect();
+    if (!r.width) continue;
+    const bredde = Math.min(brik.h, r.right) - Math.max(brik.v, r.left);
+    const højde = Math.min(brik.b, r.bottom) - Math.max(brik.t, r.top);
+    if (bredde <= 0 || højde <= 0) continue;       // brikken rører ikke feltet
+    const dækning = bredde * højde;
+    if (!bedst || dækning > bedst.dækning) bedst = { m, e, dækning };
   }
-  if (!bud.length) return null;
-  bud.sort((a, b) => a.afstand - b.afstand);
-  // Slipper man brikken dér, hvor man tog den, er det en fortrydelse.
-  // Uden dette kunne man ikke fortryde: var der kun ét lovligt felt, tog
-  // det imod fra hele brættet, også fra udgangspunktet.
-  if (vært && bud[0].afstand > 0
-      && afstandTilFelt(p, vært.getBoundingClientRect()) === 0) return null;
-  // Hvor langt fra feltet må man slippe? Feltets egen bredde er det
-  // eneste mål, der giver mening. Før var grænsen målt i brikbredder og
-  // rakte flere felter væk: slap man en brik tre felter fra målet, røg
-  // den derhen alligevel. Slipper man længere væk end ét felt, har man
-  // ikke sigtet på det, og brikken går tilbage.
-  const etFelt = document.querySelector('.point');
-  const bredde = etFelt ? etFelt.getBoundingClientRect().width : 28;
-  const grænse = Math.max(26, bredde * 0.9);
-  return bud[0].afstand <= grænse ? bud[0] : null;
+  return bedst;
 }
 
 function lovligeTræk(g) {
@@ -2259,7 +2266,7 @@ function lovligeTræk(g) {
 
 /* Vis undervejs, hvilket felt brikken ville lande på. */
 function visNærmeste(x, y) {
-  const bud = brikGreb ? målFor(x, y, lovligeTræk(brikGreb), brikGreb.vært) : null;
+  const bud = brikGreb ? målFor(x, y, lovligeTræk(brikGreb)) : null;
   document.querySelectorAll('.er-naermest').forEach((e) => e.classList.remove('er-naermest'));
   if (bud) bud.e.classList.add('er-naermest');
 }
@@ -2340,7 +2347,7 @@ function kobBrikker() {
     netopFlyttet = true;
     setTimeout(() => { netopFlyttet = false; }, 0);
 
-    const bud = målFor(e.clientX, e.clientY, lovligeTræk(g), g.vært);
+    const bud = målFor(e.clientX, e.clientY, lovligeTræk(g));
     if (bud) return udfør(bud.m, { x: e.clientX, y: e.clientY });
     valgt = null;
     tegn();
