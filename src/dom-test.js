@@ -220,7 +220,7 @@ function tjek(navn, ok, ekstra) {
     /\.sheet__greb \{[^}]*touch-action: none/s.test(page));
   tjek('alle overskrifter i skufferne er samme slags',
     /\.felt span, \.maerkat \{/.test(page) && !/felt__maerkat/.test(page)
-    && d.querySelectorAll('#sheet-ind .maerkat').length === 2);
+    && d.querySelectorAll('#sheet-ind .maerkat').length === 3);
   d.getElementById('btn-ind').click();
   d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
   tjek('Escape lukker skuffen', !vis('sheet-ind'));
@@ -746,6 +746,13 @@ function tjek(navn, ok, ekstra) {
   d.getElementById('luk-ja').click();
   await vent(500);
   tjek('og så er det væk', !vis('sheet-luk') && !vis('fortsaet'));
+
+  console.log('\nStemmen');
+  w.eval("window.SAGT = 0; afspilStemme = () => { SAGT++; return true; }; visSkærm('spil')");
+  w.eval('sigAisy([1, 2]); sigAisy([2, 1]); sigAisy([1, 1]); sigAisy([3]); sigAisy([4, 2])');
+  tjek('den siger det kun ved 1 og 2', w.SAGT === 2, String(w.SAGT));
+  w.eval("HUSK.skriv('stemme', 'fra'); sigAisy([1, 2]); HUSK.skriv('stemme', 'til')");
+  tjek('og ikke, når den er slået fra', w.SAGT === 2);
 
   console.log('\nReglerne som formateret tekst');
   tjek('telefonen må ikke puste teksten op', /html \{ -webkit-text-size-adjust: 100%/.test(page));

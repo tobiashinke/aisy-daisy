@@ -1556,6 +1556,44 @@ function fremmedKast(slag) {
   return true;
 }
 
+/* Spillet siger "Aisy Daisy", når 1 og 2 lægger sig — på begge telefoner.
+ * En iPhone spiller kun lyd, efter at man har rørt skærmen, så lyden åbnes
+ * ved det første tryk. Filen hentes samtidig, så den er klar i tide. */
+let lyd = null;
+let stemme = null;
+
+function åbnLyd() {
+  if (HUSK.læs('stemme') === 'fra') return;
+  const Lyd = window.AudioContext || window.webkitAudioContext;
+  if (!Lyd || typeof fetch === 'undefined') return;
+  if (!lyd) {
+    try { lyd = new Lyd(); } catch (e) { return; }
+    fetch('/aisy-daisy.mp3')
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('ingen lyd'))))
+      .then((b) => new Promise((løs, afvis) => lyd.decodeAudioData(b, løs, afvis)))
+      .then((b) => { stemme = b; })
+      .catch(() => {});                     // uden lyden spilles der bare videre
+  }
+  // Har telefonen været låst, eller kom der et opkald, er lyden lukket igen
+  if (lyd.state !== 'running') lyd.resume().catch(() => {});
+}
+['pointerup', 'touchend', 'click'].forEach((h) => window.addEventListener(h, åbnLyd, { capture: true, passive: true }));
+
+function afspilStemme() {
+  if (!lyd || !stemme || lyd.state !== 'running') return false;
+  const kilde = lyd.createBufferSource();
+  kilde.buffer = stemme;
+  kilde.connect(lyd.destination);
+  kilde.start();
+  return true;
+}
+
+function sigAisy(øjne) {
+  if (øjne.length !== 2 || øjne[0] + øjne[1] !== 3) return false;
+  if (HUSK.læs('stemme') === 'fra' || document.hidden || el('skaerm-spil').hidden) return false;
+  return afspilStemme();
+}
+
 /* De ligger stille. Kunne slaget ikke bruges, er turen allerede gået videre,
  * og brættet ville fjerne dem med det samme — så bliver de liggende lidt. */
 function landet() {
@@ -1602,6 +1640,7 @@ function færdigKastet() {
   lag.classList.add('uden-overgang');
   lag.querySelectorAll('.d3, .traek-tilbage').forEach((d) => { d.style.visibility = ''; });
 
+  if (aktueltSlag && !aktueltSlag.åbner) sigAisy(aktueltSlag.dice);
   const luft = hånd;
   hånd = null;
   terninger = [];
@@ -2104,6 +2143,7 @@ function visNæste() {
       if (åbning.vises) return;             // afslutÅbning() tager den herfra
       vistKast = trin.h.nr;
       if (fremmedKast({ ejer: anden, dice: trin.h.k, efter: trin.game })) return;
+      sigAisy(trin.h.k);                    // terningerne flyver ikke, men det skal stadig siges
     }
     vistKast = 0;
     if (!trin || trin.sidste) ventende = null;
@@ -2418,6 +2458,7 @@ function visIndstillinger(åben) {
     el('ind-navn').value = HUSK.læs('navn') || '';
     sætBræt(HUSK.læs('braet'));
     el('ind-prikker').checked = HUSK.læs('prikker') !== 'fra';
+    el('ind-stemme').checked = HUSK.læs('stemme') !== 'fra';
   }
   visArk('sheet-ind', åben);
 }
@@ -2465,6 +2506,10 @@ el('ind-prikker').addEventListener('change', () => {
   HUSK.skriv('prikker', sætPrikker(el('ind-prikker').checked) ? 'til' : 'fra');
 });
 sætPrikker(HUSK.læs('prikker') !== 'fra');
+el('ind-stemme').addEventListener('change', () => {
+  HUSK.skriv('stemme', el('ind-stemme').checked ? 'til' : 'fra');
+  if (el('ind-stemme').checked) { åbnLyd(); afspilStemme(); }     // så man hører, hvad man slår til
+});
 el('ind-navn').addEventListener('input', () => {
   HUSK.skriv('navn', (el('ind-navn').value || '').trim());
 });

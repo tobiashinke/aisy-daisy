@@ -713,6 +713,16 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   .trinliste li { grid-template-columns: 1fr; align-content: start; align-items: start; }
 }
 
+/* Med Safaris bjælker fremme skal begge kontakter stadig kunne ses */
+@media (orientation: landscape) and (max-height: 380px) {
+  #sheet-ind .sheet__bar { padding: 4px 20px 8px; }
+  #sheet-ind .sheet__body { padding: 12px 20px; }
+  .ind__gitter, .ind__kol { gap: 12px; }
+  .ind__kol .felt { gap: 4px; }
+  .ind__kol .felt input { padding: 8px 12px; }
+  .ind__kol .maerkat { margin-bottom: 4px; }
+}
+
 /* Prikken kan slås fra for dem, der ikke vil hjælpes */
 :root[data-prikker="fra"] .point__glow { display: none; }
 
@@ -1027,6 +1037,15 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <label class="kontakt">
           <span data-t="ind.prik">Vis prik ved mulige felter</span>
           <input class="kontakt__boks" type="checkbox" id="ind-prikker" checked>
+          <i class="kontakt__spor" aria-hidden="true"><i class="kontakt__knap"></i></i>
+        </label>
+      </div>
+
+      <div>
+        <div class="maerkat" data-t="ind.lyd">Lyd</div>
+        <label class="kontakt">
+          <span data-t="ind.stemme">Sig Aisy Daisy højt</span>
+          <input class="kontakt__boks" type="checkbox" id="ind-stemme" checked>
           <i class="kontakt__spor" aria-hidden="true"><i class="kontakt__knap"></i></i>
         </label>
       </div>

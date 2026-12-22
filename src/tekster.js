@@ -96,6 +96,8 @@ const TEKSTGRUPPER = [
     ['ind.titel', 'Overskrift', 'Indstillinger'],
     ['ind.hjaelp', 'Over kontakten', 'Hjælp til placering'],
     ['ind.prik', 'Ved kontakten', 'Vis prik ved mulige felter'],
+    ['ind.lyd', 'Over den anden kontakt', 'Lyd'],
+    ['ind.stemme', 'Ved den anden kontakt', 'Sig Aisy Daisy højt'],
     ['ind.braet', 'Over billederne', 'Brættet'],
     ['ind.neutral', 'Under billedet', 'Neutralt'],
     ['ind.klassisk', 'Under billedet', 'Klassisk'],

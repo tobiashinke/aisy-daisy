@@ -730,6 +730,16 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   .trinliste li { grid-template-columns: 1fr; align-content: start; align-items: start; }
 }
 
+/* Med Safaris bjælker fremme skal begge kontakter stadig kunne ses */
+@media (orientation: landscape) and (max-height: 380px) {
+  #sheet-ind .sheet__bar { padding: 4px 20px 8px; }
+  #sheet-ind .sheet__body { padding: 12px 20px; }
+  .ind__gitter, .ind__kol { gap: 12px; }
+  .ind__kol .felt { gap: 4px; }
+  .ind__kol .felt input { padding: 8px 12px; }
+  .ind__kol .maerkat { margin-bottom: 4px; }
+}
+
 /* Prikken kan slås fra for dem, der ikke vil hjælpes */
 :root[data-prikker="fra"] .point__glow { display: none; }
 
@@ -1044,6 +1054,15 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <label class="kontakt">
           <span data-t="ind.prik">Vis prik ved mulige felter</span>
           <input class="kontakt__boks" type="checkbox" id="ind-prikker" checked>
+          <i class="kontakt__spor" aria-hidden="true"><i class="kontakt__knap"></i></i>
+        </label>
+      </div>
+
+      <div>
+        <div class="maerkat" data-t="ind.lyd">Lyd</div>
+        <label class="kontakt">
+          <span data-t="ind.stemme">Sig Aisy Daisy højt</span>
+          <input class="kontakt__boks" type="checkbox" id="ind-stemme" checked>
           <i class="kontakt__spor" aria-hidden="true"><i class="kontakt__knap"></i></i>
         </label>
       </div>
@@ -2068,6 +2087,8 @@ const TEKSTGRUPPER = [
     ['ind.titel', 'Overskrift', 'Indstillinger'],
     ['ind.hjaelp', 'Over kontakten', 'Hjælp til placering'],
     ['ind.prik', 'Ved kontakten', 'Vis prik ved mulige felter'],
+    ['ind.lyd', 'Over den anden kontakt', 'Lyd'],
+    ['ind.stemme', 'Ved den anden kontakt', 'Sig Aisy Daisy højt'],
     ['ind.braet', 'Over billederne', 'Brættet'],
     ['ind.neutral', 'Under billedet', 'Neutralt'],
     ['ind.klassisk', 'Under billedet', 'Klassisk'],
@@ -3703,6 +3724,44 @@ function fremmedKast(slag) {
   return true;
 }
 
+/* Spillet siger "Aisy Daisy", når 1 og 2 lægger sig — på begge telefoner.
+ * En iPhone spiller kun lyd, efter at man har rørt skærmen, så lyden åbnes
+ * ved det første tryk. Filen hentes samtidig, så den er klar i tide. */
+let lyd = null;
+let stemme = null;
+
+function åbnLyd() {
+  if (HUSK.læs('stemme') === 'fra') return;
+  const Lyd = window.AudioContext || window.webkitAudioContext;
+  if (!Lyd || typeof fetch === 'undefined') return;
+  if (!lyd) {
+    try { lyd = new Lyd(); } catch (e) { return; }
+    fetch('/aisy-daisy.mp3')
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('ingen lyd'))))
+      .then((b) => new Promise((løs, afvis) => lyd.decodeAudioData(b, løs, afvis)))
+      .then((b) => { stemme = b; })
+      .catch(() => {});                     // uden lyden spilles der bare videre
+  }
+  // Har telefonen været låst, eller kom der et opkald, er lyden lukket igen
+  if (lyd.state !== 'running') lyd.resume().catch(() => {});
+}
+['pointerup', 'touchend', 'click'].forEach((h) => window.addEventListener(h, åbnLyd, { capture: true, passive: true }));
+
+function afspilStemme() {
+  if (!lyd || !stemme || lyd.state !== 'running') return false;
+  const kilde = lyd.createBufferSource();
+  kilde.buffer = stemme;
+  kilde.connect(lyd.destination);
+  kilde.start();
+  return true;
+}
+
+function sigAisy(øjne) {
+  if (øjne.length !== 2 || øjne[0] + øjne[1] !== 3) return false;
+  if (HUSK.læs('stemme') === 'fra' || document.hidden || el('skaerm-spil').hidden) return false;
+  return afspilStemme();
+}
+
 /* De ligger stille. Kunne slaget ikke bruges, er turen allerede gået videre,
  * og brættet ville fjerne dem med det samme — så bliver de liggende lidt. */
 function landet() {
@@ -3749,6 +3808,7 @@ function færdigKastet() {
   lag.classList.add('uden-overgang');
   lag.querySelectorAll('.d3, .traek-tilbage').forEach((d) => { d.style.visibility = ''; });
 
+  if (aktueltSlag && !aktueltSlag.åbner) sigAisy(aktueltSlag.dice);
   const luft = hånd;
   hånd = null;
   terninger = [];
@@ -4251,6 +4311,7 @@ function visNæste() {
       if (åbning.vises) return;             // afslutÅbning() tager den herfra
       vistKast = trin.h.nr;
       if (fremmedKast({ ejer: anden, dice: trin.h.k, efter: trin.game })) return;
+      sigAisy(trin.h.k);                    // terningerne flyver ikke, men det skal stadig siges
     }
     vistKast = 0;
     if (!trin || trin.sidste) ventende = null;
@@ -4565,6 +4626,7 @@ function visIndstillinger(åben) {
     el('ind-navn').value = HUSK.læs('navn') || '';
     sætBræt(HUSK.læs('braet'));
     el('ind-prikker').checked = HUSK.læs('prikker') !== 'fra';
+    el('ind-stemme').checked = HUSK.læs('stemme') !== 'fra';
   }
   visArk('sheet-ind', åben);
 }
@@ -4612,6 +4674,10 @@ el('ind-prikker').addEventListener('change', () => {
   HUSK.skriv('prikker', sætPrikker(el('ind-prikker').checked) ? 'til' : 'fra');
 });
 sætPrikker(HUSK.læs('prikker') !== 'fra');
+el('ind-stemme').addEventListener('change', () => {
+  HUSK.skriv('stemme', el('ind-stemme').checked ? 'til' : 'fra');
+  if (el('ind-stemme').checked) { åbnLyd(); afspilStemme(); }     // så man hører, hvad man slår til
+});
 el('ind-navn').addEventListener('input', () => {
   HUSK.skriv('navn', (el('ind-navn').value || '').trim());
 });
