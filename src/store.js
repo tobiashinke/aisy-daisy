@@ -186,6 +186,12 @@ function createRemoteStore({ kode, plads, start }) {
       return game;
     },
 
+    // Nyt spil i samme rum, med samme kode og pladser
+    async igen() {
+      await skriv('igen', { kode, plads });
+      return game;
+    },
+
     // Opgøret om, hvem der begynder: din ene terning, slået på serveren
     async åbning() {
       await skriv('aabning', { kode, plads });

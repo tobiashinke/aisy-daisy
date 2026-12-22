@@ -1,0 +1,101 @@
+/* Spiller et helt spil igennem mod de rigtige api-ruter, uden browser.
+ * Hurtigt nok til at nå frem til en vinder, så "Spil igen" kan prøves.
+ */
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+const Engine = require(path.join(__dirname, 'engine.js'));
+
+const PORT = 8815;
+const BASE = `http://127.0.0.1:${PORT}`;
+const prøver = [];
+const tjek = (navn, ok) => { prøver.push([navn, !!ok]); };
+
+async function kald(rute, krop) {
+  const svar = await fetch(BASE + '/api/' + rute, {
+    method: krop ? 'POST' : 'GET',
+    headers: { 'content-type': 'application/json' },
+    body: krop ? JSON.stringify(krop) : undefined,
+  });
+  const data = await svar.json();
+  if (!svar.ok) { const e = new Error(data.fejl || svar.status); e.status = svar.status; throw e; }
+  return data;
+}
+
+(async () => {
+  const server = spawn('node', [path.join(__dirname, 'lokal-server.js'), String(PORT)], { stdio: 'ignore' });
+  await new Promise((r) => setTimeout(r, 1500));
+  try {
+    const ny = await kald('nyt', { navn: 'Tobias' });
+    const med = await kald('deltag', { kode: ny.kode, navn: 'Kusinen' });
+    const plads = { A: ny.plads, B: med.plads };
+    tjek('de to får hver sin plads', ny.plads !== med.plads);
+
+    // --- opgøret om, hvem der begynder
+    let stand = med;
+    let omslag = 0;
+    for (let i = 0; i < 40 && !stand.game.aabning.afgjort; i++) {
+      const mangler = stand.game.aabning.A === null ? 'A'
+        : stand.game.aabning.B === null ? 'B' : (omslag++, 'A');
+      stand = await kald('aabning', { kode: ny.kode, plads: plads[mangler] });
+    }
+    const åb = stand.game.aabning;
+    tjek('opgøret blev afgjort', åb.afgjort);
+    tjek('den med flest øjne begynder',
+      stand.game.turn.player === (åb.A > åb.B ? 'A' : 'B'));
+
+    let nægtet = false;
+    try { await kald('aabning', { kode: ny.kode, plads: plads.A }); }
+    catch (e) { nægtet = e.status === 409; }
+    tjek('man kan ikke slå om igen, når det er afgjort', nægtet);
+
+    // --- spil til ende
+    let game = Engine.hydrate(stand.game, 1);
+    let kast = 0, træk = 0;
+    for (let i = 0; i < 4000 && !game.winner; i++) {
+      const mig = plads[game.turn.player];
+      if (game.turn.stage === 'await-roll' || game.turn.stage === 'await-roll-one') {
+        stand = await kald('kast', { kode: ny.kode, plads: mig });
+        kast++;
+      } else {
+        const lovlige = Engine.legalMoves(game);
+        if (!lovlige.length) { stand = await kald('kast', { kode: ny.kode, plads: mig }); kast++; }
+        else {
+          stand = await kald('traek', { kode: ny.kode, plads: mig, move: lovlige[0] });
+          træk++;
+        }
+      }
+      game = Engine.hydrate(stand.game, 1);
+    }
+    tjek('spillet nåede en vinder', !!game.winner);
+    console.log(`  spillet igennem: ${kast} kast, ${træk} træk, ${omslag} omslag, vinder ${game.winner}`);
+
+    // --- spil igen i samme rum
+    const igen = await kald('igen', { kode: ny.kode, plads: plads.B });
+    let forkert = false;
+    tjek('nyt spil uden vinder', !igen.game.winner);
+    tjek('brættet er ryddet', igen.game.waiting.A === Engine.START_PIECES);
+    tjek('og opgøret begynder forfra',
+      igen.game.aabning && !igen.game.aabning.afgjort
+      && igen.game.aabning.A === null && igen.game.aabning.B === null);
+    tjek('seq tæller videre, så modparten opdager det', igen.seq > stand.seq);
+
+    // modstanderen må ikke trække på min tur — prøvet i det NYE spil
+    const efterIgen = Engine.hydrate(igen.game, 1);
+    try {
+      await kald('kast', { kode: ny.kode, plads: plads[Engine.other(efterIgen.turn.player)] });
+    } catch (e) { forkert = e.status === 409 || e.status === 400; }
+    tjek('man kan ikke handle, når det ikke er ens tur', forkert);
+
+    let forTidligt = false;
+    try { await kald('igen', { kode: ny.kode, plads: plads.A }); }
+    catch (e) { forTidligt = e.status === 409; }
+    tjek('man kan ikke starte forfra midt i et spil', forTidligt);
+  } finally {
+    server.kill();
+  }
+
+  const fejlede = prøver.filter(([, ok]) => !ok);
+  for (const [navn, ok] of prøver) console.log((ok ? '  ok   ' : '  FEJL ') + navn);
+  console.log(fejlede.length ? `${fejlede.length} fejlede` : `${prøver.length} bestået, 0 fejlet`);
+  process.exit(fejlede.length ? 1 : 0);
+})();

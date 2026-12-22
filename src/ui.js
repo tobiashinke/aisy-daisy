@@ -243,6 +243,15 @@ function spejlÅbning(g) {
 
   const varAfgjort = åbning.afgjort;
   const varSlåOm = !!åbning.slåOm;
+  if (varAfgjort && !åb.afgjort) {
+    // Et nyt spil i samme rum: opgøret begynder forfra
+    åbning.vises = false;
+    åbning.besked = '';
+    clearTimeout(åbningsUr); åbningsUr = null;
+    harKastet = false;
+    sidsteFremmedKast = null;
+    valgt = null;
+  }
   åbning.A = åb.A;
   åbning.B = åb.B;
   åbning.afgjort = !!åb.afgjort;
@@ -1968,6 +1977,23 @@ el('online-tilbage').addEventListener('click', () => visSkærm('menu'));
 el('venter-tilbage').addEventListener('click', () => visSkærm('menu'));
 el('btn-opret').addEventListener('click', opretSpil);
 el('btn-deltag').addEventListener('click', () => deltagISpil());
+
+/* Knappen på vinderbanneret stod der uden at gøre noget — der sad ingen
+ * hændelse på den, i nogen spilform. */
+el('btn-again').addEventListener('click', spilIgen);
+
+async function spilIgen() {
+  if (tilstand !== 'online') return startSpil(tilstand);
+  const knap = el('btn-again');
+  knap.disabled = true;
+  try {
+    await store.igen();     // serveren bygger et nyt spil i samme rum
+  } catch (e) {
+    meld(e.message || 'Kunne ikke starte et nyt spil');
+  } finally {
+    knap.disabled = false;
+  }
+}
 el('btn-kopier').addEventListener('click', kopiérLink);
 el('kode-felt').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); deltagISpil(); }
