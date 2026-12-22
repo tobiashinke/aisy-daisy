@@ -1143,10 +1143,7 @@ function tagOp(x, y) {
     });
   }
 
-  greb = { mål: { x, y }, spor: [{ t: performance.now(), x, y }], svar: null };
-  // Online spørges serveren, idet man tager terningerne op. Slaget er
-  // afgjort dér, så den tid, man holder dem, er sparet ventetid.
-  if (store.slags === 'server') greb.svar = hentSlag(!åbning.afgjort);
+  greb = { mål: { x, y }, spor: [{ t: performance.now(), x, y }] };
   holder = true;
   sidsteRamme = performance.now();
   tegnFlyvere();
@@ -1444,7 +1441,6 @@ function sendAfsted(d, mål) {
 
 async function kastes(v) {
   if (!greb || !holder) return;
-  const forud = greb.svar;
   const token = ++kastToken;
   greb = null;
   holder = false;
@@ -1458,7 +1454,9 @@ async function kastes(v) {
     åbning.A = null; åbning.B = null; åbning.slåOm = false;
   }
   const online = store.slags === 'server';
-  const svar = online ? forud : (erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null));
+  // Først nu, hvor man slipper. Blev der slået, mens man holdt terningerne,
+  // så modstanderen slaget, før det var kastet.
+  const svar = online ? hentSlag(erÅbning) : (erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null));
 
   const plade = document.querySelector('.field').getBoundingClientRect();
   const harMål = plade.width > 0 && plade.height > 0;
@@ -2335,6 +2333,34 @@ el('btn-ind').addEventListener('click', () => visIndstillinger(true));
 kobSkuffe('sheet-ind', () => visIndstillinger(false), 'ind-luk');
 // Alt gemmes, mens man skriver. "Færdig" på tastaturet skal bare lukke det.
 el('ind-navn').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('ind-navn').blur(); });
+
+/* Gem som app. En iPhone lader ikke siden gøre det selv — den kan kun vise,
+ * hvor man trykker. Andre browsere har deres egen boks, og så bruges den.
+ * Er appen allerede gemt, er knappen der ikke. */
+let gemBoks = null;
+{
+  const erApp = navigator.standalone === true
+    || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const ua = navigator.userAgent;
+  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  // Links åbnet inde i Messenger, Instagram og lignende
+  const indlejret = apple && (/FBAN|FBAV|Instagram|Line\//.test(ua) || !/Safari\//.test(ua));
+  el('btn-app').hidden = erApp || !apple;
+  el('app-safari').hidden = !indlejret;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    gemBoks = e;
+    el('btn-app').hidden = erApp;
+  });
+  window.addEventListener('appinstalled', () => { el('btn-app').hidden = true; });
+}
+kobSkuffe('sheet-app', () => visArk('sheet-app', false), 'app-luk');
+el('btn-app').addEventListener('click', () => {
+  if (!gemBoks) return visArk('sheet-app', true);
+  gemBoks.prompt();
+  gemBoks = null;                     // boksen kan kun bruges én gang
+  el('btn-app').hidden = true;
+});
 
 /* Prikken i rammen viser, hvor brikken kan lægges. Den kan slås fra af
  * dem, der kender spillet og ikke vil hjælpes. */

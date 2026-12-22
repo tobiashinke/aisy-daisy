@@ -52,7 +52,7 @@ function createLocalStore(options = {}) {
 // ------------------------------------------------------------------ serveren
 
 const API = {
-  async kald(rute, krop) {
+  async kald(rute, krop, signal) {
     const svar = await fetch('/api/' + rute, {
       method: krop ? 'POST' : 'GET',
       // Spillets tilstand må aldrig komme fra en gemt kopi. Serveren siger
@@ -60,6 +60,7 @@ const API = {
       cache: 'no-store',
       headers: { 'content-type': 'application/json' },
       body: krop ? JSON.stringify(krop) : undefined,
+      signal,
     });
     let data = {};
     try { data = await svar.json(); } catch (e) { /* ikke JSON */ }
@@ -73,8 +74,8 @@ const API = {
 
   opret(navn) { return API.kald('nyt', { navn }); },
   deltag(kode, navn) { return API.kald('deltag', { kode, navn }); },
-  hent(kode, plads) {
-    return API.kald('spil?kode=' + encodeURIComponent(kode) + '&plads=' + encodeURIComponent(plads || ''));
+  hent(kode, plads, ekstra = '', signal) {
+    return API.kald('spil?kode=' + encodeURIComponent(kode) + '&plads=' + encodeURIComponent(plads || '') + ekstra, undefined, signal);
   },
 
   // Findes serveren overhovedet? Udgaven, der kun er en side, har ingen API.
@@ -135,15 +136,46 @@ function createRemoteStore({ kode, plads, start }) {
     if (aftryk() !== før) meld();
   }
 
-  async function hent() {
-    if (skriver > 0) return;          // vores eget svar er på vej og er nyere
+  /* Mens man venter på den anden, holder serveren på spørgsmålet, til der
+   * er sket noget. Der er altid højst ét spørgsmål i luften: gør man selv
+   * noget, eller lægges telefonen væk, trækkes det tilbage. */
+  let spørger = null;
+  let runde = 0;
+  let stoppet = false;
+
+  function afbryd() {
+    runde++;
+    clearTimeout(ur);
+    if (spørger) { const s = spørger; spørger = null; s.abort(); }
+  }
+
+  const venterPåNoget = () => !(navne && navne.B) || !(game && side && game.turn.player === side)
+    || !!(game && game.aabning && !game.aabning.afgjort);
+
+  // Sandt, hvis serveren selv holdt på svaret
+  async function hent(længe = false) {
+    if (skriver > 0 || stoppet) return false;     // vores eget svar er på vej og er nyere
     const nr = skriveNr;
+    const s = typeof AbortController === 'undefined' ? null : new AbortController();
+    // Skifter telefonen net, kan et spørgsmål hænge i luften for evigt
+    const nød = s && setTimeout(() => s.abort(), 12000);
+    spørger = s;
+    const ekstra = længe && seq >= 0 ? '&efter=' + seq + (navne && navne.B ? '' : '&venter=1') : '';
+    const start = Date.now();
     try {
-      const data = await API.hent(kode, plads);
-      if (nr !== skriveNr || skriver > 0) return;   // vi har trukket imens
+      const data = await API.hent(kode, plads, ekstra, s ? s.signal : undefined);
+      if (nr !== skriveNr || skriver > 0 || stoppet) return false;   // vi har trukket imens
       if (udenNet) { udenNet = false; meld(); }     // forbindelsen er tilbage
+      const nyt = data && data.seq !== seq;
       modtag(data);
-    } catch (e) { noterFejl(e); }
+      return !!ekstra && (nyt || Date.now() - start > 1000);
+    } catch (e) {
+      if (spørger === s && !stoppet) noterFejl(e);  // ellers trak vi det selv tilbage
+      return false;
+    } finally {
+      clearTimeout(nød);
+      if (spørger === s) spørger = null;
+    }
   }
 
   // Omkring en skrivning er serveren den eneste, der ved besked. Alt, der
@@ -161,35 +193,37 @@ function createRemoteStore({ kode, plads, start }) {
   function skriv(rute, krop) {
     skriveNr++;
     skriver++;
-    clearTimeout(ur);
+    afbryd();
     const p = kø.then(() => API.kald(rute, krop)).then((data) => {
       if (udenNet) { udenNet = false; meld(); }
       if (skriver > 1) seq = data.seq;
       else modtag(data);
     }).finally(() => {
       skriver--;
-      if (!skriver) planlæg();
+      if (!skriver) planlæg(0);
     });
     kø = p.catch(() => {});
     return p;
   }
 
-  // Spørg tit, mens man venter på den anden. Spørg sjældent, når man selv er i tur.
-  function planlæg() {
+  // Er det ens egen tur, sker der intet, man ikke selv gør. Så spørges der sjældent.
+  function planlæg(pause) {
     clearTimeout(ur);
+    if (stoppet) return;
+    const min = ++runde;
     const skjult = typeof document !== 'undefined' && document.hidden;
-    // Venter man på, at modstanderen melder sig, er det ikke ens tur i
-    // nogen brugbar forstand — og dét svar er det eneste, der betyder
-    // noget lige nu. Før blev det regnet som egen tur, så opretteren
-    // kunne sidde seks sekunder på venteskærmen, efter den anden var kommet.
-    const venterPåAnden = !navne || !navne.B;
-    const minTur = !venterPåAnden && game && side && game.turn.player === side;
-    // Mens man venter på den anden, er pausen det, spillet føles som. Den
-    // var på 2,2 sekunder, og et træk kunne altså stå stille så længe,
-    // før man så det. Nu hvor uændrede svar ikke tegner brættet om,
-    // koster det ikke noget at spørge oftere.
-    const pause = skjult ? 15000 : (minTur ? 6000 : 1000);
-    ur = setTimeout(async () => { await hent(); planlæg(); }, pause);
+    const længe = !skjult && venterPåNoget();
+    ur = setTimeout(async () => {
+      const holdt = await hent(længe);
+      if (min === runde) planlæg(holdt ? 50 : undefined);
+    }, pause !== undefined && længe ? pause : (skjult ? 15000 : (længe ? 1000 : 6000)));
+  }
+
+  function skiftSynlig() {
+    if (stoppet) return;
+    afbryd();
+    if (!document.hidden) hent();
+    planlæg();
   }
 
   return {
@@ -248,13 +282,14 @@ function createRemoteStore({ kode, plads, start }) {
     lyt(f) { lyttere.add(f); return () => lyttere.delete(f); },
 
     start() {
-      planlæg();
-      if (typeof document !== 'undefined') {
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) hent(); });
-      }
-      return hent();
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', skiftSynlig);
+      return hent().then(() => planlæg(0));
     },
-    stop() { clearTimeout(ur); ur = null; },
+    stop() {
+      stoppet = true;
+      afbryd();
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', skiftSynlig);
+    },
   };
 }
 

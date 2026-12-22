@@ -676,6 +676,18 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 .kontakt__boks:checked + .kontakt__spor .kontakt__knap { transform: translateX(20px); }
 .kontakt__boks:focus-visible + .kontakt__spor { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Sådan gemmes appen: tre trin med de tegn, man skal lede efter */
+.trinliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.trinliste li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; font-size: 15px; }
+.trinliste b, .trinliste small { display: block; }
+.trinliste small { color: var(--dæmpet); font-size: 13px; margin-top: 4px; line-height: 1.35; }
+.trinliste i {
+  width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--flade-2); color: var(--ink); font-style: normal;
+}
+.trinliste svg { width: 22px; height: 22px; }
+.trinliste img { width: 40px; height: 40px; border-radius: 10px; display: block; }
+
 /* Alt i en skuffe står med samme luft imellem */
 .stak { display: grid; gap: 16px; align-content: start; }
 .stak > p { margin: 0; }
@@ -688,6 +700,8 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   .stak--delt > .bred { grid-column: 1 / -1; }
   .stak--delt .kode { grid-row: span 2; display: grid; place-items: center; font-size: 40px; }
   .ind__gitter .braetvalg__kort { padding: 8px; gap: 8px; }
+  .trinliste { grid-template-columns: repeat(3, 1fr); column-gap: 24px; }
+  .trinliste li { grid-template-columns: 1fr; align-content: start; align-items: start; }
 }
 
 /* Prikken kan slås fra for dem, der ikke vil hjælpes */
@@ -738,6 +752,10 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   background: var(--flade); border: 1px solid var(--linje);
   border-radius: 999px; width: 38px; height: 38px;
   display: grid; place-items: center; padding: 0; flex: none;
+}
+.ikonknap--tekst {
+  width: auto; padding: 0 16px 0 12px; display: inline-flex; align-items: center; gap: 8px;
+  font: inherit; font-size: 13.5px; font-weight: 600;
 }
 .ikonknap:hover { color: var(--ink); border-color: var(--dæmpet); }
 
@@ -826,6 +844,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       </svg></button>
       <button class="ikonknap" type="button" id="btn-rules"
               aria-label="Spilleregler" title="Spilleregler"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M6 2h7.2L19 7.8V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.6V8h4.4L13 3.6ZM7.5 12h9v1.6h-9V12Zm0 3.6h9v1.6h-9v-1.6ZM7.5 8.4h4v1.6h-4V8.4Z"/></svg></button>
+      <button class="ikonknap ikonknap--tekst" type="button" id="btn-app" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8.5 9H6.5v11h11V9h-2M12 14V3.5M8.7 6.6 12 3.3l3.3 3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Gem som app</button>
     </div>
     </div>
   </section>
@@ -929,6 +948,27 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       </div>
 
       <p class="opsaet__fejl" id="online-fejl" role="alert" hidden></p>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-app" hidden>
+  <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Gem som app">
+    <span class="sheet__greb" aria-hidden="true"></span>
+    <div class="sheet__bar">
+      <h2>Gem som app</h2>
+      <button class="sheet__kryds" id="app-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
+    </div>
+    <div class="sheet__body stak">
+      <p id="app-safari" hidden>Åbn siden i Safari først. Herfra kan den ikke gemmes.</p>
+      <ol class="trinliste">
+        <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9H6.5v11h11V9h-2M12 14V3.5M8.7 6.6 12 3.3l3.3 3.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>
+          <span><b>Tryk på Del</b><small>Kan du ikke se den, ligger den under de tre prikker.</small></span></li>
+        <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM12 8.5v7M8.5 12h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></i>
+          <span><b>Vælg Føj til hjemmeskærm</b><small>Den ligger længere nede på listen.</small></span></li>
+        <li><i><img src="/ikon-192.png" alt=""></i>
+          <span><b>Tryk på Tilføj</b><small>Så ligger Aisy Daisy mellem dine andre apps og fylder hele skærmen.</small></span></li>
+      </ol>
     </div>
   </div>
 </div>
@@ -1559,7 +1599,7 @@ function createLocalStore(options = {}) {
 // ------------------------------------------------------------------ serveren
 
 const API = {
-  async kald(rute, krop) {
+  async kald(rute, krop, signal) {
     const svar = await fetch('/api/' + rute, {
       method: krop ? 'POST' : 'GET',
       // Spillets tilstand må aldrig komme fra en gemt kopi. Serveren siger
@@ -1567,6 +1607,7 @@ const API = {
       cache: 'no-store',
       headers: { 'content-type': 'application/json' },
       body: krop ? JSON.stringify(krop) : undefined,
+      signal,
     });
     let data = {};
     try { data = await svar.json(); } catch (e) { /* ikke JSON */ }
@@ -1580,8 +1621,8 @@ const API = {
 
   opret(navn) { return API.kald('nyt', { navn }); },
   deltag(kode, navn) { return API.kald('deltag', { kode, navn }); },
-  hent(kode, plads) {
-    return API.kald('spil?kode=' + encodeURIComponent(kode) + '&plads=' + encodeURIComponent(plads || ''));
+  hent(kode, plads, ekstra = '', signal) {
+    return API.kald('spil?kode=' + encodeURIComponent(kode) + '&plads=' + encodeURIComponent(plads || '') + ekstra, undefined, signal);
   },
 
   // Findes serveren overhovedet? Udgaven, der kun er en side, har ingen API.
@@ -1642,15 +1683,46 @@ function createRemoteStore({ kode, plads, start }) {
     if (aftryk() !== før) meld();
   }
 
-  async function hent() {
-    if (skriver > 0) return;          // vores eget svar er på vej og er nyere
+  /* Mens man venter på den anden, holder serveren på spørgsmålet, til der
+   * er sket noget. Der er altid højst ét spørgsmål i luften: gør man selv
+   * noget, eller lægges telefonen væk, trækkes det tilbage. */
+  let spørger = null;
+  let runde = 0;
+  let stoppet = false;
+
+  function afbryd() {
+    runde++;
+    clearTimeout(ur);
+    if (spørger) { const s = spørger; spørger = null; s.abort(); }
+  }
+
+  const venterPåNoget = () => !(navne && navne.B) || !(game && side && game.turn.player === side)
+    || !!(game && game.aabning && !game.aabning.afgjort);
+
+  // Sandt, hvis serveren selv holdt på svaret
+  async function hent(længe = false) {
+    if (skriver > 0 || stoppet) return false;     // vores eget svar er på vej og er nyere
     const nr = skriveNr;
+    const s = typeof AbortController === 'undefined' ? null : new AbortController();
+    // Skifter telefonen net, kan et spørgsmål hænge i luften for evigt
+    const nød = s && setTimeout(() => s.abort(), 12000);
+    spørger = s;
+    const ekstra = længe && seq >= 0 ? '&efter=' + seq + (navne && navne.B ? '' : '&venter=1') : '';
+    const start = Date.now();
     try {
-      const data = await API.hent(kode, plads);
-      if (nr !== skriveNr || skriver > 0) return;   // vi har trukket imens
+      const data = await API.hent(kode, plads, ekstra, s ? s.signal : undefined);
+      if (nr !== skriveNr || skriver > 0 || stoppet) return false;   // vi har trukket imens
       if (udenNet) { udenNet = false; meld(); }     // forbindelsen er tilbage
+      const nyt = data && data.seq !== seq;
       modtag(data);
-    } catch (e) { noterFejl(e); }
+      return !!ekstra && (nyt || Date.now() - start > 1000);
+    } catch (e) {
+      if (spørger === s && !stoppet) noterFejl(e);  // ellers trak vi det selv tilbage
+      return false;
+    } finally {
+      clearTimeout(nød);
+      if (spørger === s) spørger = null;
+    }
   }
 
   // Omkring en skrivning er serveren den eneste, der ved besked. Alt, der
@@ -1668,35 +1740,37 @@ function createRemoteStore({ kode, plads, start }) {
   function skriv(rute, krop) {
     skriveNr++;
     skriver++;
-    clearTimeout(ur);
+    afbryd();
     const p = kø.then(() => API.kald(rute, krop)).then((data) => {
       if (udenNet) { udenNet = false; meld(); }
       if (skriver > 1) seq = data.seq;
       else modtag(data);
     }).finally(() => {
       skriver--;
-      if (!skriver) planlæg();
+      if (!skriver) planlæg(0);
     });
     kø = p.catch(() => {});
     return p;
   }
 
-  // Spørg tit, mens man venter på den anden. Spørg sjældent, når man selv er i tur.
-  function planlæg() {
+  // Er det ens egen tur, sker der intet, man ikke selv gør. Så spørges der sjældent.
+  function planlæg(pause) {
     clearTimeout(ur);
+    if (stoppet) return;
+    const min = ++runde;
     const skjult = typeof document !== 'undefined' && document.hidden;
-    // Venter man på, at modstanderen melder sig, er det ikke ens tur i
-    // nogen brugbar forstand — og dét svar er det eneste, der betyder
-    // noget lige nu. Før blev det regnet som egen tur, så opretteren
-    // kunne sidde seks sekunder på venteskærmen, efter den anden var kommet.
-    const venterPåAnden = !navne || !navne.B;
-    const minTur = !venterPåAnden && game && side && game.turn.player === side;
-    // Mens man venter på den anden, er pausen det, spillet føles som. Den
-    // var på 2,2 sekunder, og et træk kunne altså stå stille så længe,
-    // før man så det. Nu hvor uændrede svar ikke tegner brættet om,
-    // koster det ikke noget at spørge oftere.
-    const pause = skjult ? 15000 : (minTur ? 6000 : 1000);
-    ur = setTimeout(async () => { await hent(); planlæg(); }, pause);
+    const længe = !skjult && venterPåNoget();
+    ur = setTimeout(async () => {
+      const holdt = await hent(længe);
+      if (min === runde) planlæg(holdt ? 50 : undefined);
+    }, pause !== undefined && længe ? pause : (skjult ? 15000 : (længe ? 1000 : 6000)));
+  }
+
+  function skiftSynlig() {
+    if (stoppet) return;
+    afbryd();
+    if (!document.hidden) hent();
+    planlæg();
   }
 
   return {
@@ -1755,13 +1829,14 @@ function createRemoteStore({ kode, plads, start }) {
     lyt(f) { lyttere.add(f); return () => lyttere.delete(f); },
 
     start() {
-      planlæg();
-      if (typeof document !== 'undefined') {
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) hent(); });
-      }
-      return hent();
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', skiftSynlig);
+      return hent().then(() => planlæg(0));
     },
-    stop() { clearTimeout(ur); ur = null; },
+    stop() {
+      stoppet = true;
+      afbryd();
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', skiftSynlig);
+    },
   };
 }
 
@@ -2913,10 +2988,7 @@ function tagOp(x, y) {
     });
   }
 
-  greb = { mål: { x, y }, spor: [{ t: performance.now(), x, y }], svar: null };
-  // Online spørges serveren, idet man tager terningerne op. Slaget er
-  // afgjort dér, så den tid, man holder dem, er sparet ventetid.
-  if (store.slags === 'server') greb.svar = hentSlag(!åbning.afgjort);
+  greb = { mål: { x, y }, spor: [{ t: performance.now(), x, y }] };
   holder = true;
   sidsteRamme = performance.now();
   tegnFlyvere();
@@ -3214,7 +3286,6 @@ function sendAfsted(d, mål) {
 
 async function kastes(v) {
   if (!greb || !holder) return;
-  const forud = greb.svar;
   const token = ++kastToken;
   greb = null;
   holder = false;
@@ -3228,7 +3299,9 @@ async function kastes(v) {
     åbning.A = null; åbning.B = null; åbning.slåOm = false;
   }
   const online = store.slags === 'server';
-  const svar = online ? forud : (erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null));
+  // Først nu, hvor man slipper. Blev der slået, mens man holdt terningerne,
+  // så modstanderen slaget, før det var kastet.
+  const svar = online ? hentSlag(erÅbning) : (erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null));
 
   const plade = document.querySelector('.field').getBoundingClientRect();
   const harMål = plade.width > 0 && plade.height > 0;
@@ -4105,6 +4178,34 @@ el('btn-ind').addEventListener('click', () => visIndstillinger(true));
 kobSkuffe('sheet-ind', () => visIndstillinger(false), 'ind-luk');
 // Alt gemmes, mens man skriver. "Færdig" på tastaturet skal bare lukke det.
 el('ind-navn').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('ind-navn').blur(); });
+
+/* Gem som app. En iPhone lader ikke siden gøre det selv — den kan kun vise,
+ * hvor man trykker. Andre browsere har deres egen boks, og så bruges den.
+ * Er appen allerede gemt, er knappen der ikke. */
+let gemBoks = null;
+{
+  const erApp = navigator.standalone === true
+    || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const ua = navigator.userAgent;
+  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  // Links åbnet inde i Messenger, Instagram og lignende
+  const indlejret = apple && (/FBAN|FBAV|Instagram|Line\//.test(ua) || !/Safari\//.test(ua));
+  el('btn-app').hidden = erApp || !apple;
+  el('app-safari').hidden = !indlejret;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    gemBoks = e;
+    el('btn-app').hidden = erApp;
+  });
+  window.addEventListener('appinstalled', () => { el('btn-app').hidden = true; });
+}
+kobSkuffe('sheet-app', () => visArk('sheet-app', false), 'app-luk');
+el('btn-app').addEventListener('click', () => {
+  if (!gemBoks) return visArk('sheet-app', true);
+  gemBoks.prompt();
+  gemBoks = null;                     // boksen kan kun bruges én gang
+  el('btn-app').hidden = true;
+});
 
 /* Prikken i rammen viser, hvor brikken kan lægges. Den kan slås fra af
  * dem, der kender spillet og ikke vil hjælpes. */

@@ -210,6 +210,9 @@ function tjek(navn, ok, ekstra) {
       return !vis(ark);
     })());
   }
+  tjek('der slås først, når man slipper terningerne',
+    !/hentSlag\(/.test(page.slice(page.indexOf('function tagOp('), page.indexOf('function fart('))));
+  tjek('gem som app vises kun, hvor der er noget at gøre', d.getElementById('btn-app').hidden);
   tjek('grebet kan ikke rulles væk under fingeren',
     /\.sheet__greb \{[^}]*touch-action: none/s.test(page));
   tjek('alle overskrifter i skufferne er samme slags',

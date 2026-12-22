@@ -28,6 +28,20 @@ async function kald(rute, krop) {
     const ny = await kald('nyt', { navn: 'Tobias' });
     const med = await kald('deltag', { kode: ny.kode, navn: 'Kusinen' });
     const plads = { A: ny.plads, B: med.plads };
+    tjek('ens navne skilles ad', await (async () => {
+      const a = await kald('nyt', { navn: 'Tobias' });
+      const b = await kald('deltag', { kode: a.kode, navn: 'tobias' });
+      return b.navne.A === 'Tobias' && b.navne.B === 'tobias 2';
+    })());
+    tjek('serveren venter med at svare, til der er sket noget', await (async () => {
+      const a = await kald('nyt', { navn: 'A' });
+      const t0 = Date.now();
+      const svar = kald(`spil?kode=${a.kode}&plads=${a.plads}&efter=0&venter=1`);
+      setTimeout(() => kald('deltag', { kode: a.kode, navn: 'B' }), 700);
+      const s = await svar;
+      const gik = Date.now() - t0;
+      return s.navne.B === 'B' && gik >= 650 && gik < 1500;
+    })());
     tjek('de to får hver sin plads', ny.plads !== med.plads);
 
     // --- opgøret om, hvem der begynder
