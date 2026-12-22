@@ -60,6 +60,17 @@ function tjek(navn, ok, ekstra) {
   tjek('den siger hvad man skal gøre', /vend telefonen/i.test(d.getElementById('vend').textContent));
   tjek('og brættet skjules i stående på en telefon',
     /@media \(orientation: portrait\)[^{]*\{[^@]*#skaerm-spil > \.board[^}]*display: none/.test(page));
+  // Står telefonen op, skal ALT der hører til brættet væk — også linjen
+  // under det. Stod den tilbage, så det ud som om spillet kørte videre.
+  tjek('også linjen under brættet skjules',
+    /#skaerm-spil > \.status,/.test(page));
+  tjek('og der er en vej til menuen uden at vende telefonen',
+    !!d.getElementById('vend-menu'));
+  // Computeren skal ikke spille sin tur, mens man ikke kan se brættet
+  tjek('computeren venter, mens telefonen står op',
+    /if \(aiUr \|\| låst \|\| game\.winner \|\| staaende\(\)\) return;/.test(page));
+  tjek('og den kommer i gang igen, når den lægges ned',
+    /planlægAI\(\);\s*\/\/ lagde telefonen sig ned/.test(page));
 
   console.log('\nMenuen');
   tjek('ingen scriptfejl', fejl.length === 0, fejl.join(' | '));

@@ -233,14 +233,22 @@ body {
    ned i en form, det ikke passer i. */
 .vend { display: none; }
 @media (orientation: portrait) and (max-width: 1024px) {
+  /* Alt der hører til brættet skal væk, også linjen under det. Stod den
+     tilbage, så det ud som om spillet kørte videre bagved. */
   #skaerm-spil > .bar,
   #skaerm-spil > .board,
+  #skaerm-spil > .status,
   #skaerm-spil > .banner { display: none !important; }
   .vend {
     display: flex; flex: 1; flex-direction: column; align-items: center;
     justify-content: center; gap: 18px; text-align: center; padding: 24px;
   }
 }
+.vend__pause { margin: 0; font-size: 13px; color: var(--dæmpet); }
+/* Knappen står øverst, så man kan komme ud uden at vende telefonen */
+.vend__ud { position: absolute; top: 0; left: 0; }
+.vend { position: relative; }
+
 .vend__tegn {
   width: 132px; height: auto; fill: none;
   stroke: var(--dæmpet); stroke-width: 2.4;
@@ -850,6 +858,8 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       </svg>
       <p class="vend__titel">Vend telefonen</p>
       <p class="vend__under">Aisy Daisy spilles på langs — så er der plads til hele brættet.</p>
+      <p class="vend__pause">Spillet venter på dig.</p>
+      <button class="bar__knap vend__ud" id="vend-menu" type="button">‹ Menu</button>
     </div>
 
     <div class="bar">
@@ -3056,8 +3066,16 @@ function vurder(m, spiller) {
 const AI_FØR_KAST = 1100;     // efter turen er gået videre, før den slår
 const AI_MELLEM_TRÆK = 1600;  // 600 ms glidning + 1 s til at nå at se den lande
 
+/* Står telefonen op, kan man ikke se brættet, og så skal computeren
+ * vente. Ellers spiller den hele sin tur, mens skærmen siger "vend
+ * telefonen", og man har misset det hele, når man vender tilbage. */
+function staaende() {
+  return !!(window.matchMedia
+    && window.matchMedia('(orientation: portrait) and (max-width: 1024px)').matches);
+}
+
 function planlægAI() {
-  if (aiUr || låst || game.winner) return;
+  if (aiUr || låst || game.winner || staaende()) return;
   if (!åbning.afgjort) {
     if (tilstand === 'auto') aiUr = setTimeout(() => { aiUr = null; kast(); }, 400);
     return;
@@ -3346,9 +3364,17 @@ function startMedNavne() {
 /* Vendes telefonen, skifter brættet form. Tegn det om, så terninger og
  * brikker står rigtigt med det samme — men ikke midt i et kast. */
 let vendUr = null;
+el('vend-menu').addEventListener('click', () => visSkærm('menu'));
+
+// Vendes telefonen tilbage, skal computeren i gang igen
+window.addEventListener('orientationchange', () => setTimeout(planlægAI, 300));
 window.addEventListener('resize', () => {
   clearTimeout(vendUr);
-  vendUr = setTimeout(() => { if (!hånd && !brikGreb && !el('skaerm-spil').hidden) tegn(); }, 120);
+  vendUr = setTimeout(() => {
+    if (hånd || brikGreb || el('skaerm-spil').hidden) return;
+    tegn();
+    planlægAI();        // lagde telefonen sig ned igen, skal computeren videre
+  }, 120);
 });
 
 document.querySelectorAll('[data-start]').forEach((b) => {

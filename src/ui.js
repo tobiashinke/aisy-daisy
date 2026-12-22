@@ -1474,8 +1474,16 @@ function vurder(m, spiller) {
 const AI_FØR_KAST = 1100;     // efter turen er gået videre, før den slår
 const AI_MELLEM_TRÆK = 1600;  // 600 ms glidning + 1 s til at nå at se den lande
 
+/* Står telefonen op, kan man ikke se brættet, og så skal computeren
+ * vente. Ellers spiller den hele sin tur, mens skærmen siger "vend
+ * telefonen", og man har misset det hele, når man vender tilbage. */
+function staaende() {
+  return !!(window.matchMedia
+    && window.matchMedia('(orientation: portrait) and (max-width: 1024px)').matches);
+}
+
 function planlægAI() {
-  if (aiUr || låst || game.winner) return;
+  if (aiUr || låst || game.winner || staaende()) return;
   if (!åbning.afgjort) {
     if (tilstand === 'auto') aiUr = setTimeout(() => { aiUr = null; kast(); }, 400);
     return;
@@ -1764,9 +1772,17 @@ function startMedNavne() {
 /* Vendes telefonen, skifter brættet form. Tegn det om, så terninger og
  * brikker står rigtigt med det samme — men ikke midt i et kast. */
 let vendUr = null;
+el('vend-menu').addEventListener('click', () => visSkærm('menu'));
+
+// Vendes telefonen tilbage, skal computeren i gang igen
+window.addEventListener('orientationchange', () => setTimeout(planlægAI, 300));
 window.addEventListener('resize', () => {
   clearTimeout(vendUr);
-  vendUr = setTimeout(() => { if (!hånd && !brikGreb && !el('skaerm-spil').hidden) tegn(); }, 120);
+  vendUr = setTimeout(() => {
+    if (hånd || brikGreb || el('skaerm-spil').hidden) return;
+    tegn();
+    planlægAI();        // lagde telefonen sig ned igen, skal computeren videre
+  }, 120);
 });
 
 document.querySelectorAll('[data-start]').forEach((b) => {
