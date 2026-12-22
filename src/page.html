@@ -784,6 +784,11 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 }
 /* Brikkerne er nu i samme to farver som felterne, så de har brug for en
    mørk kant for ikke at forsvinde ind i feltet, de står på. */
+/* Mod den mørke ramme lyste den cremefarvede stribe op som en hvid streg */
+@media (prefers-color-scheme: dark) {
+  :root[data-braet="klassisk"]:not([data-theme="light"]) { --kantlys: #2d333b; }
+}
+:root[data-braet="klassisk"][data-theme="dark"] { --kantlys: #2d333b; }
 :root[data-braet="klassisk"] .piece {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3), inset 0 -2px 3px rgba(0, 0, 0, .14),
               0 1px 3px rgba(0, 0, 0, .35);
