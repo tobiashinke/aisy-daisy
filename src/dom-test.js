@@ -212,6 +212,7 @@ function tjek(navn, ok, ekstra) {
   }
   tjek('der slås først, når man slipper terningerne',
     !/hentSlag\(/.test(page.slice(page.indexOf('function tagOp('), page.indexOf('function fart('))));
+  tjek('feltet skifter ikke farve, når en brik slås hjem', !/is-hit-flash|keyframes flash/.test(page));
   tjek('gem som app vises kun, hvor der er noget at gøre', d.getElementById('btn-app').hidden);
   tjek('grebet kan ikke rulles væk under fingeren',
     /\.sheet__greb \{[^}]*touch-action: none/s.test(page));

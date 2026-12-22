@@ -958,7 +958,7 @@ async function udfør(m, slipPunkt) {
     const tilEl = m.type === 'bearoff'
       ? el('off-' + spiller)
       : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
-    glid(fraRect, tilEl, spiller, m.hit);
+    glid(fraRect, tilEl, spiller);
   };
 
   // Over netværket har butikken allerede vist trækket, så brikken skal
@@ -976,7 +976,7 @@ async function udfør(m, slipPunkt) {
 }
 
 // Brikken glider fra sit gamle sted til sit nye.
-function glid(fraRect, tilEl, spiller, ramte) {
+function glid(fraRect, tilEl, spiller) {
   const fraFinger = fraRect.width === 0;
   const dæmpet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (dæmpet) return;
@@ -1000,10 +1000,6 @@ function glid(fraRect, tilEl, spiller, ramte) {
   const færdig = () => {
     fly.remove();
     if (brik) brik.style.visibility = '';
-    if (ramte) {
-      tilEl.classList.add('is-hit-flash');
-      setTimeout(() => tilEl.classList.remove('is-hit-flash'), 600);
-    }
     låst = false;
     tegn();
     visNæste();
@@ -2046,7 +2042,7 @@ function anvend(g) {
   if (flyt && flyt.ejer !== store.minSide()) {
     const fraEl = typeof flyt.fra === 'number' ? punktEl(flyt.fra) : el('pool-' + flyt.ejer);
     const tilEl = typeof flyt.til === 'number' ? punktEl(flyt.til) : el('off-' + flyt.ejer);
-    if (fraEl && tilEl) glid(fraEl.getBoundingClientRect(), tilEl, flyt.ejer, flyt.ramte);
+    if (fraEl && tilEl) glid(fraEl.getBoundingClientRect(), tilEl, flyt.ejer);
   }
 }
 
