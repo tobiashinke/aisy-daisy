@@ -101,15 +101,15 @@ body {
   max-width: 1120px; margin: 0 auto; min-height: 100dvh;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: max(14px, env(safe-area-inset-top, 0px))
-                 max(18px, env(safe-area-inset-bottom, 0px));
-  display: flex; flex-direction: column; gap: 14px;
+  padding-block: max(16px, env(safe-area-inset-top, 0px))
+                 max(16px, env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 16px;
 }
 
 /* ================================================================= menu */
 .menu {
   flex: 1; display: flex; flex-direction: column; justify-content: center;
-  gap: 30px; padding-block: 24px; text-align: center;
+  gap: 32px; padding-block: 24px; text-align: center;
 }
 /* På en liggende skærm er der ikke højde nok til navnet OVER valgene —
    de blev skubbet ud under kanten. Side om side er der plads til begge. */
@@ -117,7 +117,7 @@ body {
   .menu {
     display: grid; grid-template-columns: 1fr 1fr;
     align-items: center; gap: clamp(24px, 5vw, 64px);
-    text-align: left; padding-block: 6px;
+    text-align: left; padding-block: 8px;
   }
   /* Navnet står midt i sin egen halvdel — venstrestillet så langt fra
      valgene så det flød */
@@ -140,7 +140,7 @@ body {
 .menu__under { color: var(--dæmpet); margin: 14px 0 0; font-size: 15px; }
 .menu__regel { width: 40px; height: 1px; background: var(--linje); margin: 22px auto 0; }
 
-.menu__valg { display: flex; flex-direction: column; gap: 10px; max-width: 400px; margin: 0 auto; width: 100%; }
+.menu__valg { display: flex; flex-direction: column; gap: 12px; max-width: 400px; margin: 0 auto; width: 100%; }
 .valg {
   appearance: none; font: inherit; text-align: left; cursor: pointer;
   background: var(--flade); color: var(--ink);
@@ -174,7 +174,7 @@ body {
 .menu__link:active { transform: translateY(1px); }
 /* ================================================================= opsætning */
 .opsaet {
-  flex: 1; display: flex; flex-direction: column; gap: 14px;
+  flex: 1; display: flex; flex-direction: column; gap: 16px;
   max-width: 420px; margin: 0 auto; width: 100%; padding-block: 8px 28px;
   justify-content: center;
 }
@@ -200,7 +200,7 @@ body {
 
 /* To lige veje. Før stod navnefeltet øverst og "deltag" nederst som en
    svagere knap — og så troede folk ikke, de kunne deltage. */
-.to-veje { display: grid; gap: 14px; }
+.to-veje { display: grid; gap: 16px; }
 /* Opsætningsskærme er smalle formularer. Onlineskærmen har to veje ved
    siden af hinanden og skal derfor have hele bredden i liggende — ellers
    bliver spalterne for smalle, og siden kan rulles. */
@@ -222,7 +222,7 @@ body {
   background: var(--flade); border: 1px solid var(--linje);
   font-variant-numeric: tabular-nums;
 }
-.venter-linje { display: flex; align-items: center; gap: 10px; color: var(--dæmpet); font-size: 14px; justify-content: center; }
+.venter-linje { display: flex; align-items: center; gap: 12px; color: var(--dæmpet); font-size: 14px; justify-content: center; }
 .prik-puls { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: pulser 1.3s ease-in-out infinite; }
 @keyframes pulser { 50% { opacity: .25; } }
 
@@ -241,7 +241,7 @@ body {
   #skaerm-spil > .banner { display: none !important; }
   .vend {
     display: flex; flex: 1; flex-direction: column; align-items: center;
-    justify-content: center; gap: 18px; text-align: center; padding: 24px;
+    justify-content: center; gap: 16px; text-align: center; padding: 24px;
   }
 }
 /* Knappen står øverst, så man kan komme ud uden at vende telefonen. Den
@@ -268,18 +268,21 @@ body {
    tilbage. Før havde brættet en fast højde ud fra brikstørrelsen: stående
    stod der en stor tom flade under det, og liggende blev knappen skubbet
    ud under skærmkanten. */
-#skaerm-spil { display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 0; }
-@media (max-width: 720px) { #skaerm-spil { gap: 14px; } }
+#skaerm-spil { display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
 /* Linjen over brættet er væk, så hele skærmens højde er brættets. Den
    står der stadig for skærmlæsere: hvis tur det er, og en kast-knap for
    den, der ikke kan trække terningerne med fingeren. */
 .bar {
-  position: absolute; width: 1px; height: 1px; margin: -1px;
+  /* NB: ".bar { position: relative }" længere nede vinder over denne, så
+     linjen ligger i flowet og tæller med som et flex-element. Derfor er
+     luften over brættet 16 px ramme + 16 px mellemrum. Bundmargenen på
+     -1 px æder dens egen højde, så det bliver præcis 32 px. */
+  position: absolute; width: 1px; height: 1px; margin: 0 0 -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .bar:focus-within {
   position: static; width: auto; height: auto; margin: 0; clip-path: none;
-  display: flex; align-items: center; gap: 10px; justify-content: center;
+  display: flex; align-items: center; gap: 12px; justify-content: center;
 }
 
 /* Menuknappen sidder nu i et lille felt mellem de to bakker */
@@ -295,11 +298,11 @@ body {
    og teksten står midt i det. Mellemrummet på 18 px trækkes tilbage, så
    linjen ikke koster det to gange. */
 .status {
-  /* 31 px er præcis luften over brættet (14 px wrap-padding + 17 px).
+  /* 32 px er præcis luften over brættet (16 px om rammen + 16 px mellemrum).
      Linjen fylder hele den luft, så teksten står midt i den. Den tager
      ikke højde for iPhonens hjemmeindikator: stregen er usynlig, til man
      rører den, og man rører ikke en tekst man kun læser. */
-  order: 9; flex: 0 0 31px; margin: -18px 0 0;
+  order: 9; flex: 0 0 32px; margin: -16px 0 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 11px; letter-spacing: .01em; color: var(--dæmpet);
   overflow: hidden; white-space: nowrap;
@@ -668,7 +671,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 
 /* ---------------------------------------------------------------- indstillinger */
 /* Indstillinger og regler står som to runde knapper under de tre valg */
-.menu__ikoner { display: flex; gap: 10px; margin: 14px 0 0; }
+.menu__ikoner { display: flex; gap: 12px; margin: 16px 0 0; }
 .ikonknap {
   appearance: none; cursor: pointer; color: var(--dæmpet);
   background: var(--flade); border: 1px solid var(--linje);
@@ -679,7 +682,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 
 .felt__maerkat { font-size: 13.5px; font-weight: 600; margin: 18px 0 8px; color: var(--ink); }
 
-.braetvalg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.braetvalg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .braetvalg__kort {
   appearance: none; font: inherit; cursor: pointer; text-align: left;
   background: var(--flade); border: 1px solid var(--linje); border-radius: 12px;
@@ -695,7 +698,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 @media (orientation: landscape) and (min-width: 640px) {
   .opsaet#skaerm-indstillinger {
     display: grid; grid-template-columns: 1fr 1fr;
-    gap: 6px clamp(20px, 4vw, 48px); align-content: start;
+    gap: 8px clamp(20px, 4vw, 48px); align-content: start;
   }
   #skaerm-indstillinger .opsaet__top,
   #skaerm-indstillinger .opsaet__titel { grid-column: 1 / -1; }
