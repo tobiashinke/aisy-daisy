@@ -186,6 +186,12 @@ function createRemoteStore({ kode, plads, start }) {
       return game;
     },
 
+    // Opgøret om, hvem der begynder: din ene terning, slået på serveren
+    async åbning() {
+      await skriv('aabning', { kode, plads });
+      return game;
+    },
+
     /* Trækket vises med det samme, uden at vente på serveren. Motoren er
      * den samme her og på serveren, så et lovligt træk giver samme
      * stilling begge steder. Svaret overskriver alligevel stillingen, når

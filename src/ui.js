@@ -234,6 +234,38 @@ function ændring(før, nu) {
 
 function punktEl(fys) { return document.querySelector(`.point[data-phys="${fys}"]`); }
 
+/* Opgøret om, hvem der begynder, ligger på serveren — terningerne skal
+ * komme derfra, ligesom alle andre terninger. Her spejles det ind i
+ * åbningen, så brættet kan vise det på samme måde som på delt skærm. */
+function spejlÅbning(g) {
+  const åb = g.aabning;
+  if (!åb) { åbning.afgjort = true; return; }   // et spil fra før opgøret fandtes
+
+  const varAfgjort = åbning.afgjort;
+  const varSlåOm = !!åbning.slåOm;
+  åbning.A = åb.A;
+  åbning.B = åb.B;
+  åbning.afgjort = !!åb.afgjort;
+  åbning.slåOm = !åb.afgjort && åb.A !== null && åb.B !== null;
+  // Den, der mangler at slå, er den, terningen ligger klar hos
+  åbning.kaster = åb.A === null ? 'A' : (åb.B === null ? 'B' : (store.minSide && store.minSide()) || 'A');
+
+  if (åbning.afgjort && !varAfgjort) {
+    // Hvorfor den ene begynder, skal siges — ellers ser det ud som om
+    // spillet bare valgte en af dem
+    åbning.besked = `${NAVNE[g.turn.player]} har flest øjne og begynder`;
+    // Serveren svarer, mens terningen stadig er i luften. Beskeden venter,
+    // til den er landet — ellers får man svaret, før man ser sit eget slag.
+    setTimeout(() => meld(åbning.besked, true), 900);
+    åbning.vises = true;        // begge terninger bliver liggende et øjeblik
+    clearTimeout(åbningsUr);
+    åbningsUr = setTimeout(afslutÅbning, 1800);
+  } else if (åbning.slåOm && !varSlåOm) {
+    åbning.besked = 'Lige mange øjne — slå om';
+    meld(åbning.besked);
+  }
+}
+
 function tegn() {
   ryddSvævende();
   if (!låst && !hånd) sikrVisning(true);
@@ -621,7 +653,20 @@ function tegnKnapper() {
 /* Hvem begynder? Hver spiller slår sin egen terning. På delt skærm gør
  * de det efter hinanden — det er dét, opgøret er. Mod computeren og
  * online slår modstanderen sin af sig selv. */
-function hverSinTerning() { return tilstand === 'hotseat'; }
+function hverSinTerning() { return tilstand === 'hotseat' || tilstand === 'online'; }
+
+/* Online slår serveren din ene terning og husker begges. Den sender
+ * stillingen tilbage, og spejlÅbning har allerede lagt tallene ind, når
+ * terningen skal lande — så animationen finder ikke selv på et tal. */
+async function åbningsSlag() {
+  if (tilstand !== 'online') return afgørStart();
+  try {
+    await store.åbning();
+  } catch (e) {
+    meld(e.message || 'Kunne ikke slå lige nu');
+  }
+  return null;        // serveren har selv sat den, der begynder
+}
 
 function afgørStart() {
   const slag = () => 1 + Math.floor(Math.random() * 6);
@@ -971,7 +1016,16 @@ let rammeUr = null;
 
 function kanKaste() {
   if (låst || game.winner || venterPåModstander()) return false;
-  if (!åbning.afgjort) return tilstand !== 'auto';
+  if (!åbning.afgjort) {
+    if (tilstand === 'auto') return false;
+    // Online slår man kun sin egen terning — og kun én gang, til der er
+    // slået om. Ellers stod knappen og lyste, mens man ventede.
+    if (tilstand === 'online') {
+      const mig = (store.minSide && store.minSide()) || visning;
+      return åbning.slåOm || åbning[mig] === null;
+    }
+    return true;
+  }
   if (erAI(game.turn.player)) return false;
   if (!store.kanHandle(game.turn.player)) return false;
   const fase = game.turn.stage;
@@ -1315,7 +1369,7 @@ async function kastes(v) {
   if (erÅbning && åbning.slåOm) {       // nyt opgør: ryd det uafgjorte
     åbning.A = null; åbning.B = null; åbning.slåOm = false;
   }
-  const svar = erÅbning ? Promise.resolve(afgørStart()) : store.kast().catch(() => null);
+  const svar = erÅbning ? åbningsSlag() : store.kast().catch(() => null);
 
   const plade = document.querySelector('.field').getBoundingClientRect();
   const harMål = plade.width > 0 && plade.height > 0;
@@ -1692,8 +1746,10 @@ const HUSK = {
 /* Navnet står i indstillingerne, ikke på onlineskærmen. Har man ikke
  * skrevet noget, spiller man som Spiller 1 — det skal ikke spærre for at
  * komme i gang. */
-function mitNavn() {
-  return (HUSK.læs('navn') || '').trim() || 'Spiller 1';
+/* Uden et navn hed BEGGE "Spiller 1", og så kunne man ikke se, hvem
+ * beskederne handlede om. Den, der deltager, er Spiller 2. */
+function mitNavn(standard = 'Spiller 1') {
+  return (HUSK.læs('navn') || '').trim() || standard;
 }
 
 function onlineFejl(besked) {
@@ -1713,7 +1769,14 @@ async function undersøgServer() {
 
 async function visOnline() {
   onlineFejl('');
-  el('mit-navn').textContent = mitNavn();
+  /* Uden et navn hedder man Spiller 1 eller Spiller 2 alt efter, om man
+   * starter eller deltager — og det kan skærmen ikke vide endnu. Så den
+   * lover ikke et navn, den beder om et. */
+  const eget = (HUSK.læs('navn') || '').trim();
+  el('navn-foran').hidden = !eget;
+  el('mit-navn').textContent = eget;
+  el('mit-navn').hidden = !eget;
+  el('skift-navn').textContent = eget ? 'Skift navn' : 'Skriv dit navn';
   el('kode-felt').value = '';
   visSkærm('online');
 
@@ -1744,7 +1807,7 @@ async function opretSpil() {
 }
 
 async function deltagISpil(kodeFraLink) {
-  const navn = mitNavn();
+  const navn = mitNavn('Spiller 2');
   const kode = (kodeFraLink || el('kode-felt').value || '').trim().toUpperCase();
   if (kode.length < 4) { onlineFejl('Koden er på seks tegn.'); return; }
   el('btn-deltag').disabled = true;
@@ -1781,14 +1844,14 @@ function fraServeren(g) {
   // Hvad har modstanderen gjort siden sidste optegning?
   const flyt = låst ? null : ændring(sidsteStilling, stilling(g));
   game = g;
-  åbning.afgjort = true;        // serveren har allerede valgt, hvem der begynder
+  spejlÅbning(g);
   spilIGang = true;
   if (el('skaerm-venter').hidden === false && store.navne && store.navne.B) {
     visSkærm('spil');           // modstanderen er kommet
   }
   sætNavne();
-  // Glider en brik lige nu, ville en optegning rive den ud af luften.
-  // Glidningen tegner selv om, når den er færdig.
+  // Glider en brik eller er en terning i luften, ville en optegning rive
+  // den ud af billedet. Den tegner selv om, når den er færdig.
   if (låst) return;
   tegn();
   // Egne træk glider allerede fra udfør(). Det er modstanderens, der

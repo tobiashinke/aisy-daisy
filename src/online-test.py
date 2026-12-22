@@ -119,6 +119,27 @@ try:
         tjek('A kommer med over fra venteskærmen', not A.locator('#skaerm-spil').is_hidden())
         tjek('de to ser samme stilling', stilling(A) == stilling(B))
 
+        # --- opgøret om, hvem der begynder: hver slår sin egen terning
+        tjek('ingen kan flytte, før opgøret er slået', A.locator('.is-source').count() == 0)
+        slag = 0
+        for _ in range(12):
+            if A.evaluate("() => window.eval('åbning.afgjort')"):
+                break
+            for s in (A, B):
+                if s.evaluate("() => window.eval('kanKaste()')"):
+                    slå(s)
+                    slag += 1
+                    A.wait_for_timeout(1300)
+                    B.wait_for_timeout(1300)
+        åbnet = lambda p: p.evaluate("() => JSON.stringify({afgjort: window.eval('åbning.afgjort'), a: window.eval('åbning.A'), b: window.eval('åbning.B'), itur: window.eval('game.turn.player')})")
+        oA, oB = json.loads(åbnet(A)), json.loads(åbnet(B))
+        ud['åbningsslag'] = slag
+        ud['opgøret'] = '%s mod %s' % (oA['a'], oA['b'])
+        tjek('opgøret blev afgjort', oA['afgjort'] and oB['afgjort'])
+        tjek('begge ser de samme to øjne', oA['a'] == oB['a'] and oA['b'] == oB['b'])
+        tjek('den med flest øjne begynder', oA['itur'] == ('A' if oA['a'] > oA['b'] else 'B'))
+        tjek('de to er enige om, hvem der begynder', oA['itur'] == oB['itur'])
+
         # Hvem er hvem?
         sider = {'A': A.evaluate("() => window.eval('store.minSide()')"),
                  'B': B.evaluate("() => window.eval('store.minSide()')")}
