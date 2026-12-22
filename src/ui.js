@@ -1706,7 +1706,12 @@ function opdaterMenu() {
 }
 
 async function startSpil(hvilken) {
-  if (store.slags === 'server') { store.stop(); store = createLocalStore(); store.lyt((g) => { game = g; }); }
+  if (store.slags === 'server') {
+    store.stop();
+    glemSpillet();        // man er gået videre til noget andet
+    store = createLocalStore();
+    store.lyt((g) => { game = g; });
+  }
   skiftTilstand(hvilken);
   clearTimeout(aiUr); aiUr = null;
   clearTimeout(åbningsUr); åbningsUr = null;
@@ -1805,6 +1810,7 @@ async function opretSpil() {
   try {
     const svar = await API.opret(navn);
     HUSK.skriv('plads.' + svar.kode, svar.plads);
+    huskSpillet(svar.kode);
     åbneSpil(svar.kode, svar.plads, svar);
     el('kode-vist').textContent = svar.kode;
     visSkærm('venter');
@@ -1824,6 +1830,7 @@ async function deltagISpil(kodeFraLink) {
   try {
     const svar = await API.deltag(kode, navn);
     HUSK.skriv('plads.' + kode, svar.plads);
+    huskSpillet(kode);
     åbneSpil(kode, svar.plads, svar);
     visSkærm('spil');
     tegn();
@@ -1886,6 +1893,41 @@ function kopiérLink() {
     });
   } else {
     onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
+  }
+}
+
+/* iOS lukker en webapp bag om ryggen på en, og så var spillet væk for
+ * den, der ikke havde linket: pladsen var gemt, men ikke hvilket spil man
+ * sad i. Nu huskes det, og menuen tilbyder at gå tilbage. */
+function huskSpillet(kode) {
+  HUSK.skriv('online', JSON.stringify({ kode, da: Date.now() }));
+}
+
+function glemSpillet() {
+  HUSK.skriv('online', '');
+}
+
+const TOLV_TIMER = 12 * 60 * 60 * 1000;
+
+async function genoptagOnline() {
+  let gemt;
+  try { gemt = JSON.parse(HUSK.læs('online') || 'null'); } catch (e) { gemt = null; }
+  if (!gemt || !gemt.kode) return false;
+  // Et spil fra i forgårs skal ikke dukke op af sig selv
+  if (!gemt.da || Date.now() - gemt.da > TOLV_TIMER) { glemSpillet(); return false; }
+
+  const plads = HUSK.læs('plads.' + gemt.kode);
+  if (!plads) { glemSpillet(); return false; }
+
+  try {
+    const data = await API.hent(gemt.kode, plads);
+    if (!data || !data.game) { glemSpillet(); return false; }
+    åbneSpil(gemt.kode, plads, data);
+    opdaterMenu();          // nu står der "Fortsæt spillet" i menuen
+    return true;
+  } catch (e) {
+    glemSpillet();          // spillet findes ikke længere
+    return false;
   }
 }
 
@@ -2050,5 +2092,8 @@ if (/[?&]auto=1\b/.test(location.search)) {
   visSkærm('menu');
   tegn();
   // Findes serveren? Og kom nogen ind via et link med en kode i?
-  kodeFraAdressen().then((gik) => { if (!gik) undersøgServer(); });
+  kodeFraAdressen().then(async (gik) => {
+    if (gik) return;
+    if (await undersøgServer()) await genoptagOnline();
+  });
 }
