@@ -506,7 +506,7 @@ function meldNytILoggen() {
   // Aisy Daisy er spillets egen regel, og den eneste, hvor man pludselig
   // har flere træk end terningerne viser. Beskeden kommer alligevel, så
   // den må lige så godt sige hvad der sker.
-  if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy! Spil 1 og 2, og slå så igen', true);
+  if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
   if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
   // Hvorfor man ikke kunne slå ind, er det eneste sted hvor forskellen
   // betyder noget: fem egne brikker lukker feltet lige så godt som to af
