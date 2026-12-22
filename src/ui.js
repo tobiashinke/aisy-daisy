@@ -881,7 +881,8 @@ function kobBrikker() {
     /* Man skal kunne løfte sin egen brik, også når den ikke kan rykke
      * nogen steder hen. Før sad den bom fast, og så ligner det en app,
      * der hænger — ikke et træk, der ikke er lovligt. Den løftes, falder
-     * tilbage, og linjen under brættet siger hvorfor. */
+     * tilbage, og linjen under brættet siger hvorfor. En brik uden træk
+     * løftes på præcis samme måde som en, der kan rykke. */
     if (pulje && pulje.id === 'pool-' + spiller && pulje.querySelector('.kant')) {
       const kanInd = træk.some((m) => m.type === 'enter' || m.type === 'reenter');
       kilde = { slags: 'pulje', uden: !kanInd };
@@ -902,13 +903,9 @@ function kobBrikker() {
     }
     if (!kilde) return;
 
-    // En brik uden træk vælges ikke — så bliver de brikker, der FAKTISK
-    // kan rykke, stående med deres mærke, mens man holder den forkerte.
-    if (!kilde.uden) {
-      valgt = kilde;
-      valgtVedGreb = true;
-      tegn();
-    }
+    valgt = kilde;
+    valgtVedGreb = true;
+    tegn();
 
     const r = (øverst || vært).getBoundingClientRect();
     const str = Math.max(18, kilde.slags === 'pulje' ? r.height || 22 : r.width || 22);
@@ -941,6 +938,7 @@ function kobBrikker() {
     document.querySelectorAll('.er-naermest').forEach((x) => x.classList.remove('er-naermest'));
 
     if (g.kilde.uden) {
+      valgt = null;          // ellers blev mærkerne væk på dem, der KAN rykke
       valgtVedGreb = false;
       forklarUdenTræk(g.kilde);
       tegn();
