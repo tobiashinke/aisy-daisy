@@ -258,6 +258,47 @@ console.log('\nHelt spil (to tilfældige spillere, 200 ture)');
     'stoppede efter ' + guard + ' skridt, A ude: ' + g.borne.A + ', B ude: ' + g.borne.B);
 }
 
+// ------------------------------------------------- genindslag med dobbelt
+// Rapporteret fra et rigtigt parti: slået hjem, dobbelt 1, "og der var
+// frit" — men brikken kom ikke ind. Felt 1 og felt 5 skal behandles ens,
+// og fem egne brikker skal lukke feltet lige så godt som to af
+// modstanderens.
+{
+  const opstil = (felt, ejer, antal) => {
+    const g = E.createGame({ seed: 3 });
+    g.bar.A = 1; g.waiting.A = 0;
+    if (antal) { const q = g.points[E.phys('A', felt)]; q.owner = ejer; q.count = antal; }
+    g.turn = { player: 'A', stage: 'moving', pending: Array(4).fill(felt), followUp: 'roll2',
+               barAttempts: 0, enteredFromBar: false, rolls: [[felt, felt]], moves: [] };
+    return g;
+  };
+  for (const felt of [1, 2, 3, 4, 5, 6]) {
+    check('dobbelt ' + felt + ' slår ind på et frit felt',
+      E.legalMoves(opstil(felt, null, 0)).length === 1);
+    check('dobbelt ' + felt + ' slår ind, hvor der står fire egne',
+      E.legalMoves(opstil(felt, 'A', 4)).length === 1);
+    check('dobbelt ' + felt + ' er lukket ude af fem egne',
+      E.legalMoves(opstil(felt, 'A', 5)).length === 0);
+    check('dobbelt ' + felt + ' er lukket ude af to modstandere',
+      E.legalMoves(opstil(felt, 'B', 2)).length === 0);
+  }
+  // og beskeden skal sige hvilken af de to grunde det er
+  const sig = (ejer, antal) => {
+    const g = E.createGame({ seed: 3 });
+    g.bar.A = 1; g.waiting.A = 0;
+    const q = g.points[E.phys('A', 1)]; q.owner = ejer; q.count = antal;
+    g.turn = { player: 'A', stage: 'await-roll', pending: [], followUp: null,
+               barAttempts: 0, enteredFromBar: false, rolls: [], moves: [] };
+    g._rng = () => 1;
+    E.roll(g);
+    return g.log[g.log.length - 1];
+  };
+  check('fem egne brikker kaldes fulde, ikke spærrede',
+    /fuldt med fem egne brikker/.test(sig('A', 5)), sig('A', 5));
+  check('modstanderens brikker kaldes spærrede',
+    /spærret af modstanderen/.test(sig('B', 2)), sig('B', 2));
+}
+
 // ---------------------------------------------------------------- online
 // Over netværket vises et træk med det samme og rettes ind, når serveren
 // svarer. Terningerne gør IKKE det samme.

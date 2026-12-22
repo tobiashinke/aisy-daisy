@@ -489,7 +489,12 @@ function meldNytILoggen() {
   // tur det er, hvem der begynder, og hvem der vandt, står dér.
   if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
   if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
-  if (/ingen indslag|er spærret — kastet går tabt/.test(linje)) return meld('Kan ikke slå ind');
+  // Hvorfor man ikke kunne slå ind, er det eneste sted hvor forskellen
+  // betyder noget: fem egne brikker lukker feltet lige så godt som to af
+  // modstanderens, men fra bordet ser det ud som om der er frit.
+  const lukket = /men felt (\d+) er (fuldt|spærret)/.exec(linje);
+  if (lukket) return meld(`Felt ${lukket[1]} er ${lukket[2]}`);
+  if (/ingen indslag/.test(linje)) return meld('Kan ikke slå ind');
   if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt');
   if (/slå om/.test(linje)) return meld('Lige mange øjne — slå om');
 }

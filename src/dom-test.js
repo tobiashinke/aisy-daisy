@@ -390,6 +390,14 @@ function tjek(navn, ok, ekstra) {
   // Alt hvad spillet siger, står ét sted: linjen under brættet. To steder
   // at kigge var ét for meget.
   tjek('der er kun ét sted, spillet siger noget', !/class="melding"/.test(page));
+  // Fem egne brikker lukker feltet lige så godt som to af modstanderens.
+  // Beskeden skal sige hvilken af delene det er — ellers ser det ud som
+  // om spillet nægter et lovligt træk.
+  tjek('motoren siger hvorfor man ikke kunne slå ind',
+    /er fuldt med fem egne brikker/.test(page)
+    && /er spærret af modstanderen/.test(page));
+  tjek('og linjen viser grunden',
+    /Felt \$\{lukket\[1\]\} er \$\{lukket\[2\]\}/.test(page));
   tjek('en hændelse overtager linjen og falder tilbage igen',
     /meldeUr = setTimeout\(\(\) => \{ meldeUr = null; visStatus\(\);/.test(page));
   tjek('og den stående tekst overskriver ikke en hændelse',

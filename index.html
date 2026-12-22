@@ -1085,6 +1085,16 @@ function startTurn(state, player) {
 
 // ---------------------------------------------------------------- feltregler
 
+/* Hvorfor kan man ikke slå ind? Fem egne brikker lukker feltet lige så
+ * effektivt som to af modstanderens, men det ser ikke sådan ud fra
+ * bordet. Beskeden skal sige hvilken af delene det er. */
+function hvorfor(state, player, field) {
+  const f = fieldState(state, player, field);
+  if (f.kind === 'egen') return `felt ${field} er fuldt med fem egne brikker`;
+  if (f.kind === 'spærret') return `felt ${field} er spærret af modstanderen`;
+  return `felt ${field} er optaget`;
+}
+
 function fieldState(state, player, field) {
   const p = state.points[phys(player, field)];
   if (p.count === 0) return { kind: 'tom', count: 0 };
@@ -1195,7 +1205,7 @@ function roll(state) {
       }
       // Dobbeltslaget kan ikke bruges, fordi feltet er spærret: kastet går tabt.
       t.barAttempts++;
-      log(state, `${player} slog dobbelt ${d1}, men felt ${d1} er spærret — kastet går tabt`);
+      log(state, `${player} slog dobbelt ${d1}, men ${hvorfor(state, player, d1)} — kastet går tabt`);
       return afterFailedBarRoll(state);
     }
     t.barAttempts++;
@@ -2061,7 +2071,12 @@ function meldNytILoggen() {
   // tur det er, hvem der begynder, og hvem der vandt, står dér.
   if (/Aisy Daisy/.test(linje)) return meld('Aisy Daisy!', true);
   if (/kan ikke bruge resten/.test(linje)) return meld('Kan ikke bruge alle træk');
-  if (/ingen indslag|er spærret — kastet går tabt/.test(linje)) return meld('Kan ikke slå ind');
+  // Hvorfor man ikke kunne slå ind, er det eneste sted hvor forskellen
+  // betyder noget: fem egne brikker lukker feltet lige så godt som to af
+  // modstanderens, men fra bordet ser det ud som om der er frit.
+  const lukket = /men felt (\d+) er (fuldt|spærret)/.exec(linje);
+  if (lukket) return meld(`Felt ${lukket[1]} er ${lukket[2]}`);
+  if (/ingen indslag/.test(linje)) return meld('Kan ikke slå ind');
   if (/alle tre forsøg/.test(linje)) return meld('Tre forsøg brugt');
   if (/slå om/.test(linje)) return meld('Lige mange øjne — slå om');
 }
