@@ -268,15 +268,15 @@ body {
    tilbage. Før havde brættet en fast højde ud fra brikstørrelsen: stående
    stod der en stor tom flade under det, og liggende blev knappen skubbet
    ud under skærmkanten. */
-#skaerm-spil { display: flex; flex-direction: column; gap: 24px; flex: 1; min-height: 0; }
+#skaerm-spil { display: flex; flex-direction: column; gap: 20px; flex: 1; min-height: 0; }
 /* Linjen over brættet er væk, så hele skærmens højde er brættets. Den
    står der stadig for skærmlæsere: hvis tur det er, og en kast-knap for
    den, der ikke kan trække terningerne med fingeren. */
 .bar {
   /* NB: ".bar { position: relative }" længere nede vinder over denne, så
      linjen ligger i flowet og tæller med som et flex-element. Derfor er
-     luften over brættet 16 px ramme + 24 px mellemrum. Bundmargenen på
-     -1 px æder dens egen højde, så det bliver præcis 40 px. */
+     luften over brættet 16 px ramme + 20 px mellemrum. Bundmargenen på
+     -1 px æder dens egen højde, så det bliver præcis 36 px. */
   position: absolute; width: 1px; height: 1px; margin: 0 0 -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
@@ -298,11 +298,11 @@ body {
    og teksten står midt i det. Mellemrummet på 18 px trækkes tilbage, så
    linjen ikke koster det to gange. */
 .status {
-  /* 40 px er præcis luften over brættet (16 px om rammen + 24 px mellemrum).
+  /* 36 px er præcis luften over brættet (16 px om rammen + 20 px mellemrum).
      Linjen fylder hele den luft, så teksten står midt i den. Den tager
      ikke højde for iPhonens hjemmeindikator: stregen er usynlig, til man
      rører den, og man rører ikke en tekst man kun læser. */
-  order: 9; flex: 0 0 40px; margin: -24px 0 0;
+  order: 9; flex: 0 0 36px; margin: -20px 0 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 11px; letter-spacing: .01em; color: var(--dæmpet);
   overflow: hidden; white-space: nowrap;

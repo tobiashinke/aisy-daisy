@@ -72,7 +72,7 @@ function tjek(navn, ok, ekstra) {
   tjek('brættet skubbes ikke op af hjemmeindikatoren',
     /body\.spiller \.wrap \{ padding-block-end: 0; \}/.test(page));
   tjek('og luften under brættet er den samme som over det',
-    /flex: 0 0 40px;/.test(page));
+    /flex: 0 0 36px;/.test(page));
   tjek('og den holder afstand til statuslinjen',
     /top: max\(56px, env\(safe-area-inset-top, 0px\) \+ 16px\);/.test(page));
   // Computeren skal ikke spille sin tur, mens man ikke kan se brættet
