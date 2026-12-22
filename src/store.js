@@ -100,6 +100,12 @@ function createRemoteStore({ kode, plads, start }) {
   let seq = start && typeof start.seq === 'number' ? start.seq : -1;
   let fejl = null;
   let ur = null;
+  /* Hver gang vi selv skriver til serveren, tæller denne op. En forespørgsel,
+   * der blev sendt FØR vores eget træk, kender ikke trækket — tog vi dens
+   * svar, ville brikken flyve tilbage på plads, og det gjorde den: svaret
+   * havde samme seq som før, og kun ældre seq blev kasseret. */
+  let skriveNr = 0;
+  let skriver = 0;
   const lyttere = new Set();
   const meld = () => lyttere.forEach((f) => f(game));
 
@@ -121,15 +127,38 @@ function createRemoteStore({ kode, plads, start }) {
   }
 
   async function hent() {
-    try { modtag(await API.hent(kode, plads)); }
-    catch (e) { fejl = e.message; meld(); }
+    if (skriver > 0) return;          // vores eget svar er på vej og er nyere
+    const nr = skriveNr;
+    try {
+      const data = await API.hent(kode, plads);
+      if (nr !== skriveNr || skriver > 0) return;   // vi har trukket imens
+      modtag(data);
+    } catch (e) { fejl = e.message; meld(); }
+  }
+
+  // Omkring en skrivning er serveren den eneste, der ved besked. Alt, der
+  // var undervejs imens, kasseres.
+  async function skriv(rute, krop) {
+    skriveNr++;
+    skriver++;
+    clearTimeout(ur);
+    try { modtag(await API.kald(rute, krop)); }
+    finally {
+      skriver--;
+      if (!skriver) planlæg();
+    }
   }
 
   // Spørg tit, mens man venter på den anden. Spørg sjældent, når man selv er i tur.
   function planlæg() {
     clearTimeout(ur);
     const skjult = typeof document !== 'undefined' && document.hidden;
-    const minTur = game && side && game.turn.player === side;
+    // Venter man på, at modstanderen melder sig, er det ikke ens tur i
+    // nogen brugbar forstand — og dét svar er det eneste, der betyder
+    // noget lige nu. Før blev det regnet som egen tur, så opretteren
+    // kunne sidde seks sekunder på venteskærmen, efter den anden var kommet.
+    const venterPåAnden = !navne || !navne.B;
+    const minTur = !venterPåAnden && game && side && game.turn.player === side;
     // Mens man venter på den anden, er pausen det, spillet føles som. Den
     // var på 2,2 sekunder, og et træk kunne altså stå stille så længe,
     // før man så det. Nu hvor uændrede svar ikke tegner brættet om,
@@ -152,7 +181,7 @@ function createRemoteStore({ kode, plads, start }) {
     async nytSpil() { return game; },   // online oprettes et nyt spil fra menuen
 
     async kast() {
-      try { modtag(await API.kald('kast', { kode, plads })); }
+      try { await skriv('kast', { kode, plads }); }
       catch (e) { fejl = e.message; meld(); }
       return game;
     },
@@ -169,7 +198,7 @@ function createRemoteStore({ kode, plads, start }) {
       try {
         if (game) { Engine.applyMove(game, m); vist = true; meld(); }
       } catch (e) { /* kan ikke vises i forvejen — så venter vi på serveren */ }
-      try { modtag(await API.kald('traek', { kode, plads, move: m })); }
+      try { await skriv('traek', { kode, plads, move: m }); }
       catch (e) {
         if (vist) game = før;        // serveren sagde nej — tilbage til før
         fejl = e.message;

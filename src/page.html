@@ -809,7 +809,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="bar__knap" id="online-tilbage" type="button">‹ Menu</button>
     </div>
     <h2 class="opsaet__titel">Online med venner</h2>
-    <p class="opsaet__under">Den ene starter spillet. Den anden skriver koden, de får.</p>
 
     <p class="spiller-som">Du spiller som <b id="mit-navn">Spiller 1</b>
       <button class="menu__link" type="button" id="skift-navn">Skift navn</button></p>
@@ -817,17 +816,18 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     <div class="to-veje">
       <div class="vej">
         <h3 class="vej__titel">Start et spil</h3>
-        <p class="vej__under">Du får en kode, du giver videre.</p>
-        <button class="act stor" id="btn-opret" type="button">Start et nyt spil</button>
+        <p class="vej__under">Du får en kode at give videre.</p>
+        <button class="act stor" id="btn-opret" type="button">Start spillet</button>
       </div>
       <div class="vej">
         <h3 class="vej__titel">Deltag i et spil</h3>
-        <p class="vej__under">Skriv koden, du har fået.</p>
-        <label class="felt">
-          <input id="kode-felt" type="text" maxlength="6" placeholder="K7M4PQ" autocapitalize="characters"
+        <!-- Feltet havde en kode som pladsholder, og den blev læst som
+             KODEN. Nu står der en etiket over feltet i stedet. -->
+        <label class="felt"><span>Koden du har fået</span>
+          <input id="kode-felt" type="text" maxlength="6" autocapitalize="characters"
                  autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Spilkode">
         </label>
-        <button class="act stor" id="btn-deltag" type="button">Deltag i spillet</button>
+        <button class="act stor" id="btn-deltag" type="button">Deltag</button>
       </div>
     </div>
 
@@ -839,7 +839,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <button class="bar__knap" id="venter-tilbage" type="button">‹ Menu</button>
     </div>
     <h2 class="opsaet__titel">Spillet er oprettet</h2>
-    <p class="opsaet__under">Giv koden til den, du vil spille mod. I behøver ikke være samme sted.</p>
+    <p class="opsaet__under">Giv koden til den, du skal spille mod.</p>
 
     <div class="kode" id="kode-vist">······</div>
 

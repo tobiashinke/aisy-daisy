@@ -8,7 +8,9 @@ module.exports = async (req, res) => {
     if (!kode || !plads) return svar(res, 400, { fejl: 'Der mangler kode eller plads.' });
     if (!move || typeof move !== 'object') return svar(res, 400, { fejl: 'Der mangler et træk.' });
 
-    const svar = await ændreSpil(String(kode), String(plads), (game) => {
+    // NB: må ikke hedde svar — det skygger for svar()-funktionen herover,
+    // og så fejler svaret, EFTER at trækket er skrevet i databasen.
+    const ud = await ændreSpil(String(kode), String(plads), (game) => {
       // applyMove tjekker selv, at trækket er blandt de lovlige.
       Engine.applyMove(game, {
         type: String(move.type),
@@ -18,6 +20,6 @@ module.exports = async (req, res) => {
       });
       return { slags: 'traek', data: { move } };
     });
-    svar(res, 200, svar);
+    svar(res, 200, ud);
   } catch (e) { svarFejl(res, e); }
 };

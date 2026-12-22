@@ -188,6 +188,52 @@ function ryddSvævende() {
   if (!låst) document.querySelectorAll('.piece--fly').forEach((e) => e.remove());
 }
 
+/* Brættet som det sidst blev tegnet. Modstanderens træk kommer fra
+ * serveren som en ny stilling, ikke som et træk, så forskellen må regnes
+ * ud her. Det kan ikke gøres på selve game-objektet: ved egne træk bliver
+ * det samme objekt rettet på stedet, så før og efter ville være ens. */
+let sidsteStilling = null;
+
+function stilling(g) {
+  if (!g) return null;
+  return {
+    felter: g.points.map((f) => ({ ejer: f.owner, antal: f.count })),
+    bar: { A: g.bar.A, B: g.bar.B },
+    venter: { A: g.waiting.A, B: g.waiting.B },
+    ude: { A: g.borne.A, B: g.borne.B },
+  };
+}
+
+/* Hvilken brik flyttede sig? Null, hvis det ikke var præcis én — så tegnes
+ * der bare om, og det er ærligere end at gætte på en animation. */
+function ændring(før, nu) {
+  if (!før || !nu) return null;
+  const tab = [], vind = [];
+  for (let i = 0; i < 24; i++) {
+    const a = før.felter[i], b = nu.felter[i];
+    if (a.ejer === b.ejer || !a.antal || !b.antal) {
+      const d = (b.antal || 0) - (a.antal || 0);
+      if (d === -1) tab.push({ sted: i, ejer: a.ejer });
+      else if (d === 1) vind.push({ sted: i, ejer: b.ejer, ramte: false });
+      else if (d !== 0) return null;
+    } else if (a.antal === 1 && b.antal === 1) {
+      vind.push({ sted: i, ejer: b.ejer, ramte: true });   // en brik blev slået hjem
+    } else return null;
+  }
+  for (const s of ['A', 'B']) {
+    if (nu.venter[s] === før.venter[s] - 1) tab.push({ sted: 'pulje', ejer: s });
+    else if (nu.venter[s] !== før.venter[s]) return null;
+    if (nu.bar[s] === før.bar[s] - 1) tab.push({ sted: 'pulje', ejer: s });
+    else if (nu.bar[s] > før.bar[s] + 1) return null;      // +1 er den, der blev slået hjem
+    if (nu.ude[s] === før.ude[s] + 1) vind.push({ sted: 'ude', ejer: s });
+    else if (nu.ude[s] !== før.ude[s]) return null;
+  }
+  if (tab.length !== 1 || vind.length !== 1 || tab[0].ejer !== vind[0].ejer) return null;
+  return { fra: tab[0].sted, til: vind[0].sted, ejer: vind[0].ejer, ramte: !!vind[0].ramte };
+}
+
+function punktEl(fys) { return document.querySelector(`.point[data-phys="${fys}"]`); }
+
 function tegn() {
   ryddSvævende();
   if (!låst && !hånd) sikrVisning(true);
@@ -350,6 +396,9 @@ function synligeTerninger(lag) {
   return lag.classList.contains('forsvinder') ? [] : [...lag.querySelectorAll('.d3')];
 }
 
+// Hvilket af modstanderens slag ligger på brættet lige nu
+let sidsteFremmedKast = null;
+
 function tegnTerninger() {
   const t = game.turn;
   const lag = el('dice');
@@ -397,6 +446,16 @@ function tegnTerninger() {
   while (lag.querySelectorAll('.d3').length > værdier.length) lag.querySelector('.d3').remove();
   while (lag.querySelectorAll('.d3').length < værdier.length) lag.appendChild(lavTerning());
 
+  /* Er det modstanderens slag, og er det et NYT slag? Terningerne er de
+   * samme elementer hele spillet igennem — de fik bare nye øjne, og så
+   * lignede det ikke et kast. Derfor ses der på selve slaget og ikke på,
+   * om der blev lavet nye terninger. */
+  const fremmedTur = tilstand === 'online' && !åbner && t.player !== visning;
+  const kastNøgle = åbner || !sidste ? null : t.player + ':' + t.rolls.length;
+  const nytFremmedKast = fremmedTur && kastNøgle && kastNøgle !== sidsteFremmedKast
+                         && !greb && !lag.classList.contains('uden-overgang');
+  sidsteFremmedKast = kastNøgle;
+
   lag.classList.toggle('kan', kanKaste());
 
   const rest = sidste && !åbner ? [...t.pending] : [];
@@ -411,10 +470,26 @@ function tegnTerninger() {
     d.classList.toggle('d3--B', ejere[i] === 'B');
     // Ved åbningen er det kun ens egen terning, man kan tage fat i
     d.classList.toggle('d3--fremmed', !åbning.afgjort && ejere[i] !== visning);
-
+    if (nytFremmedKast) kastInd(d, sted, v);
   });
 
   tegnTrækTilbage(sidste, t.pending.length);
+  sidsteStilling = stilling(game);
+}
+
+/* Terningen starter drejet og lidt oppe, og brættets egen overgang fører
+ * den på plads. Hverken opacity eller filter må røres: begge dele slår
+ * transform-style ud af kraft og flader kuben til en streg. */
+function kastInd(d, sted, v) {
+  d.style.left = (sted.x + (sted.x < 50 ? -7 : 7)) + '%';
+  d.style.top = Math.max(2, sted.y - 16) + '%';
+  d.style.transform = drej(v, (sted.vri || 0) + 540);
+  void d.offsetWidth;          // tegn startbilledet, før slutbilledet sættes
+  requestAnimationFrame(() => {
+    d.style.left = sted.x + '%';
+    d.style.top = sted.y + '%';
+    d.style.transform = drej(v, sted.vri || 0);
+  });
 }
 
 function tegnTrækTilbage(sidste, tilbage) {
@@ -587,6 +662,7 @@ function spilbar() {
 }
 
 function tapFelt(fys) {
+  valgtVedGreb = false;
   if (!spilbar()) return;
   const spiller = game.turn.player;
   const felt = Engine.fieldOf(spiller, fys);
@@ -607,10 +683,14 @@ function tapFelt(fys) {
 }
 
 function tapPulje(s) {
+  const netop = valgtVedGreb;
+  valgtVedGreb = false;
   if (!spilbar() || s !== game.turn.player) return;
   const træk = Engine.legalMoves(game);
   if (!træk.some((m) => m.type === 'enter' || m.type === 'reenter')) return;
-  valgt = valgt && valgt.slags === 'pulje' ? null : { slags: 'pulje' };
+  // Valgte grebet bunken lige nu, er dette samme tryk — så skal det ikke
+  // slås fra igen. Et nyt tryk bagefter fortryder som før.
+  valgt = valgt && valgt.slags === 'pulje' && !netop ? null : { slags: 'pulje' };
   tegn();
 }
 
@@ -629,6 +709,10 @@ function tapBakke(s) {
 
 let brikGreb = null;
 let netopFlyttet = false;   // så et slip ikke også tæller som et tryk
+/* Et tryk på bakken er to hændelser: pointerdown vælger bunken, og click
+ * kommer bagefter. Uden dette slog click valget fra igen, og så kunne man
+ * kun flytte en brik ud af bunken ved at trække den — et tryk gjorde intet. */
+let valgtVedGreb = false;
 
 function feltUnder(x, y) {
   const e = document.elementFromPoint(x, y);
@@ -743,6 +827,7 @@ function kobBrikker() {
     if (!kilde) return;
 
     valgt = kilde;
+    valgtVedGreb = true;
     tegn();
 
     const r = (øverst || vært).getBoundingClientRect();
@@ -779,6 +864,7 @@ function kobBrikker() {
     if (!g.flyttet) { tegn(); return; }
 
     netopFlyttet = true;
+    valgtVedGreb = false;
     setTimeout(() => { netopFlyttet = false; }, 0);
 
     const bud = målFor(e.clientX, e.clientY, lovligeTræk(g));
@@ -1681,20 +1767,37 @@ function åbneSpil(kode, plads, start) {
   clearTimeout(aiUr); aiUr = null;
   tilstand = 'online';
   store = createRemoteStore({ kode, plads, start });
-  store.lyt((g) => {
-    game = g;
-    if (!game) return;
-    åbning.afgjort = true;      // serveren har allerede valgt, hvem der begynder
-    spilIGang = true;
-    if (el('skaerm-venter').hidden === false && store.navne && store.navne.B) {
-      visSkærm('spil');         // modstanderen er kommet
-    }
-    sætNavne();
-    // Glider en brik lige nu, ville en optegning rive den ud af luften.
-    // Glidningen tegner selv om, når den er færdig.
-    if (!låst) tegn();
-  });
+  store.lyt(fraServeren);
+  /* Serveren sendte stillingen med i svaret, men den stod kun i butikken.
+   * Brættet viste derfor det FORRIGE spil — typisk et mod computeren —
+   * indtil det første svar fra pollingen kom, og man kunne nå at røre ved
+   * det. Derfor hentes den ind med det samme. */
+  fraServeren(store.game);
   store.start();
+}
+
+function fraServeren(g) {
+  if (!g) return;
+  // Hvad har modstanderen gjort siden sidste optegning?
+  const flyt = låst ? null : ændring(sidsteStilling, stilling(g));
+  game = g;
+  åbning.afgjort = true;        // serveren har allerede valgt, hvem der begynder
+  spilIGang = true;
+  if (el('skaerm-venter').hidden === false && store.navne && store.navne.B) {
+    visSkærm('spil');           // modstanderen er kommet
+  }
+  sætNavne();
+  // Glider en brik lige nu, ville en optegning rive den ud af luften.
+  // Glidningen tegner selv om, når den er færdig.
+  if (låst) return;
+  tegn();
+  // Egne træk glider allerede fra udfør(). Det er modstanderens, der
+  // manglede: hans brikker stod bare et nyt sted ved næste optegning.
+  if (flyt && store.minSide && flyt.ejer !== store.minSide()) {
+    const fraEl = typeof flyt.fra === 'number' ? punktEl(flyt.fra) : el('pool-' + flyt.ejer);
+    const tilEl = typeof flyt.til === 'number' ? punktEl(flyt.til) : el('off-' + flyt.ejer);
+    if (fraEl && tilEl) glid(fraEl.getBoundingClientRect(), tilEl, flyt.ejer, flyt.ramte);
+  }
 }
 
 function kopiérLink() {
@@ -1803,7 +1906,9 @@ el('venter-tilbage').addEventListener('click', () => visSkærm('menu'));
 el('btn-opret').addEventListener('click', opretSpil);
 el('btn-deltag').addEventListener('click', () => deltagISpil());
 el('btn-kopier').addEventListener('click', kopiérLink);
-el('kode-felt').addEventListener('keydown', (e) => { if (e.key === 'Enter') deltagISpil(); });
+el('kode-felt').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); deltagISpil(); }
+});
 el('btn-rules').addEventListener('click', () => visRegler(true));
 
 // ---------------------------------------------------------------- indstillinger
