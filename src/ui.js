@@ -589,6 +589,8 @@ const FORSØG = ['Første', 'Andet', 'Tredje'];
 
 function statusTekst() {
   if (game.winner) return navnFor(game.winner) + ' vandt';
+  // Uden forbindelse sker der ingenting, når man trykker. Sig det.
+  if (store.udenNet && store.udenNet()) return 'Ingen forbindelse — prøver igen';
   // På delt skærm skiftes man om at slå åbningsterningen, så dér skal der
   // stå hvem. Spiller man mod computeren eller online, slår man kun sin
   // egen, og så er der ingen at tage fejl af.

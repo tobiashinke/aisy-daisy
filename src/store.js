@@ -63,7 +63,11 @@ const API = {
     });
     let data = {};
     try { data = await svar.json(); } catch (e) { /* ikke JSON */ }
-    if (!svar.ok) throw new Error(data.fejl || 'Serveren svarede ikke som forventet.');
+    if (!svar.ok) {
+      const e = new Error(data.fejl || 'Serveren svarede ikke som forventet.');
+      e.fraServeren = true;      // serveren svarede — nettet er altså i orden
+      throw e;
+    }
     return data;
   },
 
@@ -106,6 +110,11 @@ function createRemoteStore({ kode, plads, start }) {
    * havde samme seq som før, og kun ældre seq blev kasseret. */
   let skriveNr = 0;
   let skriver = 0;
+  /* Mister telefonen nettet, rettede spillet sig selv, når det kom
+   * tilbage — men imens fik man intet at vide. Man trykkede, og der skete
+   * ingenting. Her skelnes der mellem "serveren sagde nej" og "jeg kunne
+   * slet ikke få fat i serveren". */
+  let udenNet = false;
   const lyttere = new Set();
   const meld = () => lyttere.forEach((f) => f(game));
 
@@ -132,18 +141,27 @@ function createRemoteStore({ kode, plads, start }) {
     try {
       const data = await API.hent(kode, plads);
       if (nr !== skriveNr || skriver > 0) return;   // vi har trukket imens
+      if (udenNet) { udenNet = false; meld(); }     // forbindelsen er tilbage
       modtag(data);
-    } catch (e) { fejl = e.message; meld(); }
+    } catch (e) { noterFejl(e); }
   }
 
   // Omkring en skrivning er serveren den eneste, der ved besked. Alt, der
   // var undervejs imens, kasseres.
+  function noterFejl(e) {
+    udenNet = !e.fraServeren;
+    fejl = e.message;
+    meld();
+  }
+
   async function skriv(rute, krop) {
     skriveNr++;
     skriver++;
     clearTimeout(ur);
-    try { modtag(await API.kald(rute, krop)); }
-    finally {
+    try {
+      modtag(await API.kald(rute, krop));
+      if (udenNet) { udenNet = false; meld(); }
+    } finally {
       skriver--;
       if (!skriver) planlæg();
     }
@@ -172,6 +190,7 @@ function createRemoteStore({ kode, plads, start }) {
     kode,
     get game() { return game; },
     get fejl() { return fejl; },
+    udenNet() { return udenNet; },
     get navne() { return navne; },
     get venter() { return !navne || !navne.B; },   // modstanderen er ikke kommet endnu
 
@@ -182,7 +201,7 @@ function createRemoteStore({ kode, plads, start }) {
 
     async kast() {
       try { await skriv('kast', { kode, plads }); }
-      catch (e) { fejl = e.message; meld(); }
+      catch (e) { noterFejl(e); }
       return game;
     },
 
