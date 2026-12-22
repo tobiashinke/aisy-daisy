@@ -215,8 +215,8 @@ function tjek(navn, ok, ekstra) {
     /lige mange/i.test(w.eval('game.log[game.log.length - 1] || ""')),
     w.eval('game.log[game.log.length - 1] || "(intet)"'));
   tjek('beskeden kom på skærmen',
-    /lige mange/i.test(d.getElementById('melding').textContent),
-    d.getElementById('melding').textContent);
+    /lige mange/i.test(d.getElementById('status-tekst').textContent),
+    d.getElementById('status-tekst').textContent);
   tjek('ingen starter fundet ved uafgjort', !w.eval('åbning.afgjort'));
   tjek('og opgøret begynder forfra hos spiller 1', w.eval('åbning.kaster') === 'A',
     w.eval('åbning.kaster'));
@@ -387,16 +387,13 @@ function tjek(navn, ok, ekstra) {
   tjek('ringen om bakken viser turen hele spillet',
     /\.tray\.er-tur \{[^}]*border-color: var\(--accent\)/.test(page));
 
-  // Beskeden kommer kun, når noget sker — den står ikke hele tiden.
-  // Den ligger oven på brættet, så den ikke koster højde.
-  tjek('pillen ligger oven på brættet og koster ingen højde',
-    /\.melding \{[^}]*position: absolute/.test(page));
-  tjek('der er ingen stående udgave af pillen', !/melding--rolig/.test(page));
-  tjek('pillen forsvinder igen af sig selv',
-    /meldeUr = setTimeout\(\(\) => \{ meldeUr = null; m\.hidden = true;/.test(page));
-  // Turen står i linjen under brættet, så pillen skal ikke også sige den
-  tjek('pillen melder ikke turen — det gør linjen',
-    !/function meldTurskifte/.test(page));
+  // Alt hvad spillet siger, står ét sted: linjen under brættet. To steder
+  // at kigge var ét for meget.
+  tjek('der er kun ét sted, spillet siger noget', !/class="melding"/.test(page));
+  tjek('en hændelse overtager linjen og falder tilbage igen',
+    /meldeUr = setTimeout\(\(\) => \{ meldeUr = null; visStatus\(\);/.test(page));
+  tjek('og den stående tekst overskriver ikke en hændelse',
+    /if \(!linje \|\| meldeUr\) return;/.test(page));
   tjek('computeren hedder computeren, ikke "Computer 1"',
     /function navnFor\(p\) \{ return erAI\(p\) \? 'Computeren'/.test(page));
 

@@ -441,22 +441,27 @@ function tegnTrækTilbage(sidste, tilbage) {
 let sidsteLog = 0;
 let meldeUr = null;
 
+/* Alt hvad spillet siger, står ét sted: linjen under brættet. Sker der
+ * noget, overtager det linjen et par sekunder, og så falder den tilbage
+ * til hvis tur det er. To steder at kigge var ét for meget. */
 function meld(tekst, stor) {
-  const m = el('melding');
-  m.textContent = tekst;
-  m.className = 'melding' + (stor ? ' stor' : '');
-  m.hidden = false;
+  const linje = el('status'), felt = el('status-tekst');
+  if (!felt) return;
+  felt.textContent = tekst;
+  linje.className = 'status' + (stor ? ' status--stor' : '');
+  linje.hidden = false;
   clearTimeout(meldeUr);
-  meldeUr = setTimeout(() => { meldeUr = null; m.hidden = true; }, stor ? 2600 : 2000);
+  meldeUr = setTimeout(() => { meldeUr = null; visStatus(); }, stor ? 2600 : 2000);
 }
 
 /* Den lave linje under brættet. Prikken er den vigtigste del: på delt
  * skærm kan man ellers ikke se, hvilken farve man selv spiller med. */
 function visStatus() {
   const linje = el('status'), tekst = el('status-tekst');
-  if (!linje) return;
+  if (!linje || meldeUr) return;      // en hændelse har linjen lige nu
   if (!game) { linje.hidden = true; return; }
   tekst.textContent = statusTekst();
+  linje.className = 'status';
   linje.hidden = !tekst.textContent;
 }
 
@@ -649,11 +654,14 @@ function målFor(x, y, træk, vært) {
   // det imod fra hele brættet, også fra udgangspunktet.
   if (vært && bud[0].afstand > 0
       && afstandTilFelt(p, vært.getBoundingClientRect()) === 0) return null;
-  const str = (brikGreb ? brikGreb.str : 24);
-  // Ét lovligt felt må gerne tage imod på lang afstand — felterne er
-  // smallere end en fingerspids. Men ikke fra hele brættet: så kan man
-  // slippe et stykke væk og fortryde.
-  const grænse = bud.length === 1 && påBrættet(p) ? str * 6 : str * 2.4;
+  // Hvor langt fra feltet må man slippe? Feltets egen bredde er det
+  // eneste mål, der giver mening. Før var grænsen målt i brikbredder og
+  // rakte flere felter væk: slap man en brik tre felter fra målet, røg
+  // den derhen alligevel. Slipper man længere væk end ét felt, har man
+  // ikke sigtet på det, og brikken går tilbage.
+  const etFelt = document.querySelector('.point');
+  const bredde = etFelt ? etFelt.getBoundingClientRect().width : 28;
+  const grænse = Math.max(26, bredde * 0.9);
   return bud[0].afstand <= grænse ? bud[0] : null;
 }
 
@@ -1435,8 +1443,8 @@ function vurder(m, spiller) {
 }
 
 /* Hvor længe computeren venter, så man kan nå at se, hvad den gør. */
-const AI_FØR_KAST = 800;      // efter turen er gået videre, før den slår
-const AI_MELLEM_TRÆK = 1000;  // 600 ms glidning + 400 ms til at nå at se det
+const AI_FØR_KAST = 1100;     // efter turen er gået videre, før den slår
+const AI_MELLEM_TRÆK = 1600;  // 600 ms glidning + 1 s til at nå at se den lande
 
 function planlægAI() {
   if (aiUr || låst || game.winner) return;
