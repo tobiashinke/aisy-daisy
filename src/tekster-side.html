@@ -16,6 +16,7 @@
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0e1013; --flade: #191c21; --ink: #f1f3f5; --dæmpet: #9aa1ac; --linje: #2b3038; --fejl: #f08a74; }
 }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -47,6 +48,30 @@ summary small { margin-left: auto; font-weight: 400; font-size: 14px; color: var
 .tilbage { border: 0; background: none; padding: 0; font-size: 14px; color: inherit; text-decoration: underline; text-underline-offset: 3px; flex: none; }
 .rettet textarea { border-color: var(--accent); }
 .obs { margin: 4px 0 0; font-size: 14px; color: var(--fejl); }
+/* Reglerne: en lille bjælke og teksten under, som den ser ud i spillet */
+.rig { border: 1px solid var(--linje); border-radius: 12px; background: var(--flade); }
+.rettet .rig { border-color: var(--accent); }
+.vaerktoej {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px;
+  background: var(--flade); border-bottom: 1px solid var(--linje); border-radius: 12px 12px 0 0;
+}
+.vaerktoej button {
+  min-height: 36px; min-width: 36px; padding: 4px 12px; border: 0; border-radius: 8px;
+  background: none; font-size: 14px; font-weight: 600;
+}
+.vaerktoej button:hover { background: var(--bg); }
+.vaerktoej button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.vaerktoej button:disabled { opacity: .35; }
+.vaerktoej .skel { width: 1px; background: var(--linje); margin: 4px; }
+.papir { padding: 4px 20px 24px; min-height: 200px; outline: none; overflow-wrap: anywhere; }
+.papir h3 { font-size: 16px; font-weight: 800; margin: 24px 0 8px; letter-spacing: -0.015em; }
+.papir h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--dæmpet); margin: 16px 0 4px; }
+.papir p, .papir li { font-size: 14.5px; }
+.papir p { margin: 12px 0; }
+.papir em { color: var(--dæmpet); }
+.papir table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0; }
+.papir th, .papir td { text-align: left; padding: 8px; border-bottom: 1px solid var(--linje); vertical-align: top; }
+.papir th { color: var(--dæmpet); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 .bund {
   position: fixed; left: 0; right: 0; bottom: 0; background: var(--flade); border-top: 1px solid var(--linje);
   padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px));
@@ -66,13 +91,14 @@ summary small { margin-left: auto; font-weight: 400; font-size: 14px; color: var
     <p class="obs" id="laas-fejl" role="alert" hidden></p>
   </form>
   <div id="indhold" hidden>
-    <p class="intro">Ret en tekst, og tryk Gem. Den nye tekst vises, næste gang spillet åbnes. Ord i krøllede parenteser, som {navn}, sætter spillet selv ind. Skriv **to stjerner** om det, der skal være fed.</p>
+    <p class="intro">Ret en tekst, og tryk Gem. Den nye tekst vises, næste gang spillet åbnes. Ord i krøllede parenteser, som {navn}, sætter spillet selv ind. Skriv **to stjerner** om det, der skal være fed. Reglerne nederst rettes som i et tekstprogram.</p>
     <input id="soeg" type="search" placeholder="Søg i teksterne" aria-label="Søg i teksterne" style="margin-bottom:24px">
     <div id="grupper"></div>
     <p class="intro" id="intet" hidden>Ingen tekster passer.</p>
   </div>
 </main>
 <div class="bund" id="bund" hidden><div><span id="status" role="status"></span><button class="knap" id="gem" type="button" disabled>Gem</button></div></div>
+<script>/*RIGTEKST*/</script>
 <script>
 const LISTE = /*LISTE*/;
 const el = (id) => document.getElementById(id);
@@ -98,10 +124,12 @@ const pæn = (s) => s.replace(/\s+/g, ' ').trim();
 const huller = (s) => (s.match(/\{[a-zæøå]+\}/gi) || []);
 const højde = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
 
+const værdi = (k) => (felt[k].rig ? rigSomTekst(felt[k].rig.innerHTML) : pæn(felt[k].ind.value));
+
 // Rettelserne, som de står i felterne nu
 function egne() {
   const ud = {};
-  for (const k in felt) { const v = pæn(felt[k].ind.value); if (v && v !== std[k]) ud[k] = v; }
+  for (const k in felt) { const v = værdi(k); if (v && v !== std[k]) ud[k] = v; }
   return ud;
 }
 
@@ -112,10 +140,10 @@ function antalÆndret() {
 
 function opdater(besked) {
   for (const k in felt) {
-    const f = felt[k], v = pæn(f.ind.value);
+    const f = felt[k], v = værdi(k);
     f.boks.classList.toggle('rettet', !!v && v !== std[k]);
     f.tilbage.hidden = v === std[k];
-    const mangler = v ? huller(std[k]).filter((h) => !v.includes(h)) : [];
+    const mangler = v && !f.rig ? huller(std[k]).filter((h) => !v.includes(h)) : [];
     f.obs.hidden = !mangler.length;
     f.obs.textContent = mangler.length ? `${mangler.join(' og ')} mangler, så det bliver ikke vist.` : '';
   }
@@ -128,6 +156,113 @@ function opdater(besked) {
   el('status').textContent = besked || (n ? (n === 1 ? '1 ændring er ikke gemt' : `${n} ændringer er ikke gemt`) : 'Alt er gemt');
 }
 
+/* Reglerne rettes, som i et tekstprogram. Browseren kan selv det meste; her
+ * er kun knapperne, og alt renses, før det gemmes. */
+function bygRegler(k, hvor, html) {
+  // Rettelser fra dengang, hvert stykke havde sit eget felt, skal med over
+  const kladde = document.createElement('div');
+  kladde.innerHTML = html;                      // vores egen tekst, bygget ind i siden
+  let gamle = 0;
+  kladde.querySelectorAll('[data-t]').forEach((e) => {
+    const egen = gemt[e.dataset.t];
+    if (!egen) return;
+    gamle++;
+    e.textContent = '';
+    egen.split(/\*\*(.+?)\*\*/).forEach((del, i) => {
+      if (!del) return;
+      const n = i % 2 ? document.createElement('b') : document.createTextNode(del);
+      if (i % 2) n.textContent = del;
+      e.append(n);
+    });
+  });
+  std[k] = rigSomTekst(html);
+  for (const g in gemt) if (/^regler\.\d+$/.test(g) && g !== 'regler.001') delete gemt[g];
+  if (gemt[k]) gemt[k] = rigSomTekst(gemt[k]);
+  else if (gamle) gemt[k] = rigSomTekst(kladde.innerHTML);
+
+  const boks = document.createElement('div');
+  const top = document.createElement('div'); top.className = 'navn';
+  const mærke = document.createElement('span'); mærke.textContent = hvor; mærke.id = 'n-' + k;
+  const tilbage = document.createElement('button');
+  tilbage.type = 'button'; tilbage.className = 'tilbage'; tilbage.textContent = 'Brug de oprindelige';
+  const ramme = document.createElement('div'); ramme.className = 'rig';
+  const bar = document.createElement('div'); bar.className = 'vaerktoej';
+  bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Formatering');
+  const rig = document.createElement('div');
+  rig.className = 'papir'; rig.contentEditable = 'true'; rig.id = 'f-' + k;
+  rig.setAttribute('role', 'textbox'); rig.setAttribute('aria-multiline', 'true'); rig.setAttribute('aria-labelledby', 'n-' + k);
+  const obs = document.createElement('p'); obs.className = 'obs'; obs.hidden = true;
+  const sæt = (h) => rig.replaceChildren(rensRig(h));
+  sæt(gemt[k] || std[k]);
+
+  const her = (valg) => {
+    const s = getSelection();
+    if (!s.rangeCount || !rig.contains(s.anchorNode)) return null;
+    const n = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement;
+    const e = n.closest(valg);
+    return e && rig.contains(e) && e !== rig ? e : null;
+  };
+  const gør = (navn, værdi) => { rig.focus(); document.execCommand('styleWithCSS', false, false); document.execCommand(navn, false, værdi); };
+  const markør = (celle) => { const s = getSelection(), o = document.createRange(); o.selectNodeContents(celle); o.collapse(true); s.removeAllRanges(); s.addRange(o); };
+  const knapper = [
+    ['Overskrift', () => gør('formatBlock', her('h3') ? 'p' : 'h3'), () => her('h3'), 'blok'],
+    ['Lille overskrift', () => gør('formatBlock', her('h4') ? 'p' : 'h4'), () => her('h4'), 'blok'],
+    null,
+    ['Fed', () => gør('bold'), () => her('b, strong')],
+    ['Kursiv', () => gør('italic'), () => her('em, i')],
+    null,
+    ['Punkter', () => gør('insertUnorderedList'), () => her('ul'), 'blok'],
+    ['Tal', () => gør('insertOrderedList'), () => her('ol'), 'blok'],
+    null,
+    ['Ny række', () => {
+      const r = her('tr'), ny = document.createElement('tr');
+      [...r.children].forEach(() => { const c = document.createElement('td'); c.append(document.createElement('br')); ny.append(c); });
+      r.after(ny); markør(ny.firstChild);
+    }, null, 'tabel'],
+    ['Slet række', () => {
+      const r = her('tr'), t = r.closest('table'), næste = r.nextElementSibling || r.previousElementSibling;
+      r.remove();
+      if (næste) markør(næste.firstElementChild); else t.remove();
+    }, null, 'tabel'],
+  ];
+  const tegnBar = [];
+  knapper.forEach((v) => {
+    if (!v) { const s = document.createElement('span'); s.className = 'skel'; bar.append(s); return; }
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = v[0];
+    if (v[0] === 'Fed') b.style.fontWeight = '800';
+    if (v[0] === 'Kursiv') b.style.fontStyle = 'italic';
+    b.addEventListener('pointerdown', (e) => e.preventDefault());   // markeringen i teksten skal blive stående
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', () => { v[1](); frisk(); opdater(); });
+    tegnBar.push(() => {
+      const tabel = !!her('table');
+      b.disabled = v[3] === 'tabel' ? !tabel : v[3] === 'blok' ? tabel : false;
+      if (v[2]) b.setAttribute('aria-pressed', String(!!v[2]()));
+    });
+    bar.append(b);
+  });
+  const frisk = () => tegnBar.forEach((f) => f());
+  document.addEventListener('selectionchange', frisk);
+  frisk();
+
+  document.execCommand('defaultParagraphSeparator', false, 'p');
+  rig.addEventListener('input', () => opdater());
+  rig.addEventListener('paste', (e) => {
+    e.preventDefault();
+    const h = e.clipboardData.getData('text/html');
+    if (h) document.execCommand('insertHTML', false, rigSomTekst(h));
+    else document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+  });
+  rig.addEventListener('drop', (e) => e.preventDefault());
+  tilbage.addEventListener('click', () => { sæt(std[k]); opdater(); });
+  top.append(mærke, tilbage);
+  ramme.append(bar, rig);
+  boks.append(top, ramme, obs);
+  felt[k] = { rig, boks, tilbage, obs };
+  return boks;
+}
+
 function byg() {
   LISTE.forEach(([titel, felter]) => {
     const d = document.createElement('details');
@@ -136,6 +271,7 @@ function byg() {
     const g = document.createElement('div');
     g.className = 'felter';
     felter.forEach(([k, hvor, tekst]) => {
+      if (k === 'regler') return g.append(bygRegler(k, hvor, tekst));
       std[k] = tekst;
       const boks = document.createElement('div');
       const top = document.createElement('div'); top.className = 'navn';
@@ -166,7 +302,8 @@ el('soeg').addEventListener('input', () => {
   document.querySelectorAll('details').forEach((d) => {
     let her = 0;
     d.querySelectorAll('.felter > div').forEach((b) => {
-      const med = !q || (b.querySelector('textarea').value + ' ' + b.querySelector('label').textContent).toLowerCase().includes(q);
+      const ind = b.querySelector('textarea');
+      const med = !q || `${ind ? ind.value : b.textContent} ${b.querySelector('.navn').textContent}`.toLowerCase().includes(q);
       b.hidden = !med; her += med;
     });
     d.hidden = !her; d.open = !!q && her > 0;

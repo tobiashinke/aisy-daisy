@@ -13,6 +13,12 @@ const STANDARD = require('../lib/tekst-standard.json');
 const FINGERAFTRYK = 'd2cc606518cbe091168f61e2dc857786e9552d07650737e3fd529bdd2b7901a4';
 const RÆKKE = 'TEKSTER';
 const LÆNGST = 2000;
+const LÆNGSTE_REGLER = 40000;
+
+/* Reglerne er formateret tekst. Kun de få kendte mærker slipper igennem, og
+ * uden attributter. Siderne renser også selv, før de viser den. */
+const MÆRKE = /^<\/?(h3|h4|p|b|em|ul|ol|li|table|tr|th|td|br)>$/;
+const rensRig = (v) => v.replace(/<[^>]*>?/g, (m) => (MÆRKE.test(m) ? m : ''));
 
 const passer = (kode) => crypto.timingSafeEqual(
   crypto.createHash('sha256').update(String(kode || '')).digest(), Buffer.from(FINGERAFTRYK, 'hex'));
@@ -39,7 +45,8 @@ module.exports = async (req, res) => {
     const rene = {};
     for (const [k, v] of Object.entries(tekster || {})) {
       if (!Object.hasOwn(STANDARD, k) || typeof v !== 'string') continue;
-      const t = v.replace(/\s+/g, ' ').trim().slice(0, LÆNGST);
+      if (k === 'regler' && v.length > LÆNGSTE_REGLER) throw fejl(413, 'Reglerne er for lange.');
+      const t = k === 'regler' ? rensRig(v).trim() : v.replace(/\s+/g, ' ').trim().slice(0, LÆNGST);
       if (t && t !== STANDARD[k]) rene[k] = t;
     }
     const række = await hent();

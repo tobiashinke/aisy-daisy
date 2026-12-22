@@ -72,6 +72,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 body.spiller { overflow: hidden; touch-action: none; }
 /* Reglerne er tekst og skal både kunne markeres og rulles */
 .sheet, .sheet * { touch-action: auto; }
+/* Ellers puster iPhone teksten i reglerne op, når telefonen ligger ned */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .sheet__body, input, textarea { -webkit-user-select: text; user-select: text; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -434,7 +436,7 @@ body.spiller .wrap { padding-block-end: 0; }
 
 .brik-i-haand { position: fixed; z-index: 68; pointer-events: none; transform: scale(1.2); transition: none; }
 
-/* ophøjningen i midten: her ligger de brikker, der er slået ud */
+/* ophøjningen i midten. Den er kun til at se på */
 .ridge {
   appearance: none; font: inherit; color: inherit;
   background: var(--bro); border: 0; margin: 0; padding: 5px 3px;
@@ -444,16 +446,9 @@ body.spiller .wrap { padding-block-end: 0; }
   display: flex; flex-direction: column; gap: 3px; align-items: stretch;
   justify-content: flex-start; min-width: 0; cursor: default;
 }
-.row--op .ridge { justify-content: flex-end; }
-.ridge:not(:disabled) { cursor: pointer; }
-.ridge__pieces { display: flex; flex-direction: column; gap: 2px; align-items: center; flex: 1; justify-content: flex-start; }
-.row--op .ridge__pieces { justify-content: flex-end; }
-.row--op .ridge__pieces { flex-direction: column-reverse; }
-.ridge.is-target { box-shadow: inset 0 0 0 2px var(--accent); }
 /* Feltet, brikken ville lande på, hvis man slap nu */
 .point.er-naermest .point__glow { opacity: 1; transform: scale(1.12); }
 .point.er-naermest .prik { transform: scale(1.9); }
-.ridge.er-naermest { box-shadow: inset 0 0 0 3px var(--accent); }
 
 /* Brikkernes retning følger holderens form, ikke omvendt.
    Bred skærm: holderen er høj og smal, så brikkerne ligger fladt i en stak.
@@ -481,11 +476,15 @@ body.spiller .wrap { padding-block-end: 0; }
   flex: 1; min-height: 30px;
 }
 .tray.is-source { border-color: var(--accent); }
-/* Ringen om ens egen bakke er beskeden om, hvis tur det er. Den sad før
-   kun, når bakken kunne bruges — altså kun i indslagsfasen. */
+/* Ringen siger, at der ligger brikker, som skal ind på brættet. Gul i
+   starten, rød når alle har været inde, og en er slået hjem. */
 .tray.er-tur { border-color: var(--accent); }
 .tray.is-selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .tray.is-hit { border-color: var(--rød); }
+.tray.is-hit.is-selected { box-shadow: inset 0 0 0 1px var(--rød); }
+/* En brik, der slås ud, skal tilbage hertil */
+.tray.is-target { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 3px rgba(233, 160, 35, .35); }
+.tray.er-naermest { background: color-mix(in srgb, var(--accent) 35%, var(--holder)); }
 
 /* ---------------------------------------------------------------- terningerne */
 /* Perspektivet sidder på den enkelte terning, ikke på laget. Ellers
@@ -1057,7 +1056,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <h2 data-t="regler.001">Spilleregler</h2>
       <button class="sheet__kryds" id="btn-close" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
-    <div class="sheet__body">
+    <div class="sheet__body" id="regler">
       <p><em data-t="regler.002">Et familiespil for to</em></p>
 
       <h3 data-t="regler.003">1. Om spillet</h3>
@@ -1112,7 +1111,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <h4 data-t="regler.046">Fase 3: Udslag</h4>
       <p data-t="regler.047">Udslaget begynder først, når alle 15 brikker står i sidste sektion.</p>
       <p data-t="regler.048">I den fjerde og sidste sektion kan brikker ikke længere flyttes – de kan kun slås ud. Spred derfor dine brikker, inden de kommer ind.</p>
-      <p data-t="regler.049">En brik slås ud, når terningens værdi passer <b>præcist</b> til dens felt. Højere værdier kan ikke bruges.</p>
+      <p data-t="regler.049">En brik slås ud, når terningens værdi passer <b>præcist</b> til dens felt. Højere værdier kan ikke bruges. Træk brikken tilbage til bakken ved siden af brættet.</p>
       <p data-t="regler.050">Sidste sektion tælles fra udgangen og tilbage – spejlvendt af indslaget: feltet nærmest udgangen slås ud med en 1'er, det fjerneste med en 6'er.</p>
 
       <h3 data-t="regler.051">6. Kampen om felterne</h3>
@@ -1174,5 +1173,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 
 <script>/*ENGINE*/</script>
 <script>/*STORE*/</script>
+<script>/*RIGTEKST*/</script>
 <script>/*TEKSTER*/</script>
 <script>/*UI*/</script>

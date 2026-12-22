@@ -436,8 +436,6 @@ function tjek(navn, ok, ekstra) {
   const side = sideITur();
   tjek('spillerens egen indslagssektion ligger nederst',
     nederstFelter()[0] === (side === 'A' ? 0 : 23), `side ${side}, felt ${nederstFelter()[0]}`);
-  tjek('spillerens egen udslagsbakke ligger øverst',
-    d.querySelectorAll('.row')[0].querySelector('.ridge').id === 'off-' + side);
   tjek('spillerens egen bunke ligger nederst',
     d.querySelector('.rail').lastElementChild.id === 'pool-' + side);
 
@@ -475,8 +473,8 @@ function tjek(navn, ok, ekstra) {
   // Turen vises af ringen om ens egen bakke og af linjen nederst.
   // Terningerne skal IKKE lyse op.
   tjek('terningerne lyser ikke op', !/@keyframes kalder/.test(page));
-  tjek('ringen om bakken viser turen hele spillet',
-    /\.tray\.er-tur \{[^}]*border-color: var\(--accent\)/.test(page));
+  tjek('ringen vises kun, når der er brikker, der skal ind',
+    /const skalInd = s === spiller && igang && !game\.winner && udenfor > 0;/.test(page));
 
   // Alt hvad spillet siger, står ét sted: linjen under brættet. To steder
   // at kigge var ét for meget.
@@ -697,6 +695,32 @@ function tjek(navn, ok, ekstra) {
     }
   }
 
+  console.log('\nStartfeltet');
+  // Bygger en stilling uden om terningerne
+  const stil = (js) => w.eval(`clearTimeout(aiUr); låst = false; valgt = null; store.nytSpil({ starts: 'A' });
+    åbning.afgjort = true; åbning.vises = false; ${js}; visning = 'A'; anvendVisning(); tegn(); clearTimeout(aiUr);`);
+  const egen = () => d.getElementById('pool-A');
+  const har = (k) => egen().classList.contains(k);
+  const sæt19 = "game.waiting.A = 0; game.points[19] = { owner: 'A', count: 5 }; game.points[20] = { owner: 'A', count: 5 };";
+  stil('');
+  tjek('gul ring, mens man slår ind', har('er-tur') && !har('is-hit') && !d.getElementById('pool-B').classList.contains('er-tur'));
+  stil(sæt19 + "game.points[0] = { owner: 'A', count: 5 };");
+  tjek('ingen ring, når alle er inde', !har('er-tur') && !har('is-hit'));
+  stil(sæt19 + "game.points[0] = { owner: 'A', count: 4 }; game.bar.A = 1;");
+  tjek('rød ring, når en brik er slået hjem', har('is-hit'));
+  stil("game.waiting.A = 3; game.bar.A = 1;");
+  tjek('gul, så længe nogle aldrig har været inde', har('er-tur') && !har('is-hit'));
+  stil(sæt19 + "game.borne.A = 5; game.turn.stage = 'moving'; game.turn.pending = [4, 5];");
+  tjek('udslåede brikker ligger i startfeltet, uden ring', egen().querySelectorAll('.kant').length === 5
+    && !har('er-tur') && !har('is-target') && !d.querySelector('.ridge .kant'));
+  w.eval('tapFelt(20)');
+  tjek('startfeltet lyser op, når en brik kan slås ud', har('is-target') && !egen().disabled);
+  egen().click();
+  await vent(900);
+  tjek('og et tryk på det slår brikken ud', w.eval('game.borne.A') === 6 && egen().querySelectorAll('.kant').length === 6);
+  await w.eval("startSpil('hotseat')");
+  w.eval("åbning.afgjort = true; tegn()");
+
   console.log('\nVinderen');
   w.eval("clearTimeout(aiUr); game.winner = 'A'; NAVNE.A = 'Mia'; tegn()");
   await vent(800);
@@ -722,6 +746,16 @@ function tjek(navn, ok, ekstra) {
   d.getElementById('luk-ja').click();
   await vent(500);
   tjek('og så er det væk', !vis('sheet-luk') && !vis('fortsaet'));
+
+  console.log('\nReglerne som formateret tekst');
+  tjek('telefonen må ikke puste teksten op', /html \{ -webkit-text-size-adjust: 100%/.test(page));
+  const reglerFør = d.getElementById('regler').textContent;
+  w.eval(`brugTekster({ regler: '<h3 onclick="x()">Ny</h3><p>En <b>fed</b><script>window.HUL=1<\\/script> <a href="javascript:x()">linje</a><img src=x onerror="window.HUL=1"></p><div>To<ul><li>Punkt</li></ul></div>' })`);
+  await vent(60);
+  tjek('kun kendte mærker kommer med', d.getElementById('regler').innerHTML
+    === '<h3>Ny</h3><p>En <b>fed</b> linje</p><p>To</p><ul><li>Punkt</li></ul>' && !w.HUL, d.getElementById('regler').innerHTML);
+  w.eval('brugTekster({})');
+  tjek('og de oprindelige kan hentes igen', d.getElementById('regler').textContent === reglerFør);
 
   console.log('\nEgne tekster');
   w.eval("brugTekster({ 'menu.vs': 'Mod <b>robotten</b>', 'regler.005': '**Målet:** Kom først.', 'vinder.titel': 'Hurra for {navn}!' })");

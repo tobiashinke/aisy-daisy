@@ -152,6 +152,14 @@ const oprindelig = new Map();       // så en slettet rettelse kan rulles tilbag
 
 function brugTekster(egne) {
   TEKST_EGNE = egne && typeof egne === 'object' ? egne : {};
+  // Reglerne er ét stykke formateret tekst. Er de ikke rettet, bruges sidens egne
+  const regler = document.getElementById('regler');
+  if (regler) {
+    if (!oprindelig.has(regler)) oprindelig.set(regler, regler.innerHTML);
+    if (TEKST_EGNE.regler) regler.replaceChildren(rensRig(TEKST_EGNE.regler));
+    else if (regler.dataset.rettet) regler.innerHTML = oprindelig.get(regler);
+    regler.dataset.rettet = TEKST_EGNE.regler ? 'ja' : '';
+  }
   document.querySelectorAll('[data-t]').forEach((e) => {
     if (!oprindelig.has(e)) oprindelig.set(e, e.innerHTML);
     const egen = TEKST_EGNE[e.dataset.t];

@@ -89,6 +89,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 body.spiller { overflow: hidden; touch-action: none; }
 /* Reglerne er tekst og skal både kunne markeres og rulles */
 .sheet, .sheet * { touch-action: auto; }
+/* Ellers puster iPhone teksten i reglerne op, når telefonen ligger ned */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .sheet__body, input, textarea { -webkit-user-select: text; user-select: text; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -451,7 +453,7 @@ body.spiller .wrap { padding-block-end: 0; }
 
 .brik-i-haand { position: fixed; z-index: 68; pointer-events: none; transform: scale(1.2); transition: none; }
 
-/* ophøjningen i midten: her ligger de brikker, der er slået ud */
+/* ophøjningen i midten. Den er kun til at se på */
 .ridge {
   appearance: none; font: inherit; color: inherit;
   background: var(--bro); border: 0; margin: 0; padding: 5px 3px;
@@ -461,16 +463,9 @@ body.spiller .wrap { padding-block-end: 0; }
   display: flex; flex-direction: column; gap: 3px; align-items: stretch;
   justify-content: flex-start; min-width: 0; cursor: default;
 }
-.row--op .ridge { justify-content: flex-end; }
-.ridge:not(:disabled) { cursor: pointer; }
-.ridge__pieces { display: flex; flex-direction: column; gap: 2px; align-items: center; flex: 1; justify-content: flex-start; }
-.row--op .ridge__pieces { justify-content: flex-end; }
-.row--op .ridge__pieces { flex-direction: column-reverse; }
-.ridge.is-target { box-shadow: inset 0 0 0 2px var(--accent); }
 /* Feltet, brikken ville lande på, hvis man slap nu */
 .point.er-naermest .point__glow { opacity: 1; transform: scale(1.12); }
 .point.er-naermest .prik { transform: scale(1.9); }
-.ridge.er-naermest { box-shadow: inset 0 0 0 3px var(--accent); }
 
 /* Brikkernes retning følger holderens form, ikke omvendt.
    Bred skærm: holderen er høj og smal, så brikkerne ligger fladt i en stak.
@@ -498,11 +493,15 @@ body.spiller .wrap { padding-block-end: 0; }
   flex: 1; min-height: 30px;
 }
 .tray.is-source { border-color: var(--accent); }
-/* Ringen om ens egen bakke er beskeden om, hvis tur det er. Den sad før
-   kun, når bakken kunne bruges — altså kun i indslagsfasen. */
+/* Ringen siger, at der ligger brikker, som skal ind på brættet. Gul i
+   starten, rød når alle har været inde, og en er slået hjem. */
 .tray.er-tur { border-color: var(--accent); }
 .tray.is-selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .tray.is-hit { border-color: var(--rød); }
+.tray.is-hit.is-selected { box-shadow: inset 0 0 0 1px var(--rød); }
+/* En brik, der slås ud, skal tilbage hertil */
+.tray.is-target { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 3px rgba(233, 160, 35, .35); }
+.tray.er-naermest { background: color-mix(in srgb, var(--accent) 35%, var(--holder)); }
 
 /* ---------------------------------------------------------------- terningerne */
 /* Perspektivet sidder på den enkelte terning, ikke på laget. Ellers
@@ -1074,7 +1073,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <h2 data-t="regler.001">Spilleregler</h2>
       <button class="sheet__kryds" id="btn-close" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
-    <div class="sheet__body">
+    <div class="sheet__body" id="regler">
       <p><em data-t="regler.002">Et familiespil for to</em></p>
 
       <h3 data-t="regler.003">1. Om spillet</h3>
@@ -1129,7 +1128,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       <h4 data-t="regler.046">Fase 3: Udslag</h4>
       <p data-t="regler.047">Udslaget begynder først, når alle 15 brikker står i sidste sektion.</p>
       <p data-t="regler.048">I den fjerde og sidste sektion kan brikker ikke længere flyttes – de kan kun slås ud. Spred derfor dine brikker, inden de kommer ind.</p>
-      <p data-t="regler.049">En brik slås ud, når terningens værdi passer <b>præcist</b> til dens felt. Højere værdier kan ikke bruges.</p>
+      <p data-t="regler.049">En brik slås ud, når terningens værdi passer <b>præcist</b> til dens felt. Højere værdier kan ikke bruges. Træk brikken tilbage til bakken ved siden af brættet.</p>
       <p data-t="regler.050">Sidste sektion tælles fra udgangen og tilbage – spejlvendt af indslaget: feltet nærmest udgangen slås ud med en 1'er, det fjerneste med en 6'er.</p>
 
       <h3 data-t="regler.051">6. Kampen om felterne</h3>
@@ -1917,6 +1916,60 @@ function createRemoteStore({ kode, plads, start }) {
 if (typeof module !== 'undefined') module.exports = { createLocalStore, createRemoteStore, API };
 if (typeof window !== 'undefined') Object.assign(window, { createLocalStore, createRemoteStore, API });
 </script>
+<script>/* Formateret tekst med få, kendte dele: overskrifter, afsnit, fed, kursiv,
+ * lister og tabeller. Alt bygges op forfra uden attributter, så hverken
+ * indsat tekst fra Word eller noget ondsindet kan slippe med ind. Bruges
+ * både i spillet og på siden, hvor teksterne rettes. */
+const RIGE = { H3: 'h3', H4: 'h4', P: 'p', B: 'b', EM: 'em', UL: 'ul', OL: 'ol', LI: 'li',
+  TABLE: 'table', TR: 'tr', TH: 'th', TD: 'td', BR: 'br',
+  H1: 'h3', H2: 'h3', H5: 'h4', H6: 'h4', STRONG: 'b', I: 'em', DIV: 'p' };
+const BLOKKE = /^(H3|H4|P|UL|OL|TABLE)$/;
+const VÆK = /^(SCRIPT|STYLE|TEMPLATE|TITLE|HEAD|SVG|MATH|IFRAME|OBJECT)$/i;
+
+function rensRig(html) {
+  const kilde = new DOMParser().parseFromString(html, 'text/html').body;
+  const kopi = (fra, til) => fra.childNodes.forEach((n) => {
+    if (n.nodeType === 3) { til.appendChild(document.createTextNode(n.data.replace(/\s+/g, ' '))); return; }
+    if (n.nodeType !== 1 || VÆK.test(n.tagName)) return;
+    const navn = RIGE[n.tagName];
+    if (!navn) return kopi(n, til);          // ukendt: behold teksten, smid pakken væk
+    const ny = document.createElement(navn);
+    kopi(n, ny);
+    til.appendChild(ny);
+  });
+  const rå = document.createElement('div');
+  kopi(kilde, rå);
+
+  // Yderst må der kun ligge hele blokke. En liste inde i et afsnit løftes ud.
+  const ud = document.createDocumentFragment();
+  const læg = (noder) => {
+    let p = null;
+    noder.forEach((n) => {
+      if (n.nodeType === 1 && BLOKKE.test(n.tagName)) {
+        p = null;
+        if (n.tagName === 'P' && [...n.childNodes].some((b) => b.nodeType === 1 && BLOKKE.test(b.tagName))) læg([...n.childNodes]);
+        else ud.appendChild(n);
+        return;
+      }
+      if (!p) { if (!n.textContent.trim()) return; p = document.createElement('p'); ud.appendChild(p); }
+      p.appendChild(n);
+    });
+  };
+  læg([...rå.childNodes]);
+  // Tomme afsnit er bare luft, og afstanden sætter spillet selv
+  [...ud.children].forEach((e) => { if (!e.textContent.trim()) e.remove(); });
+  return ud;
+}
+
+// Den samme tekst giver altid den samme streng, så to udgaver kan sammenlignes
+function rigSomTekst(html) {
+  const d = document.createElement('div');
+  d.appendChild(rensRig(html));
+  return d.innerHTML.replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ')
+    .replace(/<\/?tbody>/g, '')
+    .replace(/ ?(<\/?(?:h3|h4|p|ul|ol|li|table|tr|th|td)>) ?/g, '$1').trim();
+}
+</script>
 <script>/* Alle tekster i spillet, samlet ét sted.
  *
  * Hver linje: nøgle, hvor teksten står, og den oprindelige tekst. Det i
@@ -2071,6 +2124,14 @@ const oprindelig = new Map();       // så en slettet rettelse kan rulles tilbag
 
 function brugTekster(egne) {
   TEKST_EGNE = egne && typeof egne === 'object' ? egne : {};
+  // Reglerne er ét stykke formateret tekst. Er de ikke rettet, bruges sidens egne
+  const regler = document.getElementById('regler');
+  if (regler) {
+    if (!oprindelig.has(regler)) oprindelig.set(regler, regler.innerHTML);
+    if (TEKST_EGNE.regler) regler.replaceChildren(rensRig(TEKST_EGNE.regler));
+    else if (regler.dataset.rettet) regler.innerHTML = oprindelig.get(regler);
+    regler.dataset.rettet = TEKST_EGNE.regler ? 'ja' : '';
+  }
   document.querySelectorAll('[data-t]').forEach((e) => {
     if (!oprindelig.has(e)) oprindelig.set(e, e.innerHTML);
     const egen = TEKST_EGNE[e.dataset.t];
@@ -2140,19 +2201,14 @@ function sætNavne() {
 // ------------------------------------------------------------------ opbygning
 
 function byggBræt() {
-  const lav = (fysiske, retning, bakkeId) => {
+  const lav = (fysiske, retning) => {
     const række = document.createElement('div');
     række.className = 'row row--' + retning;
     fysiske.forEach((f, i) => {
       if (i === 6) {
-        const bakke = document.createElement('button');
-        bakke.className = 'ridge';
-        bakke.id = bakkeId;
-        bakke.type = 'button';
-        bakke.innerHTML = '<span class="ridge__label"></span><span class="ridge__pieces"></span>';
-        // id'et skifter, når brættet vender — så det læses ved klikket, ikke her
-        bakke.addEventListener('click', () => tapBakke(bakke.id.slice(-1)));
-        række.appendChild(bakke);
+        const bro = document.createElement('div');
+        bro.className = 'ridge';
+        række.appendChild(bro);
       }
       const p = document.createElement('button');
       p.className = 'point point--' + retning + (i % 2 ? ' point--alt' : '');
@@ -2165,8 +2221,8 @@ function byggBræt() {
     });
     return række;
   };
-  el('top-row').replaceWith(lav(øverstRække, 'ned', 'off-A'));
-  el('bottom-row').replaceWith(lav(nederstRække, 'op', 'off-B'));
+  el('top-row').replaceWith(lav(øverstRække, 'ned'));
+  el('bottom-row').replaceWith(lav(nederstRække, 'op'));
   const rækker = document.querySelectorAll('.row');
   rækker[0].id = 'top-row';
   rækker[1].id = 'bottom-row';
@@ -2174,7 +2230,7 @@ function byggBræt() {
 
 // ------------------------------------------------------------------ perspektiv
 /* Hver skærm viser brættet fra sin egen spillers side: ens egen indslags-
- * sektion nederst, ens egen udslagsbakke øverst, ens egen bunke forneden.
+ * sektion nederst og ens egen bunke ved siden af den.
  *
  * På en delt skærm vender pladen, når turen går videre: der sidder to
  * mennesker ved den samme enhed, og hver af dem skal se sin egen bane
@@ -2210,9 +2266,6 @@ function anvendVisning() {
       delete felter[j].dataset.stak;   // feltet står for et andet punkt nu
     });
   });
-  // Udslagsbakken hører til den række, hvor spillerens sidste sektion ligger
-  rækker[0].querySelector('.ridge').id = 'off-' + visning;
-  rækker[1].querySelector('.ridge').id = 'off-' + Engine.other(visning);
   // Den ventende bunke ligger ved ens egen indslagssektion, altså nederst
   const skinne = document.querySelector('.rail');
   skinne.appendChild(el('pool-' + Engine.other(visning)));
@@ -2406,24 +2459,23 @@ function tegn() {
     p.disabled = !(kanVælges.has(felt) || erMål || (valgt && valgt.slags === 'felt' && valgt.felt === felt));
   });
 
-  // De ventende brikker i skinnen, og de udslåede på ophøjningen
+  // Bakkerne i skinnen: de brikker, der mangler at komme ind, og de brikker,
+  // der er slået ud igen. De kommer tilbage samme sted, de kom fra.
   for (const s of ['A', 'B']) {
     const pulje = el('pool-' + s);
     const udenfor = game.waiting[s] + game.bar[s];
     pulje.setAttribute('aria-label',
-      `${NAVNE[s]}: ${udenfor} brikker udenfor` + (game.bar[s] ? `, heraf ${game.bar[s]} slået hjem` : ''));
-    pulje.querySelector('.tray__pieces').innerHTML = kantBrikker(udenfor, s, game.bar[s]);
-    pulje.classList.toggle('is-hit', game.bar[s] > 0);
+      `${NAVNE[s]}: ${udenfor} brikker udenfor` + (game.bar[s] ? `, heraf ${game.bar[s]} slået hjem` : '')
+      + (game.borne[s] ? `, ${game.borne[s]} af 15 slået ud` : ''));
+    pulje.querySelector('.tray__pieces').innerHTML = kantBrikker(game.borne[s] + udenfor, s, game.bar[s]);
+    // Ringen vises, når man selv er ved og har brikker, der skal ind
+    const skalInd = s === spiller && igang && !game.winner && udenfor > 0;
+    pulje.classList.toggle('er-tur', skalInd);
+    pulje.classList.toggle('is-hit', skalInd && game.waiting[s] === 0);
+    pulje.classList.toggle('is-target', !!målUdslag && s === spiller);
     pulje.classList.toggle('is-source', s === spiller && puljeKanVælges && !valgt);
-    pulje.classList.toggle('er-tur', s === spiller && igang && !game.winner);
     pulje.classList.toggle('is-selected', s === spiller && !!valgt && valgt.slags === 'pulje');
-    pulje.disabled = !(s === spiller && (puljeKanVælges || (valgt && valgt.slags === 'pulje')));
-
-    const bakke = el('off-' + s);
-    bakke.querySelector('.ridge__pieces').innerHTML = kantBrikker(game.borne[s], s);
-    bakke.title = `${NAVNE[s]}: ${game.borne[s]} af 15 slået ud`;
-    bakke.classList.toggle('is-target', !!målUdslag && s === spiller);
-    bakke.disabled = !(målUdslag && s === spiller);
+    pulje.disabled = !(s === spiller && (puljeKanVælges || målUdslag || (valgt && valgt.slags === 'pulje')));
   }
 
   // Før åbningskastet er der ingen tur endnu. På delt skærm slår de to
@@ -2816,18 +2868,15 @@ function tapPulje(s) {
   valgtVedGreb = false;
   if (!spilbar() || s !== game.turn.player) return;
   const træk = Engine.legalMoves(game);
+  // Er der valgt en brik, som kan slås ud, er bakken dér, den skal hen
+  const ud = valgt && valgt.slags === 'felt'
+    && træk.find((x) => x.type === 'bearoff' && x.from === valgt.felt);
+  if (ud) return udfør(ud);
   if (!træk.some((m) => m.type === 'enter' || m.type === 'reenter')) return;
   // Valgte grebet bunken lige nu, er dette samme tryk — så skal det ikke
   // slås fra igen. Et nyt tryk bagefter fortryder som før.
   valgt = valgt && valgt.slags === 'pulje' && !netop ? null : { slags: 'pulje' };
   tegn();
-}
-
-function tapBakke(s) {
-  if (!spilbar() || s !== game.turn.player) return;
-  if (!valgt || valgt.slags !== 'felt') return;
-  const m = Engine.legalMoves(game).find((x) => x.type === 'bearoff' && x.from === valgt.felt);
-  if (m) udfør(m);
 }
 
 /* Brikken løftes, når man holder den, og følger fingeren. Udgangsfeltet
@@ -2845,7 +2894,7 @@ let valgtVedGreb = false;
 
 function feltUnder(x, y) {
   const e = document.elementFromPoint(x, y);
-  return e ? e.closest('.point, .ridge') : null;
+  return e ? e.closest('.point, .tray') : null;
 }
 
 /* Man sigter med den brik, man kan SE. Den svæver et stykke over
@@ -2892,7 +2941,7 @@ function målFor(x, y, træk) {
   let bedst = null;
   for (const m of træk) {
     const e = m.type === 'bearoff'
-      ? el('off-' + spiller)
+      ? el('pool-' + spiller)
       : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
     if (!e) continue;
     const r = e.getBoundingClientRect();
@@ -2964,7 +3013,8 @@ function kobBrikker() {
      * der hænger — ikke et træk, der ikke er lovligt. Den løftes, falder
      * tilbage, og linjen under brættet siger hvorfor. En brik uden træk
      * løftes på præcis samme måde som en, der kan rykke. */
-    if (pulje && pulje.id === 'pool-' + spiller && pulje.querySelector('.kant')) {
+    if (pulje && pulje.id === 'pool-' + spiller
+        && game.waiting[spiller] + game.bar[spiller] > 0) {   // de udslåede er færdige
       const kanInd = træk.some((m) => m.type === 'enter' || m.type === 'reenter');
       kilde = { slags: 'pulje', uden: !kanInd };
       øverst = pulje.querySelector('.kant:last-of-type');
@@ -3065,7 +3115,7 @@ async function udfør(m, slipPunkt) {
   const vis = () => {
     tegn();
     const tilEl = m.type === 'bearoff'
-      ? el('off-' + spiller)
+      ? el('pool-' + spiller)
       : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
     glid(fraRect, tilEl, spiller);
   };
@@ -3089,7 +3139,7 @@ function glid(fraRect, tilEl, spiller) {
   const fraFinger = fraRect.width === 0;
   const dæmpet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (dæmpet) return;
-  const brik = tilEl.querySelector('.piece:last-of-type') || tilEl.querySelector('.borne:last-of-type');
+  const brik = tilEl.querySelector('.piece:last-of-type') || [...tilEl.querySelectorAll('.kant:not(.kant--hjem)')].pop();
   const tilRect = (brik || tilEl).getBoundingClientRect();
   const fly = document.createElement('span');
   fly.className = 'piece piece--' + spiller + ' piece--fly';
@@ -4229,7 +4279,7 @@ function anvend(g) {
   // manglede: hans brikker stod bare et nyt sted ved næste optegning.
   if (flyt && flyt.ejer !== store.minSide()) {
     const fraEl = typeof flyt.fra === 'number' ? punktEl(flyt.fra) : el('pool-' + flyt.ejer);
-    const tilEl = typeof flyt.til === 'number' ? punktEl(flyt.til) : el('off-' + flyt.ejer);
+    const tilEl = typeof flyt.til === 'number' ? punktEl(flyt.til) : el('pool-' + flyt.ejer);
     if (fraEl && tilEl) glid(fraEl.getBoundingClientRect(), tilEl, flyt.ejer);
   }
 }

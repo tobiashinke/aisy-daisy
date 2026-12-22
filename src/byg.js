@@ -11,6 +11,7 @@ const fs = require('fs');
 let p = fs.readFileSync('page.html', 'utf8');
 p = p.replace('/*ENGINE*/', () => fs.readFileSync('engine.js', 'utf8'))
      .replace('/*STORE*/', () => fs.readFileSync('store.js', 'utf8'))
+     .replace('/*RIGTEKST*/', () => fs.readFileSync('rigtekst.js', 'utf8'))
      .replace('/*TEKSTER*/', () => fs.readFileSync('tekster.js', 'utf8'))
      .replace('/*UI*/',    () => fs.readFileSync('ui.js', 'utf8'));
 
@@ -20,28 +21,31 @@ p = p.replace('/*ENGINE*/', () => fs.readFileSync('engine.js', 'utf8'))
 const { TEKSTGRUPPER } = require('./tekster.js');
 const ren = (h) => h.replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '');
 const kendte = new Map(TEKSTGRUPPER.flatMap(([, f]) => f.map(([k, , std]) => [k, std])));
-const HVOR = { h2: 'Overskrift', h3: 'Overskrift', h4: 'Lille overskrift', p: 'Afsnit', em: 'Afsnit', li: 'Punkt', th: 'Tabel, overskrift', td: 'Tabel' };
-const afsnit = [];
+const regler = {};      // stykkerne hver for sig: rettelser fra før reglerne blev ét felt
 for (const m of p.matchAll(/<(\w+)([^>]*?) data-t="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)) {
-  const [, tag, , nøgle, indhold] = m;
+  const [, , , nøgle, indhold] = m;
   const tekst = ren(indhold);
   if (!nøgle.startsWith('regler.')) {
     if (kendte.get(nøgle) !== tekst) throw new Error(`${nøgle}: "${tekst}" passer ikke med tekster.js`);
     continue;
   }
-  if (tag === 'h2') afsnit.push(['Spilleregler', []]);
-  if (tag === 'h3') afsnit.push([`Regler: ${tekst.replace(/^\d+\. /, '')}`, []]);
-  afsnit[afsnit.length - 1][1].push([nøgle, HVOR[tag], tekst]);
+  regler[nøgle] = tekst;
 }
-const liste = [...TEKSTGRUPPER, ...afsnit];
+// Selve reglerne rettes som ét stykke formateret tekst
+const rig = /<div class="sheet__body" id="regler">([\s\S]*?)\n    <\/div>/.exec(p)[1].replace(/\s+/g, ' ').trim();
+const liste = [...TEKSTGRUPPER, ['Spilleregler', [
+  ['regler.001', 'Overskrift', regler['regler.001']],
+  ['regler', 'Reglerne', rig],
+]]];
 const nøgler = liste.flatMap(([, f]) => f.map(([k]) => k));
 if (new Set(nøgler).size !== nøgler.length) throw new Error('to tekster har samme nøgle');
 for (const m of fs.readFileSync('ui.js', 'utf8').matchAll(/\bT\('([^']+)'[,)]/g)) {
   if (!kendte.has(m[1])) throw new Error('ukendt tekst: ' + m[1]);
 }
-const standard = Object.fromEntries(liste.flatMap(([, f]) => f.map(([k, , std]) => [k, std])));
+const standard = { ...regler, ...Object.fromEntries(liste.flatMap(([, f]) => f.map(([k, , std]) => [k, std]))) };
 fs.writeFileSync('tekst-standard.json', JSON.stringify(standard, null, 1) + '\n');
 fs.writeFileSync('tekster.html', fs.readFileSync('tekster-side.html', 'utf8')
+  .replace('/*RIGTEKST*/', () => fs.readFileSync('rigtekst.js', 'utf8'))
   .replace('/*LISTE*/', () => JSON.stringify(liste).replace(/</g, '\\u003c')));
 console.log('tekster:', nøgler.length);
 

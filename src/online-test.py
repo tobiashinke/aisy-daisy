@@ -64,7 +64,7 @@ def træk(p):
     p.evaluate("() => { window.eval('valgt = null'); window.eval('tegn()'); }")
     p.wait_for_timeout(120)
     kilde = '#pool-' + m['spiller'] if m['fra'] is None else '.point[data-phys="%d"]' % m['fra']
-    mål = '#off-' + m['spiller'] if m['type'] == 'bearoff' else '.point[data-phys="%d"]' % m['til']
+    mål = '#pool-' + m['spiller'] if m['type'] == 'bearoff' else '.point[data-phys="%d"]' % m['til']
     try:
         p.click(kilde, force=True)
         p.wait_for_timeout(250)

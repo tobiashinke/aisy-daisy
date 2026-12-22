@@ -54,19 +54,14 @@ function sætNavne() {
 // ------------------------------------------------------------------ opbygning
 
 function byggBræt() {
-  const lav = (fysiske, retning, bakkeId) => {
+  const lav = (fysiske, retning) => {
     const række = document.createElement('div');
     række.className = 'row row--' + retning;
     fysiske.forEach((f, i) => {
       if (i === 6) {
-        const bakke = document.createElement('button');
-        bakke.className = 'ridge';
-        bakke.id = bakkeId;
-        bakke.type = 'button';
-        bakke.innerHTML = '<span class="ridge__label"></span><span class="ridge__pieces"></span>';
-        // id'et skifter, når brættet vender — så det læses ved klikket, ikke her
-        bakke.addEventListener('click', () => tapBakke(bakke.id.slice(-1)));
-        række.appendChild(bakke);
+        const bro = document.createElement('div');
+        bro.className = 'ridge';
+        række.appendChild(bro);
       }
       const p = document.createElement('button');
       p.className = 'point point--' + retning + (i % 2 ? ' point--alt' : '');
@@ -79,8 +74,8 @@ function byggBræt() {
     });
     return række;
   };
-  el('top-row').replaceWith(lav(øverstRække, 'ned', 'off-A'));
-  el('bottom-row').replaceWith(lav(nederstRække, 'op', 'off-B'));
+  el('top-row').replaceWith(lav(øverstRække, 'ned'));
+  el('bottom-row').replaceWith(lav(nederstRække, 'op'));
   const rækker = document.querySelectorAll('.row');
   rækker[0].id = 'top-row';
   rækker[1].id = 'bottom-row';
@@ -88,7 +83,7 @@ function byggBræt() {
 
 // ------------------------------------------------------------------ perspektiv
 /* Hver skærm viser brættet fra sin egen spillers side: ens egen indslags-
- * sektion nederst, ens egen udslagsbakke øverst, ens egen bunke forneden.
+ * sektion nederst og ens egen bunke ved siden af den.
  *
  * På en delt skærm vender pladen, når turen går videre: der sidder to
  * mennesker ved den samme enhed, og hver af dem skal se sin egen bane
@@ -124,9 +119,6 @@ function anvendVisning() {
       delete felter[j].dataset.stak;   // feltet står for et andet punkt nu
     });
   });
-  // Udslagsbakken hører til den række, hvor spillerens sidste sektion ligger
-  rækker[0].querySelector('.ridge').id = 'off-' + visning;
-  rækker[1].querySelector('.ridge').id = 'off-' + Engine.other(visning);
   // Den ventende bunke ligger ved ens egen indslagssektion, altså nederst
   const skinne = document.querySelector('.rail');
   skinne.appendChild(el('pool-' + Engine.other(visning)));
@@ -320,24 +312,23 @@ function tegn() {
     p.disabled = !(kanVælges.has(felt) || erMål || (valgt && valgt.slags === 'felt' && valgt.felt === felt));
   });
 
-  // De ventende brikker i skinnen, og de udslåede på ophøjningen
+  // Bakkerne i skinnen: de brikker, der mangler at komme ind, og de brikker,
+  // der er slået ud igen. De kommer tilbage samme sted, de kom fra.
   for (const s of ['A', 'B']) {
     const pulje = el('pool-' + s);
     const udenfor = game.waiting[s] + game.bar[s];
     pulje.setAttribute('aria-label',
-      `${NAVNE[s]}: ${udenfor} brikker udenfor` + (game.bar[s] ? `, heraf ${game.bar[s]} slået hjem` : ''));
-    pulje.querySelector('.tray__pieces').innerHTML = kantBrikker(udenfor, s, game.bar[s]);
-    pulje.classList.toggle('is-hit', game.bar[s] > 0);
+      `${NAVNE[s]}: ${udenfor} brikker udenfor` + (game.bar[s] ? `, heraf ${game.bar[s]} slået hjem` : '')
+      + (game.borne[s] ? `, ${game.borne[s]} af 15 slået ud` : ''));
+    pulje.querySelector('.tray__pieces').innerHTML = kantBrikker(game.borne[s] + udenfor, s, game.bar[s]);
+    // Ringen vises, når man selv er ved og har brikker, der skal ind
+    const skalInd = s === spiller && igang && !game.winner && udenfor > 0;
+    pulje.classList.toggle('er-tur', skalInd);
+    pulje.classList.toggle('is-hit', skalInd && game.waiting[s] === 0);
+    pulje.classList.toggle('is-target', !!målUdslag && s === spiller);
     pulje.classList.toggle('is-source', s === spiller && puljeKanVælges && !valgt);
-    pulje.classList.toggle('er-tur', s === spiller && igang && !game.winner);
     pulje.classList.toggle('is-selected', s === spiller && !!valgt && valgt.slags === 'pulje');
-    pulje.disabled = !(s === spiller && (puljeKanVælges || (valgt && valgt.slags === 'pulje')));
-
-    const bakke = el('off-' + s);
-    bakke.querySelector('.ridge__pieces').innerHTML = kantBrikker(game.borne[s], s);
-    bakke.title = `${NAVNE[s]}: ${game.borne[s]} af 15 slået ud`;
-    bakke.classList.toggle('is-target', !!målUdslag && s === spiller);
-    bakke.disabled = !(målUdslag && s === spiller);
+    pulje.disabled = !(s === spiller && (puljeKanVælges || målUdslag || (valgt && valgt.slags === 'pulje')));
   }
 
   // Før åbningskastet er der ingen tur endnu. På delt skærm slår de to
@@ -730,18 +721,15 @@ function tapPulje(s) {
   valgtVedGreb = false;
   if (!spilbar() || s !== game.turn.player) return;
   const træk = Engine.legalMoves(game);
+  // Er der valgt en brik, som kan slås ud, er bakken dér, den skal hen
+  const ud = valgt && valgt.slags === 'felt'
+    && træk.find((x) => x.type === 'bearoff' && x.from === valgt.felt);
+  if (ud) return udfør(ud);
   if (!træk.some((m) => m.type === 'enter' || m.type === 'reenter')) return;
   // Valgte grebet bunken lige nu, er dette samme tryk — så skal det ikke
   // slås fra igen. Et nyt tryk bagefter fortryder som før.
   valgt = valgt && valgt.slags === 'pulje' && !netop ? null : { slags: 'pulje' };
   tegn();
-}
-
-function tapBakke(s) {
-  if (!spilbar() || s !== game.turn.player) return;
-  if (!valgt || valgt.slags !== 'felt') return;
-  const m = Engine.legalMoves(game).find((x) => x.type === 'bearoff' && x.from === valgt.felt);
-  if (m) udfør(m);
 }
 
 /* Brikken løftes, når man holder den, og følger fingeren. Udgangsfeltet
@@ -759,7 +747,7 @@ let valgtVedGreb = false;
 
 function feltUnder(x, y) {
   const e = document.elementFromPoint(x, y);
-  return e ? e.closest('.point, .ridge') : null;
+  return e ? e.closest('.point, .tray') : null;
 }
 
 /* Man sigter med den brik, man kan SE. Den svæver et stykke over
@@ -806,7 +794,7 @@ function målFor(x, y, træk) {
   let bedst = null;
   for (const m of træk) {
     const e = m.type === 'bearoff'
-      ? el('off-' + spiller)
+      ? el('pool-' + spiller)
       : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
     if (!e) continue;
     const r = e.getBoundingClientRect();
@@ -878,7 +866,8 @@ function kobBrikker() {
      * der hænger — ikke et træk, der ikke er lovligt. Den løftes, falder
      * tilbage, og linjen under brættet siger hvorfor. En brik uden træk
      * løftes på præcis samme måde som en, der kan rykke. */
-    if (pulje && pulje.id === 'pool-' + spiller && pulje.querySelector('.kant')) {
+    if (pulje && pulje.id === 'pool-' + spiller
+        && game.waiting[spiller] + game.bar[spiller] > 0) {   // de udslåede er færdige
       const kanInd = træk.some((m) => m.type === 'enter' || m.type === 'reenter');
       kilde = { slags: 'pulje', uden: !kanInd };
       øverst = pulje.querySelector('.kant:last-of-type');
@@ -979,7 +968,7 @@ async function udfør(m, slipPunkt) {
   const vis = () => {
     tegn();
     const tilEl = m.type === 'bearoff'
-      ? el('off-' + spiller)
+      ? el('pool-' + spiller)
       : document.querySelector(`.point[data-phys="${Engine.phys(spiller, m.to)}"]`);
     glid(fraRect, tilEl, spiller);
   };
@@ -1003,7 +992,7 @@ function glid(fraRect, tilEl, spiller) {
   const fraFinger = fraRect.width === 0;
   const dæmpet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (dæmpet) return;
-  const brik = tilEl.querySelector('.piece:last-of-type') || tilEl.querySelector('.borne:last-of-type');
+  const brik = tilEl.querySelector('.piece:last-of-type') || [...tilEl.querySelectorAll('.kant:not(.kant--hjem)')].pop();
   const tilRect = (brik || tilEl).getBoundingClientRect();
   const fly = document.createElement('span');
   fly.className = 'piece piece--' + spiller + ' piece--fly';
@@ -2143,7 +2132,7 @@ function anvend(g) {
   // manglede: hans brikker stod bare et nyt sted ved næste optegning.
   if (flyt && flyt.ejer !== store.minSide()) {
     const fraEl = typeof flyt.fra === 'number' ? punktEl(flyt.fra) : el('pool-' + flyt.ejer);
-    const tilEl = typeof flyt.til === 'number' ? punktEl(flyt.til) : el('off-' + flyt.ejer);
+    const tilEl = typeof flyt.til === 'number' ? punktEl(flyt.til) : el('pool-' + flyt.ejer);
     if (fraEl && tilEl) glid(fraEl.getBoundingClientRect(), tilEl, flyt.ejer);
   }
 }
