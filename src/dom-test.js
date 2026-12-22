@@ -99,18 +99,14 @@ function tjek(navn, ok, ekstra) {
   d.getElementById('btn-online').click();
   await vent(80);
   tjek('opsætningsskærmen vises', vis('skaerm-online'));
-  // Navnet står i indstillingerne, ikke her. Skærmen siger bare hvem man
-  // spiller som, og de to veje skal se lige vigtige ud.
-  tjek('skærmen siger, hvem man spiller som', !!d.getElementById('mit-navn'));
-  tjek('og man kan skifte navn derfra', !!d.getElementById('skift-navn'));
+  // Navnet står i indstillingerne, ikke her. Første skærm er to valg og
+  // ikke andet; koden skrives først på den næste.
+  tjek('navnet står ikke på onlineskærmen', !d.getElementById('mit-navn'));
   tjek('der er intet navnefelt at udfylde først', !d.getElementById('navn-felt'));
-  tjek('der er et kodefelt', !!d.getElementById('kode-felt'));
-  tjek('de to veje står side om side og har hver sin overskrift',
-    d.querySelectorAll('.to-veje .vej').length === 2
-    && d.querySelectorAll('.to-veje .vej__titel').length === 2);
-  tjek('deltag-knappen er lige så fremhævet som opret',
-    d.getElementById('btn-deltag').className === d.getElementById('btn-opret').className,
-    d.getElementById('btn-deltag').className + ' / ' + d.getElementById('btn-opret').className);
+  tjek('første skærm er bare opret eller deltag',
+    !!d.getElementById('btn-opret') && !!d.getElementById('btn-tildeltag'));
+  tjek('og kodefeltet ligger på sin egen skærm',
+    d.getElementById('kode-felt').closest('section').id === 'skaerm-deltag');
 
   tjek('uden server siger skærmen hvorfor',
     /serveren/i.test(d.getElementById('online-fejl').textContent),
@@ -125,20 +121,27 @@ function tjek(navn, ok, ekstra) {
   // Lad som om serveren er der, og prøv validering af koden
   d.getElementById('btn-opret').disabled = false;
   d.getElementById('btn-deltag').disabled = false;
+  d.getElementById('btn-tildeltag').click();
+  await vent(60);
+  tjek('deltag fører til sin egen skærm', vis('skaerm-deltag') && !vis('skaerm-online'));
   d.getElementById('kode-felt').value = 'ABC';
   d.getElementById('btn-deltag').click();
   await vent(120);
-  tjek('en for kort kode afvises', /seks tegn/i.test(d.getElementById('online-fejl').textContent),
-    d.getElementById('online-fejl').textContent);
+  tjek('en for kort kode afvises', /seks tegn/i.test(d.getElementById('deltag-fejl').textContent),
+    d.getElementById('deltag-fejl').textContent);
 
+  d.getElementById('deltag-tilbage').click();
+  await vent(60);
+  tjek('man kan gå tilbage til de to valg', vis('skaerm-online'));
   d.getElementById('online-tilbage').click();
   tjek('man kan gå tilbage til menuen', vis('skaerm-menu'));
 
   console.log('\nIndstillinger');
   tjek('der er et tandhjul i menuen', !!d.getElementById('btn-ind'));
   d.getElementById('btn-ind').click();
-  tjek('tandhjulet åbner indstillingerne', vis('skaerm-indstillinger'));
-  tjek('og menuen er væk', !vis('skaerm-menu'));
+  tjek('tandhjulet åbner indstillingerne', vis('sheet-ind'));
+  // Skuffen lægger sig OVEN PÅ menuen — man mister ikke, hvor man var
+  tjek('og menuen bliver stående bagved', vis('skaerm-menu'));
 
   const navnFelt = d.getElementById('ind-navn');
   navnFelt.value = 'Tobias';
@@ -166,8 +169,39 @@ function tjek(navn, ok, ekstra) {
     page.lastIndexOf('[data-braet="klassisk"]')
       > page.lastIndexOf('prefers-color-scheme: dark'));
 
-  d.getElementById('ind-tilbage').click();
-  tjek('man kan gå tilbage til menuen fra indstillingerne', vis('skaerm-menu'));
+  // Prikken kan slås fra af dem, der ikke vil hjælpes
+  const prikker = d.getElementById('ind-prikker');
+  tjek('prikken er slået til fra start', prikker.checked);
+  prikker.checked = false;
+  prikker.dispatchEvent(new w.Event('change', { bubbles: true }));
+  tjek('den kan slås fra', d.documentElement.dataset.prikker === 'fra');
+  tjek('og stilarket skjuler prikken så', /\[data-prikker="fra"\] \.point__glow \{ display: none/.test(page));
+  tjek('valget huskes', w.eval("HUSK.læs('prikker')") === 'fra');
+  prikker.checked = true;
+  prikker.dispatchEvent(new w.Event('change', { bubbles: true }));
+  tjek('og tilbage igen', d.documentElement.dataset.prikker === 'til');
+
+  d.getElementById('ind-luk').click();
+  tjek('krydset lukker indstillingerne', !vis('sheet-ind'));
+  tjek('og menuen er der stadig', vis('skaerm-menu'));
+
+  // Begge skuffer skal lukkes på samme måde
+  console.log('\nSkufferne');
+  for (const [ark, aabn] of [['sheet-ind', 'btn-ind'], ['sheet', 'btn-rules']]) {
+    d.getElementById(aabn).click();
+    const inder = d.getElementById(ark).querySelector('.sheet__inner');
+    tjek(ark + ': har et greb at trække i', !!inder.querySelector('.sheet__greb'));
+    tjek(ark + ': lukkes med et kryds',
+      !!inder.querySelector('.sheet__kryds') && !!inder.querySelector('.sheet__kryds svg'));
+    tjek(ark + ': et tryk ved siden af lukker', (() => {
+      const h = new w.Event('click', { bubbles: true });
+      d.getElementById(ark).dispatchEvent(h);
+      return !vis(ark);
+    })());
+  }
+  tjek('grebet kan ikke rulles væk under fingeren',
+    /\.sheet__greb \{[^}]*touch-action: none/s.test(page));
+  tjek('skuffen følger fingeren', /translateY\(/.test(page) && /dy > 110/.test(page));
 
   console.log('\nRegelarket fra menuen');
   tjek('fortsæt-knappen er fremhævet, ikke et af de tre valg',

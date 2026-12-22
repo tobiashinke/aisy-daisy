@@ -188,8 +188,8 @@ body {
    siden af hinanden og skal derfor have hele bredden i liggende — ellers
    bliver spalterne for smalle, og siden kan rulles. */
 @media (orientation: landscape) and (min-width: 640px) {
-  #skaerm-online, #skaerm-indstillinger { max-width: none; gap: 8px; padding-block: 4px 8px; }
-  #skaerm-online .opsaet__titel, #skaerm-indstillinger .opsaet__titel { font-size: 21px; }
+  #skaerm-online, #skaerm-deltag { max-width: none; gap: 8px; padding-block: 4px 8px; }
+  #skaerm-online .opsaet__titel, #skaerm-deltag .opsaet__titel { font-size: 21px; }
   .to-veje { grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 56px); }
 }
 .vej { display: grid; gap: 8px; align-content: start; }
@@ -620,6 +620,51 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
      mere hvis telefonen beder om det. */
   max-height: calc(100dvh - max(44px, env(safe-area-inset-top, 0px) + 12px));
 }
+/* Grebet øverst: det siger, at skuffen kan trækkes ned, og det er dét,
+   man tager fat i. Kun greb og bjælke må gribes — resten skal kunne
+   rulles. */
+.sheet__greb {
+  display: block; width: 40px; height: 4px; border-radius: 2px;
+  background: var(--linje); margin: 8px auto 0; flex: none;
+  touch-action: none;
+}
+.sheet__inner { transition: transform .22s ease; will-change: transform; }
+.sheet__bar { touch-action: none; }
+.sheet__kryds {
+  flex: none; width: 34px; height: 34px; padding: 0; border: 0; cursor: pointer;
+  border-radius: 999px; background: var(--felt-b, rgba(127,127,127,.14));
+  color: var(--ink); display: grid; place-items: center;
+}
+.sheet__kryds svg { width: 20px; height: 20px; display: block; }
+.sheet__kryds:hover { background: rgba(127,127,127,.26); }
+
+/* Til og fra i indstillingerne */
+.kontakt {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin: 20px 0 4px; cursor: pointer;
+}
+.kontakt b { display: block; font-size: 15px; font-weight: 700; }
+.kontakt em { display: block; font-size: 13px; color: var(--dæmpet); font-style: normal; }
+.kontakt input { flex: none; width: 44px; height: 26px; accent-color: var(--accent); }
+
+#sheet-velkomst .act { margin-top: 14px; }
+#sheet-velkomst p { margin-top: 0; }
+
+/* Liggende er skærmen lav. Står indstillingerne under hinanden, falder
+   kontakten neden for kanten, og så findes den ikke. To spalter. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .ind__gitter {
+    display: grid; grid-template-columns: 1fr 1fr;
+    column-gap: clamp(16px, 4vw, 40px); align-content: start;
+  }
+  .ind__gitter .felt__maerkat { margin-top: 0; }
+  .ind__gitter .kontakt { margin-top: 16px; }
+  .ind__gitter .braetvalg__kort { padding: 8px; gap: 6px; }
+}
+
+/* Prikken kan slås fra for dem, der ikke vil hjælpes */
+:root[data-prikker="fra"] .point__glow { display: none; }
+
 .sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--linje); }
 .sheet__bar h2 { font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
 .sheet__body { overflow-y: auto; padding: 4px 20px 28px; -webkit-overflow-scrolling: touch; }
@@ -683,15 +728,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 
 /* Indstillingerne står side om side i liggende, så de kan være der uden
    at man skal rulle */
-@media (orientation: landscape) and (min-width: 640px) {
-  .opsaet#skaerm-indstillinger {
-    display: grid; grid-template-columns: 1fr 1fr;
-    gap: 8px clamp(20px, 4vw, 48px); align-content: start;
-  }
-  #skaerm-indstillinger .opsaet__top,
-  #skaerm-indstillinger .opsaet__titel { grid-column: 1 / -1; }
-  #skaerm-indstillinger .felt__maerkat { margin-top: 0; }
-}
 .braetvalg__prove--neutral { --p-bund: #e7eaee; --p-a: #cfd6df; --p-b: #e9edf2; }
 .braetvalg__prove--klassisk { --p-bund: #0f6b43; --p-a: #b4392f; --p-b: #f1ece0; }
 
@@ -756,33 +792,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     </div>
   </section>
 
-  <section class="opsaet" id="skaerm-indstillinger" hidden>
-    <div class="opsaet__top">
-      <button class="bar__knap" id="ind-tilbage" type="button">‹ Menu</button>
-    </div>
-    <h2 class="opsaet__titel">Indstillinger</h2>
-
-    <div class="ind__kol">
-      <label class="felt">
-        <span>Dit navn</span>
-        <input id="ind-navn" type="text" maxlength="18" autocomplete="name" placeholder="Dit navn" enterkeyhint="done">
-      </label>
-    </div>
-
-    <div class="ind__kol">
-    <p class="felt__maerkat">Brættet</p>
-    <div class="braetvalg" role="radiogroup" aria-label="Brættets udseende">
-      <button class="braetvalg__kort" type="button" data-braet="neutral" role="radio" aria-checked="true">
-        <svg class="braetvalg__prove braetvalg__prove--neutral" viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="var(--p-bund)"/><path d="M0 0 H10 L5 26 Z" fill="var(--p-b)"/><path d="M10 0 H20 L15 26 Z" fill="var(--p-a)"/><path d="M20 0 H30 L25 26 Z" fill="var(--p-b)"/><path d="M30 0 H40 L35 26 Z" fill="var(--p-a)"/><path d="M40 0 H50 L45 26 Z" fill="var(--p-b)"/><path d="M50 0 H60 L55 26 Z" fill="var(--p-a)"/><path d="M0 44 H10 L5 18 Z" fill="var(--p-a)"/><path d="M10 44 H20 L15 18 Z" fill="var(--p-b)"/><path d="M20 44 H30 L25 18 Z" fill="var(--p-a)"/><path d="M30 44 H40 L35 18 Z" fill="var(--p-b)"/><path d="M40 44 H50 L45 18 Z" fill="var(--p-a)"/><path d="M50 44 H60 L55 18 Z" fill="var(--p-b)"/></svg>
-        <b>Neutralt</b>
-      </button>
-      <button class="braetvalg__kort" type="button" data-braet="klassisk" role="radio" aria-checked="false">
-        <svg class="braetvalg__prove braetvalg__prove--klassisk" viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="var(--p-bund)"/><path d="M0 0 H10 L5 26 Z" fill="var(--p-b)"/><path d="M10 0 H20 L15 26 Z" fill="var(--p-a)"/><path d="M20 0 H30 L25 26 Z" fill="var(--p-b)"/><path d="M30 0 H40 L35 26 Z" fill="var(--p-a)"/><path d="M40 0 H50 L45 26 Z" fill="var(--p-b)"/><path d="M50 0 H60 L55 26 Z" fill="var(--p-a)"/><path d="M0 44 H10 L5 18 Z" fill="var(--p-a)"/><path d="M10 44 H20 L15 18 Z" fill="var(--p-b)"/><path d="M20 44 H30 L25 18 Z" fill="var(--p-a)"/><path d="M30 44 H40 L35 18 Z" fill="var(--p-b)"/><path d="M40 44 H50 L45 18 Z" fill="var(--p-a)"/><path d="M50 44 H60 L55 18 Z" fill="var(--p-b)"/></svg>
-        <b>Klassisk</b>
-      </button>
-    </div>
-    </div>
-  </section>
 
   <section class="opsaet" id="skaerm-navne" hidden>
     <div class="opsaet__top">
@@ -810,28 +819,31 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     </div>
     <h2 class="opsaet__titel">Online med venner</h2>
 
-    <p class="spiller-som"><span id="navn-foran">Du spiller som </span><b id="mit-navn"></b>
-      <button class="menu__link" type="button" id="skift-navn">Skift navn</button></p>
-
-    <div class="to-veje">
-      <div class="vej">
-        <h3 class="vej__titel">Start et spil</h3>
-        <p class="vej__under">Du får en kode at give videre.</p>
-        <button class="act stor" id="btn-opret" type="button">Start spillet</button>
-      </div>
-      <div class="vej">
-        <h3 class="vej__titel">Deltag i et spil</h3>
-        <!-- Feltet havde en kode som pladsholder, og den blev læst som
-             KODEN. Nu står der en etiket over feltet i stedet. -->
-        <label class="felt"><span>Koden du har fået</span>
-          <input id="kode-felt" type="text" maxlength="6" autocapitalize="characters"
-                 autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Spilkode">
-        </label>
-        <button class="act stor" id="btn-deltag" type="button">Deltag</button>
-      </div>
+    <div class="menu__valg">
+      <button class="act stor" id="btn-opret" type="button">Opret nyt spil</button>
+      <button class="act stor act--ghost" id="btn-tildeltag" type="button">Deltag i spil</button>
     </div>
 
     <p class="opsaet__fejl" id="online-fejl" hidden></p>
+  </section>
+
+  <section class="opsaet" id="skaerm-deltag" hidden>
+    <div class="opsaet__top">
+      <button class="bar__knap" id="deltag-tilbage" type="button">‹ Tilbage</button>
+    </div>
+    <h2 class="opsaet__titel">Deltag i spil</h2>
+
+    <div class="ind__kol">
+      <!-- Feltet havde en kode som pladsholder, og den blev læst som KODEN.
+           Nu står der en etiket over feltet i stedet. -->
+      <label class="felt"><span>Koden du har fået</span>
+        <input id="kode-felt" type="text" maxlength="6" autocapitalize="characters"
+               autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Spilkode">
+      </label>
+      <button class="act stor" id="btn-deltag" type="button">Deltag</button>
+    </div>
+
+    <p class="opsaet__fejl" id="deltag-fejl" hidden></p>
   </section>
 
   <section class="opsaet" id="skaerm-venter" hidden>
@@ -893,11 +905,68 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   </section>
 </div>
 
+<div class="sheet" id="sheet-velkomst" hidden>
+  <div class="sheet__inner" role="dialog" aria-label="Dit navn">
+    <span class="sheet__greb" aria-hidden="true"></span>
+    <div class="sheet__bar">
+      <h2>Hvad hedder du?</h2>
+      <button class="sheet__kryds" id="velkomst-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
+    </div>
+    <div class="sheet__body">
+      <p>Navnet står under brættet, så I kan se, hvis tur det er.</p>
+      <label class="felt">
+        <span>Dit navn</span>
+        <input id="velkomst-navn" type="text" maxlength="18" autocomplete="name" enterkeyhint="done">
+      </label>
+      <button class="act stor" id="velkomst-ok" type="button">Videre</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-ind" hidden>
+  <div class="sheet__inner" role="dialog" aria-label="Indstillinger">
+    <span class="sheet__greb" aria-hidden="true"></span>
+    <div class="sheet__bar">
+      <h2>Indstillinger</h2>
+      <button class="sheet__kryds" id="ind-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
+    </div>
+    <div class="sheet__body ind__gitter">
+      <div class="ind__kol">
+      <label class="felt">
+        <span>Dit navn</span>
+        <input id="ind-navn" type="text" maxlength="18" autocomplete="name" enterkeyhint="done">
+      </label>
+
+      <label class="kontakt">
+        <span><b>Vis hvor brikken kan lægges</b>
+          <em>Prikken i rammen, når du løfter en brik</em></span>
+        <input type="checkbox" id="ind-prikker" checked>
+      </label>
+      </div>
+
+      <div class="ind__kol">
+      <p class="felt__maerkat">Brættet</p>
+      <div class="braetvalg" role="radiogroup" aria-label="Brættets udseende">
+        <button class="braetvalg__kort" type="button" data-braet="neutral" role="radio" aria-checked="true">
+          <svg class="braetvalg__prove braetvalg__prove--neutral" viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="var(--p-bund)"/><path d="M0 0 H10 L5 20 Z" fill="var(--p-b)"/><path d="M10 0 H20 L15 20 Z" fill="var(--p-a)"/><path d="M20 0 H30 L25 20 Z" fill="var(--p-b)"/><path d="M30 0 H40 L35 20 Z" fill="var(--p-a)"/><path d="M40 0 H50 L45 20 Z" fill="var(--p-b)"/><path d="M50 0 H60 L55 20 Z" fill="var(--p-a)"/><path d="M0 44 H10 L5 24 Z" fill="var(--p-a)"/><path d="M10 44 H20 L15 24 Z" fill="var(--p-b)"/><path d="M20 44 H30 L25 24 Z" fill="var(--p-a)"/><path d="M30 44 H40 L35 24 Z" fill="var(--p-b)"/><path d="M40 44 H50 L45 24 Z" fill="var(--p-a)"/><path d="M50 44 H60 L55 24 Z" fill="var(--p-b)"/></svg>
+          <b>Neutralt</b>
+        </button>
+        <button class="braetvalg__kort" type="button" data-braet="klassisk" role="radio" aria-checked="false">
+          <svg class="braetvalg__prove braetvalg__prove--klassisk" viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="var(--p-bund)"/><path d="M0 0 H10 L5 20 Z" fill="var(--p-b)"/><path d="M10 0 H20 L15 20 Z" fill="var(--p-a)"/><path d="M20 0 H30 L25 20 Z" fill="var(--p-b)"/><path d="M30 0 H40 L35 20 Z" fill="var(--p-a)"/><path d="M40 0 H50 L45 20 Z" fill="var(--p-b)"/><path d="M50 0 H60 L55 20 Z" fill="var(--p-a)"/><path d="M0 44 H10 L5 24 Z" fill="var(--p-a)"/><path d="M10 44 H20 L15 24 Z" fill="var(--p-b)"/><path d="M20 44 H30 L25 24 Z" fill="var(--p-a)"/><path d="M30 44 H40 L35 24 Z" fill="var(--p-b)"/><path d="M40 44 H50 L45 24 Z" fill="var(--p-a)"/><path d="M50 44 H60 L55 24 Z" fill="var(--p-b)"/></svg>
+          <b>Klassisk</b>
+        </button>
+      </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="sheet" id="sheet" hidden>
   <div class="sheet__inner" role="dialog" aria-label="Spilleregler">
+    <span class="sheet__greb" aria-hidden="true"></span>
     <div class="sheet__bar">
-      <h2>Aisy Daisy – Spilleregler</h2>
-      <button class="act act--ghost" id="btn-close" type="button">Luk</button>
+      <h2>Spilleregler</h2>
+      <button class="sheet__kryds" id="btn-close" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
     <div class="sheet__body">
       <p><em>Et familiespil for to</em></p>

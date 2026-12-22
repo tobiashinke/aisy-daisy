@@ -1712,7 +1712,7 @@ let spilIGang = false;
 function visSkærm(hvilken) {
   // Ingen tilstand fra brættet må følge med over på en anden skærm
   if (hvilken !== 'spil') slipGrebet();
-  ['menu', 'navne', 'online', 'venter', 'spil', 'indstillinger'].forEach((navn) => {
+  ['menu', 'navne', 'online', 'deltag', 'venter', 'spil'].forEach((navn) => {
     el('skaerm-' + navn).hidden = hvilken !== navn;
   });
   if (hvilken === 'menu') opdaterMenu();
@@ -1798,9 +1798,18 @@ function mitNavn(standard = 'Spiller 1') {
 }
 
 function onlineFejl(besked) {
-  const p = el('online-fejl');
+  // Fejlen skal stå på den skærm, man står på — koden skrives et andet sted nu
+  const p = el('skaerm-deltag').hidden ? el('online-fejl') : el('deltag-fejl');
+  for (const q of [el('online-fejl'), el('deltag-fejl')]) { q.hidden = true; q.textContent = ''; }
   p.hidden = !besked;
   p.textContent = besked || '';
+}
+
+function visDeltag() {
+  onlineFejl('');
+  el('kode-felt').value = '';
+  visSkærm('deltag');
+  el('kode-felt').focus();
 }
 
 async function undersøgServer() {
@@ -1814,15 +1823,6 @@ async function undersøgServer() {
 
 async function visOnline() {
   onlineFejl('');
-  /* Uden et navn hedder man Spiller 1 eller Spiller 2 alt efter, om man
-   * starter eller deltager — og det kan skærmen ikke vide endnu. Så den
-   * lover ikke et navn, den beder om et. */
-  const eget = (HUSK.læs('navn') || '').trim();
-  el('navn-foran').hidden = !eget;
-  el('mit-navn').textContent = eget;
-  el('mit-navn').hidden = !eget;
-  el('skift-navn').textContent = eget ? 'Skift navn' : 'Skriv dit navn';
-  el('kode-felt').value = '';
   visSkærm('online');
 
   // Uden server kan man se skærmen, men ikke oprette noget. Sig hvorfor.
@@ -1977,7 +1977,7 @@ async function kodeFraAdressen() {
     tegn();
     return true;
   }
-  visOnline();
+  visDeltag();
   el('kode-felt').value = kode;
   return true;
 }
@@ -2047,6 +2047,30 @@ el('btn-continue').addEventListener('click', () => { visSkærm('spil'); tegn(); 
 el('btn-menu').addEventListener('click', () => visSkærm('menu'));
 el('btn-online').addEventListener('click', visOnline);
 el('online-tilbage').addEventListener('click', () => visSkærm('menu'));
+el('btn-tildeltag').addEventListener('click', visDeltag);
+el('deltag-tilbage').addEventListener('click', visOnline);
+
+/* Første gang appen åbnes, spørges der om navnet. Så står det på brættet
+ * fra starten, og man skal ikke tænke på det, når man opretter et spil. */
+function visVelkomst(åben) {
+  if (åben) el('velkomst-navn').value = HUSK.læs('navn') || '';
+  el('sheet-velkomst').hidden = !åben;
+  if (åben) el('velkomst-navn').focus();
+}
+
+function gemVelkomst() {
+  const navn = (el('velkomst-navn').value || '').trim();
+  if (navn) HUSK.skriv('navn', navn);
+  HUSK.skriv('spurgt-om-navn', 'ja');
+  visVelkomst(false);
+}
+
+el('velkomst-ok').addEventListener('click', gemVelkomst);
+el('velkomst-luk').addEventListener('click', () => { HUSK.skriv('spurgt-om-navn', 'ja'); visVelkomst(false); });
+el('velkomst-navn').addEventListener('keydown', (e) => { if (e.key === 'Enter') gemVelkomst(); });
+kobSkuffe('sheet-velkomst', () => { HUSK.skriv('spurgt-om-navn', 'ja'); visVelkomst(false); });
+
+if (!HUSK.læs('spurgt-om-navn') && !(HUSK.læs('navn') || '').trim()) visVelkomst(true);
 el('venter-tilbage').addEventListener('click', () => visSkærm('menu'));
 el('btn-opret').addEventListener('click', opretSpil);
 el('btn-deltag').addEventListener('click', () => deltagISpil());
@@ -2073,9 +2097,44 @@ el('kode-felt').addEventListener('keydown', (e) => {
 });
 el('btn-rules').addEventListener('click', () => visRegler(true));
 
+/* Begge skuffer lukkes på samme måde: krydset, et tryk ved siden af,
+ * Escape — eller ved at trække skuffen ned. Man griber kun i grebet og
+ * bjælken; resten skal kunne rulles. */
+function kobSkuffe(id, luk) {
+  const ark = el(id);
+  const inder = ark.querySelector('.sheet__inner');
+  let y0 = null, dy = 0;
+
+  const tag = (e) => {
+    if (e.target.closest('button')) return;      // krydset er en knap
+    y0 = e.clientY;
+    dy = 0;
+    inder.style.transition = 'none';
+  };
+  const flyt = (e) => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.clientY - y0);
+    inder.style.transform = 'translateY(' + dy + 'px)';
+  };
+  const slip = () => {
+    if (y0 === null) return;
+    y0 = null;
+    inder.style.transition = '';
+    inder.style.transform = '';
+    if (dy > 110) luk();          // trukket langt nok ned
+  };
+
+  ark.querySelectorAll('.sheet__greb, .sheet__bar').forEach((g) => {
+    g.addEventListener('pointerdown', tag);
+  });
+  window.addEventListener('pointermove', flyt);
+  window.addEventListener('pointerup', slip);
+  window.addEventListener('pointercancel', slip);
+  ark.addEventListener('click', (e) => { if (e.target === ark) luk(); });
+}
+
 // ---------------------------------------------------------------- indstillinger
 /* Navnet og brættets udseende huskes, så man ikke skal vælge dem hver gang. */
-let fraOnline = false;
 
 function sætBræt(valg) {
   const v = valg === 'klassisk' ? 'klassisk' : 'neutral';
@@ -2086,22 +2145,29 @@ function sætBræt(valg) {
   return v;
 }
 
-el('btn-ind').addEventListener('click', () => {
-  el('ind-navn').value = HUSK.læs('navn') || '';
-  sætBræt(HUSK.læs('braet'));
-  visSkærm('indstillinger');
+function visIndstillinger(åben) {
+  if (åben) {
+    el('ind-navn').value = HUSK.læs('navn') || '';
+    sætBræt(HUSK.læs('braet'));
+    el('ind-prikker').checked = HUSK.læs('prikker') !== 'fra';
+  }
+  el('sheet-ind').hidden = !åben;
+}
+
+el('btn-ind').addEventListener('click', () => visIndstillinger(true));
+el('ind-luk').addEventListener('click', () => visIndstillinger(false));
+kobSkuffe('sheet-ind', () => visIndstillinger(false));
+
+/* Prikken i rammen viser, hvor brikken kan lægges. Den kan slås fra af
+ * dem, der kender spillet og ikke vil hjælpes. */
+function sætPrikker(på) {
+  document.documentElement.dataset.prikker = på ? 'til' : 'fra';
+  return på;
+}
+el('ind-prikker').addEventListener('change', () => {
+  HUSK.skriv('prikker', sætPrikker(el('ind-prikker').checked) ? 'til' : 'fra');
 });
-el('ind-tilbage').addEventListener('click', () => {
-  // Kom man fra onlineskærmen for at skifte navn, skal man tilbage dertil
-  if (fraOnline) { fraOnline = false; return visOnline(); }
-  visSkærm('menu');
-});
-el('skift-navn').addEventListener('click', () => {
-  el('ind-navn').value = HUSK.læs('navn') || '';
-  sætBræt(HUSK.læs('braet'));
-  fraOnline = true;
-  visSkærm('indstillinger');
-});
+sætPrikker(HUSK.læs('prikker') !== 'fra');
 el('ind-navn').addEventListener('input', () => {
   HUSK.skriv('navn', (el('ind-navn').value || '').trim());
 });
@@ -2110,8 +2176,13 @@ document.querySelectorAll('.braetvalg__kort').forEach((k) => {
 });
 sætBræt(HUSK.læs('braet'));
 el('btn-close').addEventListener('click', () => visRegler(false));
-el('sheet').addEventListener('click', (e) => { if (e.target === el('sheet')) visRegler(false); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') visRegler(false); });
+kobSkuffe('sheet', () => visRegler(false));
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  visRegler(false);
+  visIndstillinger(false);
+  el('sheet-velkomst').hidden = true;
+});
 // Computer mod computer er et testværktøj, ikke et valg i spillet.
 // Den tændes med ?auto=1 i adressen.
 if (/[?&]auto=1\b/.test(location.search)) {
