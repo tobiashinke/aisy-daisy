@@ -342,6 +342,11 @@ body.spiller .wrap { padding-block-end: 0; }
   background: var(--bro); pointer-events: none; z-index: 1;
   box-shadow: inset 1px 0 0 rgba(255,255,255,.55), inset -1px 0 0 rgba(255,255,255,.55),
               2px 0 6px rgba(0,0,0,.1), -2px 0 6px rgba(0,0,0,.1);
+  /* Skyggen skal kun til siderne. Feltet beskærer ikke sine børn (prikken
+     skal kunne ligge ude i rammen), så de 6 px slør sivede også ud over
+     bjælkens over- og underkant og lagde en grå plet i den hvide ramme.
+     Her klippes den væk foroven og forneden, men ikke i siderne. */
+  clip-path: inset(0 -8px);
 }
 /* Brættet ligger sænket ned i rammen. Lyset falder ovenfra, så skyggen er
    dybest langs overkanten, mens underkanten fanger en tynd stribe lys.

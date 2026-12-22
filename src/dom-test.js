@@ -69,6 +69,9 @@ function tjek(navn, ok, ekstra) {
   // Knappen lå i kanten af iOS' statuslinje og blev sløret af den
   // Brættet blev skubbet 21 px op af hjemmeindikatoren, så der var mere
   // luft under brættet end over det. Linjen under brættet tager den nu.
+  // Bjælkens slørede skygge sivede ud i den hvide ramme over og under
+  tjek('midterbjælkens skygge bliver inde på brættet',
+    /clip-path: inset\(0 -8px\);/.test(page));
   tjek('brættet skubbes ikke op af hjemmeindikatoren',
     /body\.spiller \.wrap \{ padding-block-end: 0; \}/.test(page));
   tjek('og luften under brættet er den samme som over det',
