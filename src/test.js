@@ -299,6 +299,16 @@ console.log('\nHelt spil (to tilfældige spillere, 200 ture)');
     /spærret af modstanderen/.test(sig('B', 2)), sig('B', 2));
 }
 
+// Et slag, der ikke kan bruges, skal stadig kunne vises
+{
+  const g = E.createGame({ seed: 3 });
+  g.bar.A = 1; g.turn.barAttempts = 2;
+  const kast = [3, 5]; g._rng = () => kast.shift();
+  E.roll(g);
+  check('turen er gået videre efter tredje forsøg', g.turn.player === 'B' && !g.turn.rolls.length);
+  check('men slaget huskes', g.sidsteKast.nr === 1 && g.sidsteKast.player === 'A' && g.sidsteKast.dice.join() === '3,5');
+}
+
 // ---------------------------------------------------------------- online
 // Over netværket vises et træk med det samme og rettes ind, når serveren
 // svarer. Terningerne gør IKKE det samme.
@@ -334,11 +344,36 @@ async function onlinePrøver() {
   check('og brikken er landet på brættet',
     s1.game.points.reduce((n, p) => n + p.count, 0) === førAntal + 1,
     førAntal + ' -> ' + s1.game.points.reduce((n, p) => n + p.count, 0));
+  await null;                       // skrivninger sendes gennem en kø
   slip({ seq: 2, game: spil() });
   await løfte;
   check('serverens svar overtager, når det kommer',
     JSON.stringify(s1.game.turn.pending) === terningerFørTræk,
     JSON.stringify(s1.game.turn.pending));
+
+  // 1b) to hurtige træk: svaret på det første må ikke slette det andet
+  {
+    const server = spil();
+    const g = JSON.parse(JSON.stringify(server));
+    let nr = 1, iGang = 0, samtidig = 0;
+    svarer = async (url, o) => {
+      samtidig = Math.max(samtidig, ++iGang);
+      await new Promise((r) => setTimeout(r, 10));
+      E.applyMove(server, JSON.parse(o.body).move);
+      iGang--;
+      return { seq: ++nr, game: JSON.parse(JSON.stringify(server)) };
+    };
+    const s = createRemoteStore({ kode: 'ABCD', plads: 'x',
+      start: { game: g, side: 'A', navne: { A: 'Tobias', B: 'Sofie' }, seq: 1 } });
+    const antal = [];
+    const tæl = (q) => q.points.reduce((n, f) => n + f.count, 0);
+    s.lyt((q) => antal.push(tæl(q)));
+    const a1 = s.træk(E.legalMoves(s.game)[0]);
+    const a2 = s.træk(E.legalMoves(s.game)[0]);
+    await Promise.all([a1, a2]); s.stop();
+    check('to hurtige træk sendes ét ad gangen', samtidig === 1, String(samtidig));
+    check('og ingen af brikkerne flyver tilbage', antal.every((n, i) => !i || n >= antal[i - 1]) && tæl(s.game) === 2, antal.join());
+  }
 
   // 2) serveren siger nej — stillingen skal tilbage
   svarer = async () => ({ fejl: 'Ikke din tur.' });
@@ -393,6 +428,8 @@ async function onlinePrøver() {
       !/res\.status\(/.test(kode), r);
   }
   const lib = fs.readFileSync(__dirname + '/aisy-daisy/lib/spil.js', 'utf8');
+  check('funktionerne kører ved siden af databasen (Irland)',
+    JSON.parse(fs.readFileSync(__dirname + '/aisy-daisy/vercel.json', 'utf8')).regions.join() === 'dub1');
   check('svar() sætter no-store', /Cache-Control[^\n]*no-store/.test(lib));
   const store = fs.readFileSync(__dirname + '/store.js', 'utf8');
   check('browseren beder heller ikke om en gemt kopi', /cache: 'no-store'/.test(store));

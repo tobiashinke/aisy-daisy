@@ -31,7 +31,7 @@ def vælg(p, knap):
 
 def stilling(p):
     return p.evaluate("""() => [...document.querySelectorAll('.point')]
-        .map(q => [+q.dataset.phys, q.querySelectorAll('.piece').length])
+        .map(q => [+q.dataset.phys, q.querySelectorAll('.piece--A').length + 'a' + q.querySelectorAll('.piece--B').length + 'b'])
         .sort((a, b) => a[0] - b[0]).map(r => r[1]).join(',')""")
 
 
@@ -55,7 +55,7 @@ def træk(p):
         const t = Engine.legalMoves(game);
         if (!t.length) return null;
         const m = t[Math.floor(Math.random() * t.length)], s = game.turn.player;
-        return { type: m.type, spiller: s,
+        return window.__m = { type: m.type, spiller: s,
                  fra: m.from === null ? null : Engine.phys(s, m.from),
                  til: m.type === 'bearoff' ? null : Engine.phys(s, m.to) };
     }""")
@@ -97,7 +97,7 @@ try:
         kom_ind(B, BASE)
         vælg(B, '[data-start="vs"]'); B.wait_for_timeout(700)
         for _ in range(14):     # først slås der om, hvem der begynder
-            if stilling(B).replace('0', '').replace(',', '') != '':
+            if stilling(B).replace('0a0b', '').replace(',', '') != '':
                 break
             if B.evaluate("() => document.getElementById('dice').classList.contains('kan')"):
                 slå(B)
@@ -105,7 +105,7 @@ try:
                 B.wait_for_timeout(600)
         computerstilling = stilling(B)
         tjek('spillet mod computeren har brikker på brættet at kende det på',
-             computerstilling.replace('0', '').replace(',', '') != '')
+             computerstilling.replace('0a0b', '').replace(',', '') != '')
         B.click('#btn-menu'); B.wait_for_timeout(300)
 
         # A opretter
@@ -183,13 +183,9 @@ try:
                 # Ser modstanderen terningerne komme flyvende?
                 anden.evaluate("() => { window.__fløj = false; }")
                 anden.evaluate("""() => {
-                  const lag = document.getElementById('dice');
-                  new MutationObserver(() => {
-                    for (const d of lag.querySelectorAll('.d3')) {
-                      const t = d.style.transform || '';
-                      if (/rotate[XYZ]?\\(-?\\d{3,}/.test(t)) window.__fløj = true;
-                    }
-                  }).observe(lag, { childList: true, attributes: true, subtree: true });
+                  new MutationObserver((m) => { for (const r of m) for (const n of r.addedNodes)
+                    if (n.classList && n.classList.contains('kast-lag')) window.__fløj = true;
+                  }).observe(document.body, { childList: true });
                 }""")
                 if not slå(i_tur):
                     ud['hvorfor_stop'] = 'kunne ikke slå i runde %d' % runde
@@ -214,7 +210,9 @@ try:
                 break
             efter = stilling(i_tur)
             if efter == før:
-                continue
+                # Et træk, der ikke gør noget, er en fejl — ikke noget at springe over
+                fejl.append('et lovligt træk gjorde ingenting i runde %d: %s' % (runde, i_tur.evaluate("()=>JSON.stringify({sidst:window.__m,valgt,status:document.getElementById('status-tekst').textContent,øverst:window.__m&&(()=>{const e=document.querySelector(`.point[data-phys=\"${window.__m.til}\"]`);if(!e)return null;const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).className})()})")))
+                break
             træk_gjort[0] += 1
             i_tur.wait_for_timeout(2600)        # længere end en pollrunde
             if stilling(i_tur) != efter:

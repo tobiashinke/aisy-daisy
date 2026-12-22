@@ -485,6 +485,9 @@ body.spiller .wrap { padding-block-end: 0; }
 .terninger { position: absolute; inset: 0; pointer-events: none; z-index: 4; perspective: 2400px; }
 .d3 { touch-action: none; }   /* browseren må ikke overtage grebet undervejs */
 .terninger.kan { cursor: grab; }
+/* Kun når man må slå. Ellers slugte en terning, der lå på et felt, trykket
+   på feltet nedenunder. */
+.terninger.kan .d3 { pointer-events: auto; }
 /* Ved åbningen kaster hver spiller sin egen terning — modstanderens
    kan man ikke tage fat i, og den lyser derfor ikke op. */
 .terninger.kan .d3--fremmed { cursor: default; }
@@ -492,8 +495,9 @@ body.spiller .wrap { padding-block-end: 0; }
 .d3 {
   position: absolute; width: var(--d); height: var(--d);
   --d: clamp(24px, 3vw, 34px);
-  transform-style: preserve-3d; pointer-events: auto; touch-action: none;
-  transition: transform .4s cubic-bezier(.2,.9,.3,1), left .4s, top .4s, opacity .2s;
+  transform-style: preserve-3d; pointer-events: none; touch-action: none;
+  /* Ingen overgang: en terning, der ligger, må aldrig dreje om på andre
+     øjne. Bevæger den sig, er det, fordi den er kastet. */
 }
 .d3 .s {
   position: absolute; inset: 0; display: grid; gap: 2px; padding: 16%;
@@ -553,7 +557,7 @@ body.spiller .wrap { padding-block-end: 0; }
 /* Laget hvor terningerne er i luften. Hver terning flyver for sig med sin
    egen bane, sit eget drej og sin egen skygge på bordet under sig. */
 .kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 2400px; }
-.flyver { position: absolute; width: 0; height: 0; }
+.flyver { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
 /* Samme størrelse som på brættet. Skifter den, ser det ud som om terningen
    skifter genstand undervejs. */
 .flyver .d3 {
@@ -564,7 +568,8 @@ body.spiller .wrap { padding-block-end: 0; }
   position: absolute; left: 0; top: 0;
   width: clamp(24px, 3vw, 34px); height: clamp(9px, 1.1vw, 13px);
   margin-left: calc(clamp(24px, 3vw, 34px) / -2); margin-top: -5px; border-radius: 50%;
-  background: rgba(0,0,0,.4); filter: blur(3px);
+  /* En toning og ikke filter: blur — den skal tegnes om i hvert billede */
+  background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent);
 }
 
 /* En kort besked hen over brættet */

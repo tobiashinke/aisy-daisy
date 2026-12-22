@@ -17,6 +17,9 @@ module.exports = async (req, res) => {
       if (åb[side] !== null) throw fejl(409, 'Du har slået. Nu venter vi på den anden.');
 
       åb[side] = terning();
+      // Tæller slagene, så den andens skærm kan se, at der er slået igen
+      åb.slag = åb.slag || { A: 0, B: 0 };
+      åb.slag[side]++;
       const a = åb.A, b = åb.B;
       if (a === null || b === null || a === b) {
         return { slags: 'aabning', data: { side, øjne: åb[side], uafgjort: a === b } };
@@ -24,7 +27,7 @@ module.exports = async (req, res) => {
 
       const vinder = a > b ? 'A' : 'B';
       const frisk = Engine.createGame({ starts: vinder, rng: terning });
-      frisk.aabning = { A: a, B: b, afgjort: true };
+      frisk.aabning = { A: a, B: b, afgjort: true, slag: åb.slag };
       return { slags: 'aabning', data: { side, øjne: åb[side], vinder }, erstat: frisk };
     }, { uansetTur: true });
 

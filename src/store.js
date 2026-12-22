@@ -154,17 +154,24 @@ function createRemoteStore({ kode, plads, start }) {
     meld();
   }
 
-  async function skriv(rute, krop) {
+  /* Skrivninger sendes én ad gangen, i den rækkefølge de blev gjort. Flytter
+   * man to brikker hurtigt efter hinanden, kender svaret på den første ikke
+   * den anden — så kun svaret på den SIDSTE får lov at sætte stillingen. */
+  let kø = Promise.resolve();
+  function skriv(rute, krop) {
     skriveNr++;
     skriver++;
     clearTimeout(ur);
-    try {
-      modtag(await API.kald(rute, krop));
+    const p = kø.then(() => API.kald(rute, krop)).then((data) => {
       if (udenNet) { udenNet = false; meld(); }
-    } finally {
+      if (skriver > 1) seq = data.seq;
+      else modtag(data);
+    }).finally(() => {
       skriver--;
       if (!skriver) planlæg();
-    }
+    });
+    kø = p.catch(() => {});
+    return p;
   }
 
   // Spørg tit, mens man venter på den anden. Spørg sjældent, når man selv er i tur.
@@ -232,8 +239,8 @@ function createRemoteStore({ kode, plads, start }) {
       try { await skriv('traek', { kode, plads, move: m }); }
       catch (e) {
         if (vist) game = før;        // serveren sagde nej — tilbage til før
-        fejl = e.message;
-        meld();
+        noterFejl(e);
+        if (!skriver) { seq = -1; hent(); }   // få serverens stilling igen
       }
       return game;
     },

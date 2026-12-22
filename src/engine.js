@@ -197,6 +197,7 @@ function roll(state) {
   const isDouble = d1 === d2;
   const isAisy = (d1 === 1 && d2 === 2) || (d1 === 2 && d2 === 1);
   t.rolls.push({ dice: [d1, d2], isDouble, isAisy });
+  huskKast(state, player, [d1, d2]);
 
   // Brik slået hjem: kun dobbeltslag eller Aisy Daisy hjælper. Tre forsøg.
   if (state.bar[player] > 0 && !t.enteredFromBar) {
@@ -257,10 +258,19 @@ function afterFailedBarRoll(state) {
 }
 
 // Aisy Daisy trin 2: én terning, der gælder som et dobbeltslag.
+/* Kan slaget ikke bruges, er turen gået videre, før nogen har set det — og
+ * turens egne slag er væk. Nummeret gør, at en skærm kan se, om det er et
+ * slag, den allerede har vist. */
+function huskKast(state, player, dice) {
+  const nr = ((state.sidsteKast && state.sidsteKast.nr) || 0) + 1;
+  state.sidsteKast = { nr, player, dice };
+}
+
 function rollOne(state) {
   const t = state.turn;
   const v = state._rng();
   t.rolls.push({ dice: [v], isDouble: true, isAisy: false, single: true });
+  huskKast(state, t.player, [v]);
   t.pending = [v, v, v, v];
   t.followUp = 'roll2';
   t.stage = 'moving';

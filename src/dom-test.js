@@ -536,6 +536,8 @@ function tjek(navn, ok, ekstra) {
     const b = w.fritSted(a, [a], 36, rum);
     værst = Math.min(værst, Math.hypot(a.x - b.x, a.y - b.y));
   }
+  tjek('en terning, der ligger, drejer aldrig om på andre øjne',
+    !/\.d3 \{[^}]*transition/.test(page.replace(/\.flyver \.d3 \{[^}]*\}/, '').replace(/\.uden-overgang \.d3 \{[^}]*\}/, '')));
   tjek('to terninger holder afstand, også helt ude i hjørnerne', værst >= 35, Math.round(værst));
 
   const lagOver = (a, b) => (+w.getComputedStyle(d.querySelector(a)).zIndex || 0)
