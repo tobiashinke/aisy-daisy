@@ -377,6 +377,11 @@ function tjek(navn, ok, ekstra) {
   // På delt skærm skiftes man om at slå åbningsterningen
   tjek('åbningslinjen siger, hvem der skal slå, på delt skærm',
     /\$\{navnFor\(åbning\.kaster \|\| 'A'\)\} slår om, hvem der begynder/.test(page));
+  // En hændelse ("Kan ikke bruge alle træk") låner linjen et par sekunder.
+  // Vent til den er leveret tilbage, ellers er prøven et lotteri.
+  w.eval('meldeUr && clearTimeout(meldeUr)');
+  w.eval('meldeUr = null');
+  w.eval('visStatus()');
   tjek('linjen siger bare, hvis tur det er',
     /tur$/.test(d.getElementById('status-tekst').textContent),
     d.getElementById('status-tekst').textContent);

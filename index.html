@@ -183,7 +183,7 @@ body {
 .opsaet__under { color: var(--dæmpet); font-size: 14px; margin: 0; }
 .opsaet__fejl { color: var(--rød); font-size: 14px; font-weight: 600; margin: 0; }
 
-.felt { display: flex; flex-direction: column; gap: 6px; }
+.felt { display: flex; flex-direction: column; gap: 8px; }
 .felt span { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--dæmpet); }
 .felt input {
   appearance: none; font: inherit; font-size: 17px; font-weight: 600;
@@ -649,23 +649,38 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 .sheet__bar { touch-action: none; }
 .sheet__kryds {
   flex: none; width: 34px; height: 34px; padding: 0; border: 0; cursor: pointer;
-  border-radius: 999px; background: var(--felt-b, rgba(127,127,127,.14));
-  color: var(--ink); display: grid; place-items: center;
+  border-radius: 999px; background: var(--flade-2);
+  color: var(--dæmpet); display: grid; place-items: center;
 }
 .sheet__kryds svg { width: 20px; height: 20px; display: block; }
-.sheet__kryds:hover { background: rgba(127,127,127,.26); }
+.sheet__kryds:hover { background: var(--linje); color: var(--ink); }
 
 /* Til og fra i indstillingerne */
 .kontakt {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin: 20px 0 4px; cursor: pointer;
+  margin: 24px 0 0; cursor: pointer;
 }
 .kontakt b { display: block; font-size: 15px; font-weight: 700; }
-.kontakt em { display: block; font-size: 13px; color: var(--dæmpet); font-style: normal; }
-.kontakt input { flex: none; width: 44px; height: 26px; accent-color: var(--accent); }
+.kontakt em { display: block; font-size: 13px; color: var(--dæmpet); font-style: normal; margin-top: 4px; }
+/* Selve afkrydsningsfeltet er der stadig — det er dét, der kan tastes og
+   læses op. Sporet ved siden af er kun til at se på. */
+.kontakt__boks { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.kontakt__spor {
+  flex: none; display: block; position: relative; width: 52px; height: 32px;
+  border-radius: 999px; background: var(--flade-2);
+  border: 1px solid var(--linje); transition: background .18s ease, border-color .18s ease;
+}
+.kontakt__knap {
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.28); transition: transform .18s ease;
+}
+.kontakt__boks:checked + .kontakt__spor { background: var(--accent); border-color: var(--accent); }
+.kontakt__boks:checked + .kontakt__spor .kontakt__knap { transform: translateX(20px); }
+.kontakt__boks:focus-visible + .kontakt__spor { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-#sheet-velkomst .act { margin-top: 14px; }
-#sheet-velkomst p { margin-top: 0; }
+#sheet-velkomst .act { margin-top: 16px; }
+#sheet-velkomst p { margin: 0 0 16px; }
 
 /* Liggende er skærmen lav. Står indstillingerne under hinanden, falder
    kontakten neden for kanten, og så findes den ikke. To spalter. */
@@ -675,21 +690,21 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     column-gap: clamp(16px, 4vw, 40px); align-content: start;
   }
   .ind__gitter .felt__maerkat { margin-top: 0; }
-  .ind__gitter .kontakt { margin-top: 16px; }
-  .ind__gitter .braetvalg__kort { padding: 8px; gap: 6px; }
+  .ind__gitter .kontakt { margin-top: 20px; }
+  .ind__gitter .braetvalg__kort { padding: 8px; gap: 8px; }
 }
 
 /* Prikken kan slås fra for dem, der ikke vil hjælpes */
 :root[data-prikker="fra"] .point__glow { display: none; }
 
-.sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--linje); }
+.sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px 16px; border-bottom: 1px solid var(--linje); }
 .sheet__bar h2 { font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
-.sheet__body { overflow-y: auto; padding: 4px 20px 28px; -webkit-overflow-scrolling: touch; }
-.sheet__body h3 { font-size: 16px; font-weight: 800; margin: 22px 0 6px; letter-spacing: -0.015em; }
+.sheet__body { overflow-y: auto; padding: 16px 20px 24px; -webkit-overflow-scrolling: touch; }
+.sheet__body h3 { font-size: 16px; font-weight: 800; margin: 24px 0 8px; letter-spacing: -0.015em; }
 .sheet__body h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--dæmpet); margin: 16px 0 4px; font-weight: 700; }
 .sheet__body p, .sheet__body li { font-size: 14.5px; }
-.sheet__body table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 10px 0; }
-.sheet__body th, .sheet__body td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--linje); vertical-align: top; }
+.sheet__body table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0; }
+.sheet__body th, .sheet__body td { text-align: left; padding: 8px; border-bottom: 1px solid var(--linje); vertical-align: top; }
 .sheet__body th { color: var(--dæmpet); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 .sheet__body em { color: var(--dæmpet); }
 
@@ -730,13 +745,13 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 }
 .ikonknap:hover { color: var(--ink); border-color: var(--dæmpet); }
 
-.felt__maerkat { font-size: 13.5px; font-weight: 600; margin: 18px 0 8px; color: var(--ink); }
+.felt__maerkat { font-size: 13.5px; font-weight: 600; margin: 24px 0 8px; color: var(--ink); }
 
 .braetvalg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .braetvalg__kort {
   appearance: none; font: inherit; cursor: pointer; text-align: left;
   background: var(--flade); border: 1px solid var(--linje); border-radius: 12px;
-  padding: 10px; display: grid; gap: 8px; color: var(--ink);
+  padding: 12px; display: grid; gap: 8px; color: var(--ink);
 }
 .braetvalg__kort[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .braetvalg__kort b { font-size: 14px; font-weight: 700; }
@@ -745,8 +760,18 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 
 /* Indstillingerne står side om side i liggende, så de kan være der uden
    at man skal rulle */
-.braetvalg__prove--neutral { --p-bund: #e7eaee; --p-a: #cfd6df; --p-b: #e9edf2; }
-.braetvalg__prove--klassisk { --p-bund: #0f6b43; --p-a: #b4392f; --p-b: #f1ece0; }
+/* Farverne er brættets egne. Før var de gættet, og de lyse felter lå
+   lysere end bunden, så man slet ikke kunne se dem. */
+.braetvalg__prove--neutral { --p-bund: #e7eaee; --p-a: #d5dae1; --p-b: #bfc7d1; }
+.braetvalg__prove--klassisk { --p-bund: #0f6b43; --p-a: #f1ece0; --p-b: #b4392f; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .braetvalg__prove--neutral {
+    --p-bund: #191c20; --p-a: #262b31; --p-b: #333941;
+  }
+}
+:root[data-theme="dark"] .braetvalg__prove--neutral {
+  --p-bund: #191c20; --p-a: #262b31; --p-b: #333941;
+}
 
 
 /* Det klassiske bræt. Står sidst, for de mørke regler sætter de samme
@@ -955,9 +980,10 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
       </label>
 
       <label class="kontakt">
-        <span><b>Vis hvor brikken kan lægges</b>
-          <em>Prikken i rammen, når du løfter en brik</em></span>
-        <input type="checkbox" id="ind-prikker" checked>
+        <span><b>Hjælp til placering</b>
+          <em>Viser en prik, hvor brikken kan lægges</em></span>
+        <input class="kontakt__boks" type="checkbox" id="ind-prikker" checked>
+        <span class="kontakt__spor" aria-hidden="true"><span class="kontakt__knap"></span></span>
       </label>
       </div>
 
