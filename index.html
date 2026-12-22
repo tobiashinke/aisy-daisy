@@ -731,10 +731,10 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 }
 
 /* Med Safaris bjælker fremme skal begge kontakter stadig kunne ses */
-@media (orientation: landscape) and (max-height: 380px) {
+@media (orientation: landscape) and (max-height: 420px) {
   #sheet-ind .sheet__bar { padding: 4px 20px 8px; }
   #sheet-ind .sheet__body { padding: 12px 20px; }
-  .ind__gitter, .ind__kol { gap: 12px; }
+  .ind__gitter, .ind__kol { row-gap: 12px; }
   .ind__kol .felt { gap: 4px; }
   .ind__kol .felt input { padding: 8px 12px; }
   .ind__kol .maerkat { margin-bottom: 4px; }
