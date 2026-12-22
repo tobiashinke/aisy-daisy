@@ -2047,13 +2047,29 @@ function visStatus() {
   linje.hidden = !tekst.textContent;
 }
 
-/* Fire sætninger i alt. Samme navn, samme bygning — linjen skal kunne
- * læses uden at man læser den. */
+/* Linjen skal kunne læses uden at man læser den, så den siger som regel
+ * bare hvis tur det er. Om man skal slå eller trække kan man se på
+ * brættet. Det ene sted, hvor der er noget at vide, er når en brik er
+ * slået hjem: dér har man tre forsøg, og det tæller man ikke selv. */
+const FORSØG = ['Første', 'Andet', 'Tredje'];
+
 function statusTekst() {
   if (game.winner) return navnFor(game.winner) + ' vandt';
-  if (!åbning.afgjort) return 'Slå om, hvem der begynder';
-  const navn = navnFor(game.turn.player);
-  return kanKaste() ? navn + ' kaster' : navn + ' trækker';
+  // På delt skærm skiftes man om at slå åbningsterningen, så dér skal der
+  // stå hvem. Spiller man mod computeren eller online, slår man kun sin
+  // egen, og så er der ingen at tage fejl af.
+  if (!åbning.afgjort) {
+    return hverSinTerning()
+      ? `${navnFor(åbning.kaster || 'A')} slår om, hvem der begynder`
+      : 'Slå om, hvem der begynder';
+  }
+  const spiller = game.turn.player;
+  const navn = navnFor(spiller);
+  if (kanKaste() && game.bar[spiller] > 0) {
+    const nr = FORSØG[game.turn.barAttempts] || 'Sidste';
+    return `${navn} er slået hjem. ${nr} forsøg`;
+  }
+  return tur(navn);
 }
 
 // "Computer 1s tur" er ikke dansk. Ved bordet er den bare computeren.

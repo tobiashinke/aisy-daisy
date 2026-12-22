@@ -317,13 +317,17 @@ function tjek(navn, ok, ekstra) {
   tjek('brættet har vendt sig', nederstFelter().join(',') !== førVending);
   // Linjen under brættet siger, hvis tur det er, og hvad der skal gøres.
   // Fire sætninger i alt — ikke seks.
-  tjek('linjen siger, hvem der er i tur og hvad der skal gøres',
-    /^(.+) (kaster|trækker)$/.test(d.getElementById('status-tekst').textContent),
+  // På delt skærm skiftes man om at slå åbningsterningen
+  tjek('åbningslinjen siger, hvem der skal slå, på delt skærm',
+    /\$\{navnFor\(åbning\.kaster \|\| 'A'\)\} slår om, hvem der begynder/.test(page));
+  tjek('linjen siger bare, hvis tur det er',
+    /tur$/.test(d.getElementById('status-tekst').textContent),
     d.getElementById('status-tekst').textContent);
-  tjek('linjen har kun fire forskellige sætninger',
-    (page.match(/navn \+ ' (kaster|trækker)'/g) || []).length === 2
-    && /'Slå om, hvem der begynder'/.test(page)
-    && /navnFor\(game\.winner\) \+ ' vandt'/.test(page));
+  // Det ene sted, hvor der er noget at vide: de tre forsøg, man ikke
+  // selv kan tælle.
+  tjek('men den tæller forsøgene, når en brik er slået hjem',
+    /er slået hjem\. \$\{nr\} forsøg/.test(page)
+    && /\['Første', 'Andet', 'Tredje'\]/.test(page));
   tjek('og pillen gentager ikke det, linjen siger',
     !/meld\(tur\(/.test(page) && !/meldTurskifte/.test(page));
 
