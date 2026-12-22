@@ -16,12 +16,17 @@ def tjek(navn, betingelse):
 
 
 def kom_ind(p, adresse):
-    """Åbn appen og læg velkomstskuffen væk, som enhver ny bruger gør."""
     p.goto(adresse)
     p.wait_for_timeout(500)
-    if p.locator('#sheet-velkomst').is_visible():
+
+
+def vælg(p, knap):
+    """Vælg et spil i menuen, og svar på navnet første gang."""
+    p.click(knap)
+    p.wait_for_timeout(500)
+    if p.locator('.sheet--aaben#sheet-velkomst').count():
         p.click('#velkomst-ok')
-        p.wait_for_timeout(250)
+        p.wait_for_timeout(800)
 
 
 def stilling(p):
@@ -90,7 +95,7 @@ try:
 
         # B har spillet mod computeren først — det var dét spil, der dukkede op
         kom_ind(B, BASE)
-        B.click('[data-start="vs"]'); B.wait_for_timeout(700)
+        vælg(B, '[data-start="vs"]'); B.wait_for_timeout(700)
         for _ in range(14):     # først slås der om, hvem der begynder
             if stilling(B).replace('0', '').replace(',', '') != '':
                 break
@@ -105,13 +110,13 @@ try:
 
         # A opretter
         kom_ind(A, BASE)
-        A.click('#btn-online'); A.wait_for_timeout(600)
+        vælg(A, '#btn-online'); A.wait_for_timeout(600)
         A.click('#btn-opret'); A.wait_for_timeout(900)
         kode = A.locator('#kode-vist').inner_text().strip()
         tjek('A får en kode på seks tegn', len(kode) == 6)
 
         # B deltager
-        B.click('#btn-online'); B.wait_for_timeout(500)
+        vælg(B, '#btn-online'); B.wait_for_timeout(500)
         tjek('første skærm er bare opret eller deltag',
              B.locator('#btn-opret').is_visible() and B.locator('#btn-tildeltag').is_visible()
              and not B.locator('#kode-felt').is_visible())

@@ -24,6 +24,7 @@
   --bg: #f3f4f6;
   --flade: #ffffff;
   --flade-2: #eceef1;
+  --ark: #f3f4f6;        /* skufferne */
   --ink: #14161a;
   --dæmpet: #6d727b;
   --linje: #e1e4e9;
@@ -58,7 +59,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
+    --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024; --ark: #131518;
     --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
     --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
     --dybde: rgba(0, 0, 0, .62); --kantlys: #2d333b;
@@ -68,7 +69,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024;
+  --bg: #0c0d0f; --flade: #16181b; --flade-2: #1d2024; --ark: #131518;
   --ink: #eef0f3; --dæmpet: #979da6; --linje: #262a2f;
   --plade: #191c20; --felt-a: #262b31; --felt-b: #333941; --bro: #343b44; --prik: #6b7682;
     --dybde: rgba(0, 0, 0, .62); --kantlys: #2d333b;
@@ -172,19 +173,13 @@ body {
 }
 .menu__link:hover { color: var(--ink); }
 .menu__link:active { transform: translateY(1px); }
-/* ================================================================= opsætning */
-.opsaet {
-  flex: 1; display: flex; flex-direction: column; gap: 16px;
-  max-width: 420px; margin: 0 auto; width: 100%; padding-block: 8px 28px;
-  justify-content: center;
-}
-.opsaet__top { display: flex; }
-.opsaet__titel { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; margin: 8px 0 0; }
 .opsaet__under { color: var(--dæmpet); font-size: 14px; margin: 0; }
 .opsaet__fejl { color: var(--rød); font-size: 14px; font-weight: 600; margin: 0; }
 
 .felt { display: flex; flex-direction: column; gap: 8px; }
-.felt span { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--dæmpet); }
+/* Én slags overskrift i skufferne, uanset om der står et felt, en kontakt
+   eller billeder under den. */
+.felt span, .maerkat { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--dæmpet); }
 .felt input {
   appearance: none; font: inherit; font-size: 17px; font-weight: 600;
   padding: 13px 15px; border-radius: 12px;
@@ -193,29 +188,8 @@ body {
 .felt input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
 #kode-felt { text-transform: uppercase; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
 
+.maerkat { margin: 0 0 8px; line-height: 1.5; }
 .act.stor { width: 100%; padding: 14px 18px; font-size: 16px; border-radius: 12px; }
-.spiller-som { font-size: 13.5px; color: var(--dæmpet); margin: 0 0 4px; }
-.spiller-som b { color: var(--ink); }
-.spiller-som .menu__link { display: inline; font-size: 13.5px; margin: 0 0 0 8px; padding: 0; }
-
-/* To lige veje. Før stod navnefeltet øverst og "deltag" nederst som en
-   svagere knap — og så troede folk ikke, de kunne deltage. */
-.to-veje { display: grid; gap: 16px; }
-/* Opsætningsskærme er smalle formularer. Onlineskærmen har to veje ved
-   siden af hinanden og skal derfor have hele bredden i liggende — ellers
-   bliver spalterne for smalle, og siden kan rulles. */
-@media (orientation: landscape) and (min-width: 640px) {
-  #skaerm-online, #skaerm-deltag { max-width: none; gap: 8px; padding-block: 4px 8px; }
-  #skaerm-online .opsaet__titel, #skaerm-deltag .opsaet__titel { font-size: 21px; }
-  .to-veje { grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 56px); }
-}
-.vej { display: grid; gap: 8px; align-content: start; }
-.vej__titel { font-size: 15.5px; font-weight: 700; margin: 0; }
-.vej__under { font-size: 13px; color: var(--dæmpet); margin: -4px 0 2px; }
-
-.eller { display: flex; align-items: center; gap: 12px; color: var(--dæmpet); font-size: 12px; }
-.eller::before, .eller::after { content: ''; flex: 1; height: 1px; background: var(--linje); }
-
 .kode {
   font-size: clamp(34px, 11vw, 52px); font-weight: 800; letter-spacing: .14em;
   text-align: center; padding: 20px 10px; border-radius: 14px;
@@ -627,9 +601,21 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 .banner .act { background: rgba(0,0,0,.25); color: #fff; }
 
 /* ---------------------------------------------------------------- regelarket */
-.sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.4); }
+.sheet {
+  position: fixed; inset: 0; z-index: 60; overflow: hidden;
+  display: flex; align-items: flex-end; justify-content: center;
+  pointer-events: none;
+}
+.sheet--aaben { pointer-events: auto; }
+/* Sløret ligger for sig selv, så det kan tone ind, mens skuffen glider */
+.sheet::before {
+  content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .58);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  opacity: 0; transition: opacity .28s ease;
+}
+.sheet--aaben::before { opacity: 1; }
 .sheet__inner {
-  background: var(--bg); color: var(--ink);
+  position: relative; background: var(--ark); color: var(--ink);
   width: min(720px, 100%); display: flex; flex-direction: column;
   border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px);
   /* Siden går helt op under statuslinjen, så dér tegner telefonen uret
@@ -645,23 +631,29 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   background: var(--linje); margin: 8px auto 0; flex: none;
   touch-action: none;
 }
-.sheet__inner { transition: transform .22s ease; will-change: transform; }
+/* Skuffen kommer hurtigt op og lægger sig blødt; ned går den lidt hurtigere */
+.sheet__inner { transform: translateY(100%); transition: transform .28s cubic-bezier(.4, 0, .8, .4); will-change: transform; }
+.sheet--aaben .sheet__inner { transform: none; transition: transform .44s cubic-bezier(.32, .72, 0, 1); }
+/* Bunden fortsætter nedenunder, så der ikke kommer en sprække, mens den glider */
+.sheet__inner::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 50vh; background: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet::before, .sheet__inner, .sheet--aaben .sheet__inner { transition-duration: .01s; }
+}
 .sheet__bar { touch-action: none; }
-.sheet__kryds {
+.sheet__kryds, .sheet__tilbage {
   flex: none; width: 34px; height: 34px; padding: 0; border: 0; cursor: pointer;
   border-radius: 999px; background: var(--flade-2);
   color: var(--dæmpet); display: grid; place-items: center;
 }
-.sheet__kryds svg { width: 20px; height: 20px; display: block; }
-.sheet__kryds:hover { background: var(--linje); color: var(--ink); }
+.sheet__kryds svg, .sheet__tilbage svg { width: 20px; height: 20px; display: block; }
+.sheet__tilbage { margin-left: -4px; }
+.sheet__kryds:hover, .sheet__tilbage:hover { background: var(--linje); color: var(--ink); }
 
 /* Til og fra i indstillingerne */
 .kontakt {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin: 24px 0 0; cursor: pointer;
+  cursor: pointer; font-size: 15px; font-weight: 600;
 }
-.kontakt b { display: block; font-size: 15px; font-weight: 700; }
-.kontakt em { display: block; font-size: 13px; color: var(--dæmpet); font-style: normal; margin-top: 4px; }
 /* Selve afkrydsningsfeltet er der stadig — det er dét, der kan tastes og
    læses op. Sporet ved siden af er kun til at se på. */
 .kontakt__boks { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -679,18 +671,17 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 .kontakt__boks:checked + .kontakt__spor .kontakt__knap { transform: translateX(20px); }
 .kontakt__boks:focus-visible + .kontakt__spor { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-#sheet-velkomst .act { margin-top: 16px; }
-#sheet-velkomst p { margin: 0 0 16px; }
+/* Alt i en skuffe står med samme luft imellem */
+.stak { display: grid; gap: 16px; align-content: start; }
+.stak > p { margin: 0; }
+.ind__gitter, .ind__kol { display: grid; gap: 24px; align-content: start; }
 
 /* Liggende er skærmen lav. Står indstillingerne under hinanden, falder
    kontakten neden for kanten, og så findes den ikke. To spalter. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .ind__gitter {
-    display: grid; grid-template-columns: 1fr 1fr;
-    column-gap: clamp(16px, 4vw, 40px); align-content: start;
-  }
-  .ind__gitter .felt__maerkat { margin-top: 0; }
-  .ind__gitter .kontakt { margin-top: 20px; }
+  .ind__gitter, .stak--delt { grid-template-columns: 1fr 1fr; column-gap: clamp(16px, 4vw, 40px); }
+  .stak--delt > .bred { grid-column: 1 / -1; }
+  .stak--delt .kode { grid-row: span 2; display: grid; place-items: center; font-size: 40px; }
   .ind__gitter .braetvalg__kort { padding: 8px; gap: 8px; }
 }
 
@@ -698,7 +689,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 :root[data-prikker="fra"] .point__glow { display: none; }
 
 .sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px 16px; border-bottom: 1px solid var(--linje); }
-.sheet__bar h2 { font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+.sheet__bar h2 { flex: 1; font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
 .sheet__body { overflow-y: auto; padding: 16px 20px 24px; -webkit-overflow-scrolling: touch; }
 .sheet__body h3 { font-size: 16px; font-weight: 800; margin: 24px 0 8px; letter-spacing: -0.015em; }
 .sheet__body h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--dæmpet); margin: 16px 0 4px; font-weight: 700; }
@@ -745,7 +736,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 }
 .ikonknap:hover { color: var(--ink); border-color: var(--dæmpet); }
 
-.felt__maerkat { font-size: 13.5px; font-weight: 600; margin: 24px 0 8px; color: var(--ink); }
+
 
 .braetvalg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .braetvalg__kort {
@@ -835,74 +826,6 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   </section>
 
 
-  <section class="opsaet" id="skaerm-navne" hidden>
-    <div class="opsaet__top">
-      <button class="bar__knap" id="navne-tilbage" type="button">‹ Menu</button>
-    </div>
-    <h2 class="opsaet__titel">Hvem spiller?</h2>
-    <p class="opsaet__under" id="navne-under">Navnene bruges til at vise, hvis tur det er.</p>
-
-    <label class="felt">
-      <span>Spiller 1</span>
-      <input id="navne-a" type="text" maxlength="18" autocomplete="name" placeholder="Spiller 1" enterkeyhint="next">
-    </label>
-
-    <label class="felt" id="navne-b-felt">
-      <span>Spiller 2</span>
-      <input id="navne-b" type="text" maxlength="18" autocomplete="off" placeholder="Spiller 2" enterkeyhint="go">
-    </label>
-
-    <button class="act stor" id="navne-start" type="button">Start spillet</button>
-  </section>
-
-  <section class="opsaet" id="skaerm-online" hidden>
-    <div class="opsaet__top">
-      <button class="bar__knap" id="online-tilbage" type="button">‹ Menu</button>
-    </div>
-    <h2 class="opsaet__titel">Online med venner</h2>
-
-    <div class="menu__valg">
-      <button class="act stor" id="btn-opret" type="button">Opret nyt spil</button>
-      <button class="act stor act--ghost" id="btn-tildeltag" type="button">Deltag i spil</button>
-    </div>
-
-    <p class="opsaet__fejl" id="online-fejl" hidden></p>
-  </section>
-
-  <section class="opsaet" id="skaerm-deltag" hidden>
-    <div class="opsaet__top">
-      <button class="bar__knap" id="deltag-tilbage" type="button">‹ Tilbage</button>
-    </div>
-    <h2 class="opsaet__titel">Deltag i spil</h2>
-
-    <div class="ind__kol">
-      <!-- Feltet havde en kode som pladsholder, og den blev læst som KODEN.
-           Nu står der en etiket over feltet i stedet. -->
-      <label class="felt"><span>Koden du har fået</span>
-        <input id="kode-felt" type="text" maxlength="6" autocapitalize="characters"
-               autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Spilkode">
-      </label>
-      <button class="act stor" id="btn-deltag" type="button">Deltag</button>
-    </div>
-
-    <p class="opsaet__fejl" id="deltag-fejl" hidden></p>
-  </section>
-
-  <section class="opsaet" id="skaerm-venter" hidden>
-    <div class="opsaet__top">
-      <button class="bar__knap" id="venter-tilbage" type="button">‹ Menu</button>
-    </div>
-    <h2 class="opsaet__titel">Spillet er oprettet</h2>
-    <p class="opsaet__under">Giv koden til den, du skal spille mod.</p>
-
-    <div class="kode" id="kode-vist">······</div>
-
-    <button class="act stor" id="btn-kopier" type="button">Kopiér link</button>
-    <p class="opsaet__under" id="kopi-kvittering" hidden>Linket er kopieret</p>
-
-    <div class="venter-linje"><span class="prik-puls"></span><span id="venter-tekst">Venter på din modstander…</span></div>
-  </section>
-
   <section id="skaerm-spil" hidden>
     <div class="vend" id="vend" aria-live="polite">
       <svg class="vend__tegn" viewBox="0 0 104 44" aria-hidden="true">
@@ -947,26 +870,66 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   </section>
 </div>
 
-<div class="sheet" id="sheet-velkomst" hidden>
-  <div class="sheet__inner" role="dialog" aria-label="Dit navn">
+<div class="sheet" id="sheet-navne" hidden>
+  <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Hvem spiller?">
     <span class="sheet__greb" aria-hidden="true"></span>
     <div class="sheet__bar">
-      <h2>Hvad hedder du?</h2>
-      <button class="sheet__kryds" id="velkomst-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
+      <h2>Hvem spiller?</h2>
+      <button class="sheet__kryds" id="navne-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
+    </div>
+    <div class="sheet__body stak stak--delt">
+      <label class="felt">
+        <span>Spiller 1</span>
+        <input id="navne-a" type="text" maxlength="18" autocomplete="name" enterkeyhint="next">
+      </label>
+      <label class="felt" id="navne-b-felt">
+        <span>Spiller 2</span>
+        <input id="navne-b" type="text" maxlength="18" autocomplete="off" enterkeyhint="go">
+      </label>
+      <button class="act stor bred" id="navne-start" type="button">Start spillet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Online er én skuffe med tre trin: vælg, skriv koden, eller vent. -->
+<div class="sheet" id="sheet-online" hidden>
+  <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Online med venner">
+    <span class="sheet__greb" aria-hidden="true"></span>
+    <div class="sheet__bar">
+      <button class="sheet__tilbage" id="online-tilbage" type="button" aria-label="Tilbage" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
+      <h2 id="online-titel">Online med venner</h2>
+      <button class="sheet__kryds" id="online-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
     <div class="sheet__body">
-      <p>Navnet står under brættet, så I kan se, hvis tur det er.</p>
-      <label class="felt">
-        <span>Dit navn</span>
-        <input id="velkomst-navn" type="text" maxlength="18" autocomplete="name" enterkeyhint="done">
-      </label>
-      <button class="act stor" id="velkomst-ok" type="button">Videre</button>
+      <div class="stak stak--delt" id="trin-valg">
+        <button class="act stor" id="btn-opret" type="button">Opret nyt spil</button>
+        <button class="act stor act--ghost" id="btn-tildeltag" type="button">Deltag i spil</button>
+      </div>
+
+      <div class="stak" id="trin-kode" hidden>
+        <!-- Feltet havde en kode som pladsholder, og den blev læst som KODEN.
+             Nu står der en etiket over feltet i stedet. -->
+        <label class="felt"><span>Koden du har fået</span>
+          <input id="kode-felt" type="text" maxlength="6" autocapitalize="characters"
+                 autocomplete="off" spellcheck="false" enterkeyhint="go">
+        </label>
+        <button class="act stor" id="btn-deltag" type="button">Deltag</button>
+      </div>
+
+      <div class="stak stak--delt" id="trin-venter" hidden>
+        <p class="opsaet__under bred">Giv koden til den, du skal spille mod.</p>
+        <div class="kode" id="kode-vist">······</div>
+        <button class="act stor" id="btn-kopier" type="button">Kopiér link</button>
+        <div class="venter-linje"><span class="prik-puls"></span><span id="venter-tekst">Venter på din modstander…</span></div>
+      </div>
+
+      <p class="opsaet__fejl" id="online-fejl" role="alert" hidden></p>
     </div>
   </div>
 </div>
 
 <div class="sheet" id="sheet-ind" hidden>
-  <div class="sheet__inner" role="dialog" aria-label="Indstillinger">
+  <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Indstillinger">
     <span class="sheet__greb" aria-hidden="true"></span>
     <div class="sheet__bar">
       <h2>Indstillinger</h2>
@@ -979,16 +942,18 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <input id="ind-navn" type="text" maxlength="18" autocomplete="name" enterkeyhint="done">
       </label>
 
-      <label class="kontakt">
-        <span><b>Hjælp til placering</b>
-          <em>Viser en prik, hvor brikken kan lægges</em></span>
-        <input class="kontakt__boks" type="checkbox" id="ind-prikker" checked>
-        <span class="kontakt__spor" aria-hidden="true"><span class="kontakt__knap"></span></span>
-      </label>
+      <div>
+        <div class="maerkat">Hjælp til placering</div>
+        <label class="kontakt">
+          <span>Vis prik ved mulige felter</span>
+          <input class="kontakt__boks" type="checkbox" id="ind-prikker" checked>
+          <i class="kontakt__spor" aria-hidden="true"><i class="kontakt__knap"></i></i>
+        </label>
+      </div>
       </div>
 
-      <div class="ind__kol">
-      <p class="felt__maerkat">Brættet</p>
+      <div>
+      <div class="maerkat">Brættet</div>
       <div class="braetvalg" role="radiogroup" aria-label="Brættets udseende">
         <button class="braetvalg__kort" type="button" data-braet="neutral" role="radio" aria-checked="true">
           <svg class="braetvalg__prove braetvalg__prove--neutral" viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="var(--p-bund)"/><path d="M0 0 H10 L5 20 Z" fill="var(--p-b)"/><path d="M10 0 H20 L15 20 Z" fill="var(--p-a)"/><path d="M20 0 H30 L25 20 Z" fill="var(--p-b)"/><path d="M30 0 H40 L35 20 Z" fill="var(--p-a)"/><path d="M40 0 H50 L45 20 Z" fill="var(--p-b)"/><path d="M50 0 H60 L55 20 Z" fill="var(--p-a)"/><path d="M0 44 H10 L5 24 Z" fill="var(--p-a)"/><path d="M10 44 H20 L15 24 Z" fill="var(--p-b)"/><path d="M20 44 H30 L25 24 Z" fill="var(--p-a)"/><path d="M30 44 H40 L35 24 Z" fill="var(--p-b)"/><path d="M40 44 H50 L45 24 Z" fill="var(--p-a)"/><path d="M50 44 H60 L55 24 Z" fill="var(--p-b)"/></svg>
@@ -1005,7 +970,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 </div>
 
 <div class="sheet" id="sheet" hidden>
-  <div class="sheet__inner" role="dialog" aria-label="Spilleregler">
+  <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Spilleregler">
     <span class="sheet__greb" aria-hidden="true"></span>
     <div class="sheet__bar">
       <h2>Spilleregler</h2>
@@ -1106,6 +1071,25 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     </div>
   </div>
 </div>
+
+<div class="sheet" id="sheet-velkomst" hidden>
+  <div class="sheet__inner" role="dialog" aria-modal="true" aria-label="Dit navn">
+    <span class="sheet__greb" aria-hidden="true"></span>
+    <div class="sheet__bar">
+      <h2>Hvad hedder du?</h2>
+      <button class="sheet__kryds" id="velkomst-luk" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
+    </div>
+    <div class="sheet__body stak">
+      <p>Navnet står under brættet, så I kan se, hvis tur det er.</p>
+      <label class="felt">
+        <span>Dit navn</span>
+        <input id="velkomst-navn" type="text" maxlength="18" autocomplete="name" enterkeyhint="done">
+      </label>
+      <button class="act stor" id="velkomst-ok" type="button">Videre</button>
+    </div>
+  </div>
+</div>
+
 
 <script>/* Aisy Daisy — regelmotor
  *
@@ -3476,10 +3460,11 @@ let spilIGang = false;
 function visSkærm(hvilken) {
   // Ingen tilstand fra brættet må følge med over på en anden skærm
   if (hvilken !== 'spil') slipGrebet();
-  ['menu', 'navne', 'online', 'deltag', 'venter', 'spil'].forEach((navn) => {
+  ['menu', 'spil'].forEach((navn) => {
     el('skaerm-' + navn).hidden = hvilken !== navn;
   });
   if (hvilken === 'menu') opdaterMenu();
+  else lukAlleArk();             // går spillet i gang, er skufferne færdige
   // Mens man spiller, må siden ikke kunne trækkes op og ned
   document.body.classList.toggle('spiller', hvilken === 'spil');
   if (window.scrollY) window.scrollTo(0, 0);
@@ -3490,7 +3475,10 @@ function opdaterMenu() {
   if (!knap) return;
   const kan = spilIGang && !game.winner;
   knap.hidden = !kan;
-  if (kan) {
+  if (kan && venterPåModstander()) {
+    knap.querySelector('b').textContent = 'Vis koden igen';
+    el('continue-sub').textContent = 'Venter på din modstander';
+  } else if (kan) {
     // Man kan ikke fortsætte noget, der ikke er begyndt
     const igang = åbning.afgjort;
     knap.querySelector('b').textContent = igang ? 'Fortsæt spillet' : 'Tilbage til spillet';
@@ -3562,18 +3550,43 @@ function mitNavn(standard = 'Spiller 1') {
 }
 
 function onlineFejl(besked) {
-  // Fejlen skal stå på den skærm, man står på — koden skrives et andet sted nu
-  const p = el('skaerm-deltag').hidden ? el('online-fejl') : el('deltag-fejl');
-  for (const q of [el('online-fejl'), el('deltag-fejl')]) { q.hidden = true; q.textContent = ''; }
+  const p = el('online-fejl');
   p.hidden = !besked;
   p.textContent = besked || '';
 }
 
-function visDeltag() {
+/* Online er én skuffe med tre trin. Før var det tre hele skærme, mens alt
+ * andet var skuffer — og så vidste man ikke, hvor man var. */
+const TRIN = { valg: 'Online med venner', kode: 'Deltag i spil', venter: 'Spillet er oprettet' };
+let onlineTrin = 'valg';
+let aktivKode = '';
+
+function visTrin(trin) {
+  const inder = el('sheet-online').querySelector('.sheet__inner');
+  const før = inder.offsetHeight;
+  onlineTrin = trin;
   onlineFejl('');
+  Object.keys(TRIN).forEach((t) => { el('trin-' + t).hidden = t !== trin; });
+  el('online-titel').textContent = TRIN[trin];
+  inder.setAttribute('aria-label', TRIN[trin]);
+  el('online-tilbage').hidden = trin !== 'kode';
+  if (trin === 'venter') el('kode-vist').textContent = aktivKode;
+  if (!arkÅbent('sheet-online')) { visArk('sheet-online', true); return; }
+  // Er trinnet højere eller lavere, glider skuffen til sin nye højde
+  const flyt = inder.offsetHeight - før;
+  if (flyt && inder.animate && !roligt()) {
+    inder.animate([{ transform: `translateY(${flyt}px)` }, { transform: 'none' }],
+      { duration: 320, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+  }
+}
+
+function visDeltag() {
   el('kode-felt').value = '';
-  visSkærm('deltag');
-  el('kode-felt').focus();
+  visTrin('kode');
+}
+
+function venterPåModstander() {
+  return tilstand === 'online' && !!store.navne && !store.navne.B && !!aktivKode;
 }
 
 async function undersøgServer() {
@@ -3586,12 +3599,12 @@ async function undersøgServer() {
 }
 
 async function visOnline() {
-  onlineFejl('');
-  visSkærm('online');
+  visTrin('valg');
 
   // Uden server kan man se skærmen, men ikke oprette noget. Sig hvorfor.
   const klar = await undersøgServer();
   el('btn-opret').disabled = !klar;
+  el('btn-tildeltag').disabled = !klar;
   el('btn-deltag').disabled = !klar;
   if (!klar) {
     onlineFejl('Kunne ikke nå serveren. Prøv igen om lidt.');
@@ -3607,8 +3620,9 @@ async function opretSpil() {
     HUSK.skriv('plads.' + svar.kode, svar.plads);
     huskSpillet(svar.kode);
     åbneSpil(svar.kode, svar.plads, svar);
-    el('kode-vist').textContent = svar.kode;
-    visSkærm('venter');
+    // Lukkede man skuffen imens, står koden under "Vis koden igen" i menuen
+    if (arkÅbent('sheet-online')) visTrin('venter');
+    opdaterMenu();
   } catch (e) {
     onlineFejl(e.message);
   } finally {
@@ -3640,6 +3654,7 @@ function åbneSpil(kode, plads, start) {
   store.stop();
   clearTimeout(aiUr); aiUr = null;
   tilstand = 'online';
+  aktivKode = kode;
   store = createRemoteStore({ kode, plads, start });
   store.lyt(fraServeren);
   /* Serveren sendte stillingen med i svaret, men den stod kun i butikken.
@@ -3657,10 +3672,11 @@ function fraServeren(g) {
   game = g;
   spejlÅbning(g);
   spilIGang = true;
-  if (el('skaerm-venter').hidden === false && store.navne && store.navne.B) {
+  if (arkÅbent('sheet-online') && onlineTrin === 'venter' && store.navne && store.navne.B) {
     visSkærm('spil');           // modstanderen er kommet
   }
   sætNavne();
+  if (!el('skaerm-menu').hidden) opdaterMenu();
   // Glider en brik eller er en terning i luften, ville en optegning rive
   // den ud af billedet. Den tegner selv om, når den er færdig.
   if (låst) return;
@@ -3674,21 +3690,17 @@ function fraServeren(g) {
   }
 }
 
+let kopiUr = null;
 function kopiérLink() {
-  const kode = el('kode-vist').textContent.trim();
-  const link = location.origin + location.pathname + '?spil=' + kode;
-  const kvittering = () => {
-    el('kopi-kvittering').hidden = false;
-    setTimeout(() => { el('kopi-kvittering').hidden = true; }, 2200);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(link).then(kvittering, () => {
-      el('kode-vist').textContent = kode;   // kopiering nægtet: koden kan læses højt
-      onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
-    });
-  } else {
-    onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
-  }
+  const link = location.origin + location.pathname + '?spil=' + aktivKode;
+  const nej = () => onlineFejl('Kunne ikke kopiere. Læs koden højt i stedet.');
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return nej();
+  navigator.clipboard.writeText(link).then(() => {
+    // Kvitteringen står på selve knappen, så skuffen ikke skifter højde
+    el('btn-kopier').textContent = 'Linket er kopieret';
+    clearTimeout(kopiUr);
+    kopiUr = setTimeout(() => { el('btn-kopier').textContent = 'Kopiér link'; }, 2200);
+  }, nej);
 }
 
 /* iOS lukker en webapp bag om ryggen på en, og så var spillet væk for
@@ -3748,124 +3760,42 @@ async function kodeFraAdressen() {
 
 // ------------------------------------------------------------------ regelarket
 
-function visRegler(åben) {
-  el('sheet').hidden = !åben;
+const LUK = {};        // sådan lukkes hver skuffe
+const arkUr = {};
+
+function roligt() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
-// ------------------------------------------------------------------ opstart
+function arkÅbent(id) { return el(id).classList.contains('sheet--aaben'); }
 
-byggBræt();
-['A', 'B'].forEach((s) => el('pool-' + s).addEventListener('click', () => tapPulje(s)));
-kobTerninger();
-kobBrikker();
-el('kast-knap').addEventListener('click', kast);
-/* Hvem spiller? Et lille trin før spillet, hvor man skriver navnene.
- * De huskes, så det kun er ét tryk næste gang. */
-let ventendeForm = 'hotseat';
-
-/* Kun på skift spørges der om navne — dér er der to mennesker, og det
- * andet navn kender appen ikke. Mod computeren står ens eget navn i
- * indstillingerne, så der er ingen grund til at spørge igen. */
-function spørgOmNavne(form) {
-  if (form !== 'hotseat') return startSpil(form);
-  ventendeForm = form;
-  el('navne-a').value = HUSK.læs('navn') || '';
-  el('navne-b').value = HUSK.læs('navn2') || '';
-  visSkærm('navne');
-  el('navne-a').focus();
-}
-
-function startMedNavne() {
-  HUSK.skriv('navn', (el('navne-a').value || '').trim());
-  if (ventendeForm === 'hotseat') HUSK.skriv('navn2', (el('navne-b').value || '').trim());
-  startSpil(ventendeForm);
-}
-
-/* Vendes telefonen, skifter brættet form. Tegn det om, så terninger og
- * brikker står rigtigt med det samme — men ikke midt i et kast. */
-let vendUr = null;
-el('vend-menu').addEventListener('click', () => visSkærm('menu'));
-
-// Vendes telefonen tilbage, skal computeren i gang igen
-window.addEventListener('orientationchange', () => setTimeout(planlægAI, 300));
-window.addEventListener('resize', () => {
-  clearTimeout(vendUr);
-  vendUr = setTimeout(() => {
-    if (hånd || brikGreb || el('skaerm-spil').hidden) return;
-    tegn();
-    planlægAI();        // lagde telefonen sig ned igen, skal computeren videre
-  }, 120);
-});
-
-document.querySelectorAll('[data-start]').forEach((b) => {
-  b.addEventListener('click', () => spørgOmNavne(b.dataset.start));
-});
-el('navne-start').addEventListener('click', startMedNavne);
-el('navne-tilbage').addEventListener('click', () => visSkærm('menu'));
-el('navne-a').addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter') return;
-  if (ventendeForm === 'hotseat') el('navne-b').focus(); else startMedNavne();
-});
-el('navne-b').addEventListener('keydown', (e) => { if (e.key === 'Enter') startMedNavne(); });
-el('btn-continue').addEventListener('click', () => { visSkærm('spil'); tegn(); });
-el('btn-menu').addEventListener('click', () => visSkærm('menu'));
-el('btn-online').addEventListener('click', visOnline);
-el('online-tilbage').addEventListener('click', () => visSkærm('menu'));
-el('btn-tildeltag').addEventListener('click', visDeltag);
-el('deltag-tilbage').addEventListener('click', visOnline);
-
-/* Første gang appen åbnes, spørges der om navnet. Så står det på brættet
- * fra starten, og man skal ikke tænke på det, når man opretter et spil. */
-function visVelkomst(åben) {
-  if (åben) el('velkomst-navn').value = HUSK.læs('navn') || '';
-  el('sheet-velkomst').hidden = !åben;
-  if (åben) el('velkomst-navn').focus();
-}
-
-function gemVelkomst() {
-  const navn = (el('velkomst-navn').value || '').trim();
-  if (navn) HUSK.skriv('navn', navn);
-  HUSK.skriv('spurgt-om-navn', 'ja');
-  visVelkomst(false);
-}
-
-el('velkomst-ok').addEventListener('click', gemVelkomst);
-el('velkomst-luk').addEventListener('click', () => { HUSK.skriv('spurgt-om-navn', 'ja'); visVelkomst(false); });
-el('velkomst-navn').addEventListener('keydown', (e) => { if (e.key === 'Enter') gemVelkomst(); });
-kobSkuffe('sheet-velkomst', () => { HUSK.skriv('spurgt-om-navn', 'ja'); visVelkomst(false); });
-
-if (!HUSK.læs('spurgt-om-navn') && !(HUSK.læs('navn') || '').trim()) visVelkomst(true);
-el('venter-tilbage').addEventListener('click', () => visSkærm('menu'));
-el('btn-opret').addEventListener('click', opretSpil);
-el('btn-deltag').addEventListener('click', () => deltagISpil());
-
-/* Knappen på vinderbanneret stod der uden at gøre noget — der sad ingen
- * hændelse på den, i nogen spilform. */
-el('btn-again').addEventListener('click', spilIgen);
-
-async function spilIgen() {
-  if (tilstand !== 'online') return startSpil(tilstand);
-  const knap = el('btn-again');
-  knap.disabled = true;
-  try {
-    await store.igen();     // serveren bygger et nyt spil i samme rum
-  } catch (e) {
-    meld(e.message || 'Kunne ikke starte et nyt spil');
-  } finally {
-    knap.disabled = false;
+/* Skuffen skal findes på siden, før den kan glide op, og først væk igen,
+ * når den er gledet ned. Derfor to trin hver vej. */
+function visArk(id, åben) {
+  const ark = el(id);
+  clearTimeout(arkUr[id]);
+  if (åben) {
+    ark.hidden = false;
+    void ark.offsetWidth;              // tegn den nede, før den sendes op
+    ark.classList.add('sheet--aaben');
+  } else if (!ark.hidden) {
+    if (ark.contains(document.activeElement)) document.activeElement.blur();
+    ark.classList.remove('sheet--aaben');
+    arkUr[id] = setTimeout(() => { ark.hidden = true; }, 320);
   }
 }
-el('btn-kopier').addEventListener('click', kopiérLink);
-el('kode-felt').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); deltagISpil(); }
-});
-el('btn-rules').addEventListener('click', () => visRegler(true));
 
-/* Begge skuffer lukkes på samme måde: krydset, et tryk ved siden af,
+function lukAlleArk() {
+  Object.keys(LUK).forEach((id) => { if (arkÅbent(id)) LUK[id](); });
+}
+
+/* Alle skuffer lukkes på samme måde: krydset, et tryk ved siden af,
  * Escape — eller ved at trække skuffen ned. Man griber kun i grebet og
  * bjælken; resten skal kunne rulles. */
-function kobSkuffe(id, luk) {
+function kobSkuffe(id, luk, krydsId) {
+  LUK[id] = luk;
   const ark = el(id);
+  el(krydsId).addEventListener('click', luk);
   const inder = ark.querySelector('.sheet__inner');
   let y0 = null, dy = 0;
 
@@ -3897,6 +3827,127 @@ function kobSkuffe(id, luk) {
   ark.addEventListener('click', (e) => { if (e.target === ark) luk(); });
 }
 
+function visRegler(åben) {
+  visArk('sheet', åben);
+}
+
+// ------------------------------------------------------------------ opstart
+
+byggBræt();
+['A', 'B'].forEach((s) => el('pool-' + s).addEventListener('click', () => tapPulje(s)));
+kobTerninger();
+kobBrikker();
+el('kast-knap').addEventListener('click', kast);
+/* Hvem spiller? Et lille trin før spillet, hvor man skriver navnene.
+ * De huskes, så det kun er ét tryk næste gang. */
+let ventendeForm = 'hotseat';
+
+/* Kun på skift spørges der om navne — dér er der to mennesker, og det
+ * andet navn kender appen ikke. Mod computeren står ens eget navn i
+ * indstillingerne, så der er ingen grund til at spørge igen. */
+function spørgOmNavne(form) {
+  if (form !== 'hotseat') return medNavn(() => startSpil(form));
+  ventendeForm = form;
+  el('navne-a').value = HUSK.læs('navn') || '';
+  el('navne-b').value = HUSK.læs('navn2') || '';
+  visArk('sheet-navne', true);
+}
+
+function startMedNavne() {
+  HUSK.skriv('navn', (el('navne-a').value || '').trim());
+  if (ventendeForm === 'hotseat') HUSK.skriv('navn2', (el('navne-b').value || '').trim());
+  startSpil(ventendeForm);
+}
+
+/* Vendes telefonen, skifter brættet form. Tegn det om, så terninger og
+ * brikker står rigtigt med det samme — men ikke midt i et kast. */
+let vendUr = null;
+el('vend-menu').addEventListener('click', () => visSkærm('menu'));
+
+// Vendes telefonen tilbage, skal computeren i gang igen
+window.addEventListener('orientationchange', () => setTimeout(planlægAI, 300));
+window.addEventListener('resize', () => {
+  clearTimeout(vendUr);
+  vendUr = setTimeout(() => {
+    if (hånd || brikGreb || el('skaerm-spil').hidden) return;
+    tegn();
+    planlægAI();        // lagde telefonen sig ned igen, skal computeren videre
+  }, 120);
+});
+
+document.querySelectorAll('[data-start]').forEach((b) => {
+  b.addEventListener('click', () => spørgOmNavne(b.dataset.start));
+});
+el('navne-start').addEventListener('click', startMedNavne);
+kobSkuffe('sheet-navne', () => visArk('sheet-navne', false), 'navne-luk');
+el('navne-a').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  if (ventendeForm === 'hotseat') el('navne-b').focus(); else startMedNavne();
+});
+el('navne-b').addEventListener('keydown', (e) => { if (e.key === 'Enter') startMedNavne(); });
+el('btn-continue').addEventListener('click', () => {
+  if (venterPåModstander()) return visTrin('venter');
+  visSkærm('spil');
+  tegn();
+});
+el('btn-menu').addEventListener('click', () => visSkærm('menu'));
+el('btn-online').addEventListener('click', () => medNavn(visOnline));
+kobSkuffe('sheet-online', () => visArk('sheet-online', false), 'online-luk');
+el('btn-tildeltag').addEventListener('click', () => { visDeltag(); el('kode-felt').focus(); });
+el('online-tilbage').addEventListener('click', visOnline);
+
+/* Navnet spørges, første gang man vælger et spil — ikke når appen åbnes,
+ * for så når man ikke at se, hvad det er for en app. Har man skrevet det i
+ * indstillingerne, spørges der ikke. På delt skærm spørger "Hvem spiller?"
+ * allerede om begge navne. Lukker man skuffen, er man tilbage, hvor man
+ * var; "Videre" uden et navn er også et svar. */
+let efterNavn = null;
+
+function medNavn(videre) {
+  if (HUSK.læs('spurgt-om-navn') || (HUSK.læs('navn') || '').trim()) return videre();
+  efterNavn = videre;
+  el('velkomst-navn').value = '';
+  visArk('sheet-velkomst', true);
+}
+
+function gemVelkomst() {
+  if (!arkÅbent('sheet-velkomst')) return;      // to hurtige tryk er ét svar
+  const navn = (el('velkomst-navn').value || '').trim();
+  if (navn) HUSK.skriv('navn', navn);
+  HUSK.skriv('spurgt-om-navn', 'ja');
+  const videre = efterNavn;
+  visArk('sheet-velkomst', false);
+  if (videre) setTimeout(videre, 200);          // lad skuffen glide ned først
+}
+
+el('velkomst-ok').addEventListener('click', gemVelkomst);
+el('velkomst-navn').addEventListener('keydown', (e) => { if (e.key === 'Enter') gemVelkomst(); });
+kobSkuffe('sheet-velkomst', () => { efterNavn = null; visArk('sheet-velkomst', false); }, 'velkomst-luk');
+el('btn-opret').addEventListener('click', opretSpil);
+el('btn-deltag').addEventListener('click', () => medNavn(deltagISpil));
+
+/* Knappen på vinderbanneret stod der uden at gøre noget — der sad ingen
+ * hændelse på den, i nogen spilform. */
+el('btn-again').addEventListener('click', spilIgen);
+
+async function spilIgen() {
+  if (tilstand !== 'online') return startSpil(tilstand);
+  const knap = el('btn-again');
+  knap.disabled = true;
+  try {
+    await store.igen();     // serveren bygger et nyt spil i samme rum
+  } catch (e) {
+    meld(e.message || 'Kunne ikke starte et nyt spil');
+  } finally {
+    knap.disabled = false;
+  }
+}
+el('btn-kopier').addEventListener('click', kopiérLink);
+el('kode-felt').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); medNavn(deltagISpil); }
+});
+el('btn-rules').addEventListener('click', () => visRegler(true));
+
 // ---------------------------------------------------------------- indstillinger
 /* Navnet og brættets udseende huskes, så man ikke skal vælge dem hver gang. */
 
@@ -3915,12 +3966,13 @@ function visIndstillinger(åben) {
     sætBræt(HUSK.læs('braet'));
     el('ind-prikker').checked = HUSK.læs('prikker') !== 'fra';
   }
-  el('sheet-ind').hidden = !åben;
+  visArk('sheet-ind', åben);
 }
 
 el('btn-ind').addEventListener('click', () => visIndstillinger(true));
-el('ind-luk').addEventListener('click', () => visIndstillinger(false));
-kobSkuffe('sheet-ind', () => visIndstillinger(false));
+kobSkuffe('sheet-ind', () => visIndstillinger(false), 'ind-luk');
+// Alt gemmes, mens man skriver. "Færdig" på tastaturet skal bare lukke det.
+el('ind-navn').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('ind-navn').blur(); });
 
 /* Prikken i rammen viser, hvor brikken kan lægges. Den kan slås fra af
  * dem, der kender spillet og ikke vil hjælpes. */
@@ -3939,14 +3991,8 @@ document.querySelectorAll('.braetvalg__kort').forEach((k) => {
   k.addEventListener('click', () => HUSK.skriv('braet', sætBræt(k.dataset.braet)));
 });
 sætBræt(HUSK.læs('braet'));
-el('btn-close').addEventListener('click', () => visRegler(false));
-kobSkuffe('sheet', () => visRegler(false));
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  visRegler(false);
-  visIndstillinger(false);
-  el('sheet-velkomst').hidden = true;
-});
+kobSkuffe('sheet', () => visRegler(false), 'btn-close');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lukAlleArk(); });
 // Computer mod computer er et testværktøj, ikke et valg i spillet.
 // Den tændes med ?auto=1 i adressen.
 if (/[?&]auto=1\b/.test(location.search)) {

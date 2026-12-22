@@ -17,7 +17,9 @@ const dom = new JSDOM(
   { runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc }
 );
 const w = dom.window, d = w.document;
-const vis = (id) => { const e = d.getElementById(id); return !!e && !e.hidden; };
+const vis = (id) => { const e = d.getElementById(id); return !!e && !e.hidden
+  // en skuffe, der er ved at glide ned, er lukket
+  && !(e.classList.contains('sheet') && !e.classList.contains('sheet--aaben')); };
 // Spillerne skriver selv deres navne, og bjælken skriver "Xs tur".
 // Prikken siger hvilken side det er, og den er uafhængig af teksten.
 const sideITur = () => (d.getElementById('turn-dot').classList.contains('dot--B') ? 'B' : 'A');
@@ -96,17 +98,25 @@ function tjek(navn, ok, ekstra) {
 
   console.log('\nSpil mod en ven');
   tjek('menuen har det tredje spil', !!d.getElementById('btn-online'));
+  tjek('appen spørger ikke om navnet, når den åbner', !vis('sheet-velkomst'));
   d.getElementById('btn-online').click();
-  await vent(80);
-  tjek('opsætningsskærmen vises', vis('skaerm-online'));
+  tjek('men første gang man vælger et spil', vis('sheet-velkomst') && !vis('sheet-online'));
+  d.getElementById('velkomst-luk').click();
+  await vent(300);
+  tjek('lukker man, er man tilbage i menuen', !vis('sheet-velkomst') && !vis('sheet-online'));
+  d.getElementById('btn-online').click();
+  d.getElementById('velkomst-ok').click();
+  await vent(350);
+  tjek('online åbner som en skuffe', vis('sheet-online') && vis('trin-valg'));
+  tjek('oven på menuen', vis('skaerm-menu'));
   // Navnet står i indstillingerne, ikke her. Første skærm er to valg og
   // ikke andet; koden skrives først på den næste.
   tjek('navnet står ikke på onlineskærmen', !d.getElementById('mit-navn'));
   tjek('der er intet navnefelt at udfylde først', !d.getElementById('navn-felt'));
   tjek('første skærm er bare opret eller deltag',
     !!d.getElementById('btn-opret') && !!d.getElementById('btn-tildeltag'));
-  tjek('og kodefeltet ligger på sin egen skærm',
-    d.getElementById('kode-felt').closest('section').id === 'skaerm-deltag');
+  tjek('og kodefeltet ligger på næste trin',
+    !!d.getElementById('kode-felt').closest('#trin-kode') && !vis('trin-kode'));
 
   tjek('uden server siger skærmen hvorfor',
     /serveren/i.test(d.getElementById('online-fejl').textContent),
@@ -121,20 +131,21 @@ function tjek(navn, ok, ekstra) {
   // Lad som om serveren er der, og prøv validering af koden
   d.getElementById('btn-opret').disabled = false;
   d.getElementById('btn-deltag').disabled = false;
+  d.getElementById('btn-tildeltag').disabled = false;
   d.getElementById('btn-tildeltag').click();
   await vent(60);
-  tjek('deltag fører til sin egen skærm', vis('skaerm-deltag') && !vis('skaerm-online'));
+  tjek('deltag er næste trin i samme skuffe', vis('sheet-online') && vis('trin-kode') && !vis('trin-valg'));
   d.getElementById('kode-felt').value = 'ABC';
   d.getElementById('btn-deltag').click();
   await vent(120);
-  tjek('en for kort kode afvises', /seks tegn/i.test(d.getElementById('deltag-fejl').textContent),
-    d.getElementById('deltag-fejl').textContent);
+  tjek('en for kort kode afvises', /seks tegn/i.test(d.getElementById('online-fejl').textContent),
+    d.getElementById('online-fejl').textContent);
 
-  d.getElementById('deltag-tilbage').click();
-  await vent(60);
-  tjek('man kan gå tilbage til de to valg', vis('skaerm-online'));
   d.getElementById('online-tilbage').click();
-  tjek('man kan gå tilbage til menuen', vis('skaerm-menu'));
+  await vent(60);
+  tjek('man kan gå tilbage til de to valg', vis('trin-valg') && !vis('online-tilbage'));
+  d.getElementById('online-luk').click();
+  tjek('krydset fører tilbage til menuen', vis('skaerm-menu') && !vis('sheet-online'));
 
   console.log('\nIndstillinger');
   tjek('der er et tandhjul i menuen', !!d.getElementById('btn-ind'));
@@ -187,7 +198,7 @@ function tjek(navn, ok, ekstra) {
 
   // Begge skuffer skal lukkes på samme måde
   console.log('\nSkufferne');
-  for (const [ark, aabn] of [['sheet-ind', 'btn-ind'], ['sheet', 'btn-rules']]) {
+  for (const [ark, aabn] of [['sheet-ind', 'btn-ind'], ['sheet', 'btn-rules'], ['sheet-online', 'btn-online']]) {
     d.getElementById(aabn).click();
     const inder = d.getElementById(ark).querySelector('.sheet__inner');
     tjek(ark + ': har et greb at trække i', !!inder.querySelector('.sheet__greb'));
@@ -201,6 +212,14 @@ function tjek(navn, ok, ekstra) {
   }
   tjek('grebet kan ikke rulles væk under fingeren',
     /\.sheet__greb \{[^}]*touch-action: none/s.test(page));
+  tjek('alle overskrifter i skufferne er samme slags',
+    /\.felt span, \.maerkat \{/.test(page) && !/felt__maerkat/.test(page)
+    && d.querySelectorAll('#sheet-ind .maerkat').length === 2);
+  d.getElementById('btn-ind').click();
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
+  tjek('Escape lukker skuffen', !vis('sheet-ind'));
+  await vent(400);
+  tjek('og den er helt væk, når den er gledet ned', d.getElementById('sheet-ind').hidden);
   tjek('skuffen følger fingeren', /translateY\(/.test(page) && /dy > 110/.test(page));
 
   console.log('\nRegelarket fra menuen');
@@ -224,7 +243,7 @@ function tjek(navn, ok, ekstra) {
 
   console.log('\nStart et spil');
   d.querySelector('[data-start="hotseat"]').click();
-  tjek('man bliver spurgt om navnene først', vis('skaerm-navne'));
+  tjek('man bliver spurgt om navnene først', vis('sheet-navne'));
   d.getElementById('navne-a').value = 'Tobias';
   d.getElementById('navne-b').value = 'Sofie';
   d.getElementById('navne-start').click();
