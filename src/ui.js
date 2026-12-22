@@ -1482,7 +1482,6 @@ async function kastes(v) {
   if (online) {
     if (!resultat) return kastetGlippede();
     aktueltSlag = resultat;
-    if (!erÅbning) vistKast = store.game.sidsteKast.nr;
     terninger.forEach((d, i) => { d.mål = resultat.dice[i] || resultat.dice[0]; });
     return;
   }
@@ -1550,7 +1549,7 @@ function fremmedKast(slag) {
 function landet() {
   cancelAnimationFrame(kastUr);
   kastUr = null;
-  const t = (ventende || game).turn;
+  const t = ((aktueltSlag && aktueltSlag.efter) || ventende || game).turn;
   const sidste = t.rolls[t.rolls.length - 1];
   const ligger = !aktueltSlag || aktueltSlag.åbner
     || (t.player === aktueltSlag.ejer && sidste && sidste.dice.join() === aktueltSlag.dice.join());
@@ -1616,7 +1615,7 @@ function afslutÅbning() {
   clearTimeout(åbningsUr); åbningsUr = null;
   if (!åbning.vises) return;
   åbning.vises = false;
-  tegn();
+  if (ventende) visNæste(); else tegn();
 }
 
 // Computeren kaster også — bare uden en finger.
@@ -1815,6 +1814,7 @@ function opdaterMenu() {
 async function startSpil(hvilken) {
   slipGrebet();
   ventende = null;
+  clearTimeout(trinUr); trinUr = null;
   if (store.slags === 'server') {
     store.stop();
     glemSpillet();        // man er gået videre til noget andet
@@ -1988,6 +1988,7 @@ function åbneSpil(kode, plads, start) {
    * indtil det første svar fra pollingen kom, og man kunne nå at røre ved
    * det. Derfor hentes den ind med det samme. */
   ventende = null;
+  clearTimeout(trinUr); trinUr = null;
   førsteSvar = true;
   fraServeren(store.game);
   store.start();
@@ -1996,7 +1997,8 @@ function åbneSpil(kode, plads, start) {
 /* Serverens stillinger vises én ting ad gangen. Er en terning i luften eller
  * en brik på vej, venter den nyeste stilling, til det er færdigt. */
 let ventende = null;
-let vistKast = 0;          // nummeret på det sidste slag, man har set
+let vistKast = 0;          // det kast i sporet, der lige har været i luften
+let trinUr = null;         // et lille ophold mellem et kast og det næste træk
 let vistSlag = 0;          // og på modstanderens sidste slag i opgøret
 let førsteSvar = false;    // det, der lå i forvejen, skal ikke spilles op igen
 
@@ -2006,22 +2008,62 @@ function fraServeren(g) {
   visNæste();
 }
 
+/* Det næste, der skete, siden brættet sidst blev tegnet. Motoren er den samme
+ * som serverens, så stillingerne imellem kan regnes ud her, og hvert kast og
+ * hvert træk vises for sig i den rækkefølge, de skete. Null betyder: gå
+ * direkte til den nyeste stilling. */
+const HØJST_BAGUD = 12;    // har man været væk længe, springes der frem
+
+function næsteTrin(g) {
+  if (førsteSvar || !g.spor || !g.spor.length) return null;
+  if (game.aabning && !game.aabning.afgjort && g.aabning && g.aabning.afgjort) {
+    // Opgøret er afgjort, og der er allerede sket mere. Afgørelsen vises først.
+    const første = g.spor.find((h) => h.nr === 1);
+    if (!første) return null;
+    const frisk = Engine.createGame({ starts: første.p });
+    frisk.aabning = g.aabning;
+    return { game: frisk, h: null, sidste: false };
+  }
+  const nr = game.sporNr || 0;
+  const h = g.spor.find((x) => x.nr === nr + 1);
+  if (!h || g.sporNr - nr > HØJST_BAGUD) return null;
+  if (g.sporNr === h.nr) return { game: g, h, sidste: true };
+  try {
+    const øjne = h.k ? h.k.slice() : [];
+    const kopi = Engine.hydrate(Engine.dehydrate(game), () => øjne.shift());
+    if (h.k) Engine.roll(kopi); else Engine.applyMove(kopi, h.m);
+    return kopi.sporNr === h.nr ? { game: kopi, h, sidste: false } : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function visNæste() {
-  if (!ventende || låst || hånd) return;
-  const g = ventende;
-  const anden = other(store.minSide() || 'A');
-  const kast = g.sidsteKast || { nr: 0 };
-  const slag = (g.aabning && g.aabning.slag && g.aabning.slag[anden]) || 0;
-  const nytSlag = slag > vistSlag && !førsteSvar;
-  const nytKast = kast.nr > vistKast && kast.player === anden && !førsteSvar;
-  vistSlag = slag;
-  vistKast = kast.nr;
-  // Terningerne først, på det bræt man kender. Stillingen bagefter.
-  if (nytSlag && g.aabning[anden]
-      && fremmedKast({ ejer: anden, dice: [g.aabning[anden]], åbner: true })) return;
-  if (nytKast && fremmedKast({ ejer: anden, dice: kast.dice })) return;
-  ventende = null;
-  anvend(g);
+  while (ventende && !låst && !hånd && !trinUr) {
+    const g = ventende;
+    const anden = other(store.minSide() || 'A');
+    const slag = (g.aabning && g.aabning.slag && g.aabning.slag[anden]) || 0;
+    const nytSlag = slag > vistSlag && !førsteSvar;
+    vistSlag = slag;
+    // Terningerne først, på det bræt man kender. Stillingen bagefter.
+    if (nytSlag && g.aabning[anden]
+        && fremmedKast({ ejer: anden, dice: [g.aabning[anden]], åbner: true })) return;
+
+    const trin = næsteTrin(g);
+    const kaster = !!(trin && trin.h && trin.h.k && trin.h.p === anden);
+    if (kaster && vistKast !== trin.h.nr) {
+      if (åbning.vises) return;             // afslutÅbning() tager den herfra
+      vistKast = trin.h.nr;
+      if (fremmedKast({ ejer: anden, dice: trin.h.k, efter: trin.game })) return;
+    }
+    vistKast = 0;
+    if (!trin || trin.sidste) ventende = null;
+    anvend(trin ? trin.game : g);
+    // Er der mere på vej, skal man kunne nå at læse øjnene først
+    if (ventende && kaster) {
+      trinUr = setTimeout(() => { trinUr = null; visNæste(); }, 400);
+    }
+  }
 }
 
 function anvend(g) {

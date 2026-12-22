@@ -75,6 +75,8 @@ function createGame(options = {}) {
     winner: null,
     turn: null,
     log: [],
+    spor: [],                                       // de seneste kast og træk
+    sporNr: 0,
     _rng: rng,
   };
 
@@ -264,6 +266,18 @@ function afterFailedBarRoll(state) {
 function huskKast(state, player, dice) {
   const nr = ((state.sidsteKast && state.sidsteKast.nr) || 0) + 1;
   state.sidsteKast = { nr, player, dice };
+  spor(state, { p: player, k: dice });
+}
+
+/* De seneste kast og træk i den rækkefølge, de skete. Når to ting frem til
+ * modstanderens skærm på samme tid, kan stillingen alene ikke sige, hvad
+ * der kom først. */
+const SPORLÆNGDE = 24;
+
+function spor(state, h) {
+  state.sporNr = (state.sporNr || 0) + 1;
+  state.spor = (state.spor || []).slice(1 - SPORLÆNGDE);
+  state.spor.push({ nr: state.sporNr, ...h });
 }
 
 function rollOne(state) {
@@ -309,6 +323,7 @@ function applyMove(state, move) {
 
   t.pending.splice(t.pending.indexOf(match.die), 1);
   t.moves.push({ ...match, hit });
+  spor(state, { p: player, m: { type: match.type, from: match.from, to: match.to, die: match.die } });
 
   if (state.borne[player] === START_PIECES) {
     state.winner = player;

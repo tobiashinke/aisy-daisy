@@ -42,6 +42,22 @@ async function kald(rute, krop) {
       const gik = Date.now() - t0;
       return s.navne.B === 'B' && gik >= 650 && gik < 1500;
     })());
+    tjek('sporet kan spilles op igen til samme stilling', (() => {
+      const E = require('./engine.js');
+      const g = E.createGame({ starts: 'A', seed: 7 });
+      const start = E.dehydrate(g);
+      const alle = [];
+      for (let i = 0; i < 60 && !g.winner; i++) {
+        const l = E.legalMoves(g);
+        if (l.length) E.applyMove(g, l[0]); else E.roll(g);
+        alle.push(g.spor[g.spor.length - 1]);
+      }
+      const øjne = alle.flatMap((h) => h.k || []);
+      const igen = E.hydrate(start, () => øjne.shift());
+      alle.forEach((h) => (h.k ? E.roll(igen) : E.applyMove(igen, h.m)));
+      return alle.every((h, i) => h.nr === i + 1) && g.spor.length <= 24
+        && JSON.stringify(E.dehydrate(igen)) === JSON.stringify(E.dehydrate(g));
+    })());
     tjek('de to får hver sin plads', ny.plads !== med.plads);
 
     // --- opgøret om, hvem der begynder
