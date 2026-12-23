@@ -413,13 +413,13 @@ body.spiller .wrap { padding-block-end: 0; }
 .piece {
   position: relative; display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
   --genskin: rgba(255,255,255,.9); --op: rgba(255,255,255,.95); --ned: rgba(84,58,30,.4);
-  --skaal: rgba(84,58,30,.42); --omrids: rgba(70,48,24,.3);
+  --skaal: rgba(84,58,30,.42); --omrids: rgba(70,48,24,.16);
   background: linear-gradient(160deg, rgba(255,255,255,.3), transparent 45%, rgba(0,0,0,.08)), var(--lys);
   box-shadow:
-    inset 0 0 0 .75px var(--omrids),
+    inset 0 0 0 .5px var(--omrids),
     inset .5px 1px 1px var(--op),
     inset -.5px -1.5px 2px var(--ned),
-    1px 2px 3px rgba(0,0,0,.38), 0 0 1px rgba(0,0,0,.4);
+    1px 2px 3px rgba(0,0,0,.36), 0 0 1px rgba(0,0,0,.2);
 }
 .piece::after {
   content: ''; position: absolute; inset: 20%; border-radius: 50%;
@@ -886,9 +886,9 @@ body.reagerer.kamera-hoejre .wrap {
   :root[data-braet="klassisk"] body.spiller { background: #8a5a37 url(/bord.webp) center / cover no-repeat; }
   :root[data-braet="klassisk"] .status { color: #fdf1dc; text-shadow: 0 1px 2px rgba(0, 0, 0, .75); }
 }
-:root[data-braet="klassisk"] .piece { --omrids: rgba(70, 48, 24, .5); }
+:root[data-braet="klassisk"] .piece { --omrids: rgba(70, 48, 24, .22); }
 :root[data-braet="klassisk"] .piece--B {
-  --omrids: rgba(58, 8, 4, .75); --op: rgba(255, 214, 204, .6);
+  --omrids: rgba(58, 8, 4, .38); --op: rgba(255, 214, 204, .6);
   background-image: linear-gradient(160deg, rgba(255, 255, 255, .26), transparent 50%, rgba(0, 0, 0, .1));
 }
 </style>
