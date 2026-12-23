@@ -871,6 +871,15 @@ body.reagerer.kamera-hoejre .wrap {
   80% { transform: scale(1); opacity: 1; }
   100% { transform: scale(.9) translateY(-24px); opacity: 0; }
 }
+/* Ens egen flyver fra knappen, bliver stor og forsvinder ud foroven, så man
+   kan se, at den er sendt — og ikke tager den for modstanderens. */
+.reaktion--egen span { animation: sendes 1.5s both; }
+@keyframes sendes {
+  0% { transform: translate(var(--fra-x), var(--fra-y)) scale(.14); opacity: 1; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
+  34% { transform: scale(.9); opacity: 1; }
+  62% { transform: scale(.9); opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
+  100% { transform: translateY(-70vh) scale(.6); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .reaktion span, .reaktioner button.sendt { animation: none; } }
 @media (orientation: portrait) { .reaktioner, .reaktion { display: none; } }
 
@@ -999,6 +1008,7 @@ body.reagerer.kamera-hoejre .wrap {
       <button type="button" data-e="hjerte" aria-label="Hjerte">❤️</button>
     </div>
     <div class="reaktion" id="reaktion" role="status" hidden></div>
+    <div class="reaktion reaktion--egen" id="reaktion-egen" aria-hidden="true" hidden></div>
 
     <p class="status" id="status" aria-live="polite"><span id="status-tekst"></span></p>
 
@@ -2027,7 +2037,7 @@ function createRemoteStore({ kode, plads, start }) {
     lytReaktion(f) { reaktionsLyttere.add(f); },
 
     // Uden om køen: et grin må aldrig sinke et kast
-    reager(e) { API.kald('reaktion', { kode, plads, e }).catch(() => {}); },
+    reager(e) { return API.kald('reaktion', { kode, plads, e }); },
 
     start() {
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', skiftSynlig);
@@ -2164,6 +2174,7 @@ const TEKSTGRUPPER = [
     ['traek.ryk.alle', 'Når en brik ikke kan rykke, uden øjne', 'Den brik kan ikke rykke'],
     ['net.vaek', 'Uden forbindelse', 'Ingen forbindelse — prøver igen'],
     ['net.kast', 'Når kastet ikke nåede frem', 'Slaget nåede ikke frem. Prøv igen'],
+    ['net.emoji', 'Når en emoji ikke nåede frem', 'Emojien nåede ikke frem. Prøv igen'],
   ]],
   ['Navne', [
     ['navn.1', 'Spiller uden navn', 'Spiller 1'],
@@ -4684,7 +4695,8 @@ function tegnReaktioner() {
 
 function sendReaktion(knap) {
   if (sendtUr || store.slags !== 'server') return;       // én ad gangen, så det ikke bliver til støj
-  store.reager(knap.dataset.e);
+  store.reager(knap.dataset.e).catch(() => meld(T('net.emoji')));
+  visEgenReaktion(knap);
   knap.classList.add('sendt');
   el('reaktioner').classList.add('venter');
   sendtUr = setTimeout(() => {
@@ -4692,6 +4704,20 @@ function sendReaktion(knap) {
     knap.classList.remove('sendt');
     el('reaktioner').classList.remove('venter');
   }, 1500);
+}
+
+let egenUr = null;
+
+function visEgenReaktion(knap) {
+  const lag = el('reaktion-egen'), tegn = document.createElement('span');
+  const k = knap.getBoundingClientRect();
+  tegn.textContent = knap.textContent;
+  tegn.style.setProperty('--fra-x', `${k.left + k.width / 2 - window.innerWidth / 2}px`);
+  tegn.style.setProperty('--fra-y', `${k.top + k.height / 2 - window.innerHeight / 2}px`);
+  lag.replaceChildren(tegn);
+  lag.hidden = false;
+  clearTimeout(egenUr);
+  egenUr = setTimeout(() => { lag.hidden = true; lag.replaceChildren(); }, 1500);
 }
 
 function visReaktion(e) {

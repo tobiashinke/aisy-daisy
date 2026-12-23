@@ -314,7 +314,7 @@ function createRemoteStore({ kode, plads, start }) {
     lytReaktion(f) { reaktionsLyttere.add(f); },
 
     // Uden om køen: et grin må aldrig sinke et kast
-    reager(e) { API.kald('reaktion', { kode, plads, e }).catch(() => {}); },
+    reager(e) { return API.kald('reaktion', { kode, plads, e }); },
 
     start() {
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', skiftSynlig);

@@ -2246,7 +2246,8 @@ function tegnReaktioner() {
 
 function sendReaktion(knap) {
   if (sendtUr || store.slags !== 'server') return;       // én ad gangen, så det ikke bliver til støj
-  store.reager(knap.dataset.e);
+  store.reager(knap.dataset.e).catch(() => meld(T('net.emoji')));
+  visEgenReaktion(knap);
   knap.classList.add('sendt');
   el('reaktioner').classList.add('venter');
   sendtUr = setTimeout(() => {
@@ -2254,6 +2255,20 @@ function sendReaktion(knap) {
     knap.classList.remove('sendt');
     el('reaktioner').classList.remove('venter');
   }, 1500);
+}
+
+let egenUr = null;
+
+function visEgenReaktion(knap) {
+  const lag = el('reaktion-egen'), tegn = document.createElement('span');
+  const k = knap.getBoundingClientRect();
+  tegn.textContent = knap.textContent;
+  tegn.style.setProperty('--fra-x', `${k.left + k.width / 2 - window.innerWidth / 2}px`);
+  tegn.style.setProperty('--fra-y', `${k.top + k.height / 2 - window.innerHeight / 2}px`);
+  lag.replaceChildren(tegn);
+  lag.hidden = false;
+  clearTimeout(egenUr);
+  egenUr = setTimeout(() => { lag.hidden = true; lag.replaceChildren(); }, 1500);
 }
 
 function visReaktion(e) {

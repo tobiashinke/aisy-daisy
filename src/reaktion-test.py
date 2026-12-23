@@ -23,10 +23,16 @@ try:
     def send(p,i): p.locator('#reaktioner button').nth(i).click()
     tider=[]
     for p,o,i in((A,B,1),(B,A,3)):
-        t=time.time();send(p,i);o.wait_for_selector('#reaktion:not([hidden])',timeout=5000);tider.append(round(time.time()-t,2))
-        tjek('den ses ikke hos en selv',p.locator('#reaktion').is_hidden())
-        o.wait_for_timeout(500);o.screenshot(path=f'{ud}/reak{i}.png');o.wait_for_timeout(2200);tjek('og forsvinder igen',o.locator('#reaktion').is_hidden())
+        t=time.time();send(p,i);egen=p.locator('#reaktion-egen').is_visible();o.wait_for_selector('#reaktion:not([hidden])',timeout=5000);tider.append(round(time.time()-t,2))
+        tjek('ens egen flyver af sted, og forveksles ikke med modstanderens',egen and p.locator('#reaktion').is_hidden())
+        o.wait_for_timeout(500);o.screenshot(path=f'{ud}/reak{i}.png');o.wait_for_timeout(2200);tjek('begge forsvinder igen',o.locator('#reaktion').is_hidden() and p.locator('#reaktion-egen').is_hidden())
     print('   fremme efter sek:',tider)
+    # uden net skal man have det at vide
+    A.context.set_offline(True);send(A,0);A.wait_for_timeout(500);tjek('uden net får man besked','nåede ikke frem' in A.inner_text('#status-tekst') or 'forbindelse' in A.inner_text('#status-tekst'),A.inner_text('#status-tekst'));A.context.set_offline(False);A.wait_for_timeout(7000)
+    # billeder undervejs
+    send(B,3)
+    for f,ms in enumerate((60,200,500,350)): B.wait_for_timeout(ms);B.screenshot(path=f'{ud}/egen{f}.png')
+    B.wait_for_timeout(1500)
     # et langt spil med reaktioner på kryds og tværs
     for p in S: p.evaluate("()=>{window.VIST=0;const f=visReaktion;store.lytReaktion(()=>VIST++)}")
     sendt=[0,0];traek=kast=greb=0;t=time.time()

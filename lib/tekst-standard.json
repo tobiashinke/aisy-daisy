@@ -144,6 +144,7 @@
  "traek.ryk.alle": "Den brik kan ikke rykke",
  "net.vaek": "Ingen forbindelse — prøver igen",
  "net.kast": "Slaget nåede ikke frem. Prøv igen",
+ "net.emoji": "Emojien nåede ikke frem. Prøv igen",
  "navn.1": "Spiller 1",
  "navn.2": "Spiller 2",
  "navn.computer": "Computeren",

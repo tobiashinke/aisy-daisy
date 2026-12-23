@@ -64,6 +64,7 @@ const TEKSTGRUPPER = [
     ['traek.ryk.alle', 'Når en brik ikke kan rykke, uden øjne', 'Den brik kan ikke rykke'],
     ['net.vaek', 'Uden forbindelse', 'Ingen forbindelse — prøver igen'],
     ['net.kast', 'Når kastet ikke nåede frem', 'Slaget nåede ikke frem. Prøv igen'],
+    ['net.emoji', 'Når en emoji ikke nåede frem', 'Emojien nåede ikke frem. Prøv igen'],
   ]],
   ['Navne', [
     ['navn.1', 'Spiller uden navn', 'Spiller 1'],
