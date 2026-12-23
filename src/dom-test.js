@@ -217,6 +217,7 @@ function tjek(navn, ok, ekstra) {
     /\[data-braet="klassisk"\] \.board \{\s*background: #462819 url\(\/laeder\.webp\)/.test(page)
     && !/data-braet="klassisk"\][^{]*data-theme/.test(page));
   tjek('reaktioner findes ikke på delt skærm', d.getElementById('reaktioner').hidden && !d.body.classList.contains('reagerer'));
+  tjek('brikkerne i startfeltet deler ikke pladsen mellem sig', /\.kant \{[^}]*flex: 0 0 calc\(\(100% - 28px\) \/ 15\)/.test(page));
   tjek('gem som app vises kun, hvor der er noget at gøre', d.getElementById('btn-app').hidden);
   tjek('grebet kan ikke rulles væk under fingeren',
     /\.sheet__greb \{[^}]*touch-action: none/s.test(page));
