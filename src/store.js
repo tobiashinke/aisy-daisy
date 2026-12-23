@@ -72,6 +72,9 @@ const API = {
     return data;
   },
 
+  // Vågn op, om lidt skal du bruges. Går det galt, gør det ingenting
+  varm(rute) { API.kald(rute).catch(() => {}); },
+
   opret(navn) { return API.kald('nyt', { navn }); },
   deltag(kode, navn) { return API.kald('deltag', { kode, navn }); },
   hent(kode, plads, ekstra = '', signal) {

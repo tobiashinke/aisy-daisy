@@ -640,6 +640,7 @@ function tegnKnapper() {
   const knap = el('kast-knap');
   const kastbar = kanKaste() && !greb;
   knap.hidden = !kastbar;
+  vækServeren();
   // Kort og altid det samme, så navnet i midten kan blive i midten
   knap.textContent = 'Kast';
 
@@ -2181,6 +2182,19 @@ function anvend(g) {
     const tilEl = typeof flyt.til === 'number' ? punktEl(flyt.til) : el('pool-' + flyt.ejer);
     if (fraEl && tilEl) glid(fraEl.getBoundingClientRect(), tilEl, flyt.ejer);
   }
+}
+
+/* Er det nu, jeg skal kaste, vækkes serveren imens. En funktion, der har
+ * sovet, og en mobil, der skal finde nettet, kan ellers koste et halvt
+ * sekund — og det blev brugt på, at terningerne rullede videre. */
+let varmetDa = 0;
+
+function vækServeren() {
+  if (store.slags !== 'server' || !kanKaste() || Date.now() - varmetDa < 25000) return;
+  varmetDa = Date.now();
+  if (!åbning.afgjort) return API.varm('aabning');
+  API.varm('kast');
+  API.varm('traek');
 }
 
 let kopiUr = null;

@@ -77,6 +77,11 @@ async function kald(rute, krop) {
       const nej = await kald('tekster', { kode: 'forkert', tekster: { aisy: 'Hak' } }).catch((e) => e);
       return nej.status === 403 && Object.keys((await kald('tekster')).tekster).length === 0;
     })());
+    tjek('ruterne kan vækkes uden at røre spillet', await (async () => {
+      const før = JSON.stringify(await kald(`spil?kode=${ny.kode}&plads=${ny.plads}`));
+      const svar = await Promise.all(['kast', 'traek', 'aabning'].map((r) => kald(r)));
+      return svar.every((s) => s.klar) && før === JSON.stringify(await kald(`spil?kode=${ny.kode}&plads=${ny.plads}`));
+    })());
     tjek('de to får hver sin plads', ny.plads !== med.plads);
 
     // --- opgøret om, hvem der begynder

@@ -116,7 +116,6 @@ const TEKSTGRUPPER = [
   ]],
   ['Når telefonen står op', [
     ['vend.titel', 'Overskrift', 'Vend telefonen'],
-    ['vend.tekst', 'Forklaring', 'Aisy Daisy spilles på langs — så er der plads til hele brættet.'],
     ['vend.menu', 'Knappen øverst', '‹ Menu'],
   ]],
 ];

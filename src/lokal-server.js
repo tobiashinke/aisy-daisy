@@ -22,6 +22,7 @@ function byg(navn) {
     _handling: null,
     _krop: null,
     select() { return b; },
+    limit() { return b; },
     eq(felt, værdi) { b._filtre.push([felt, værdi]); return b; },
     insert(krop) { b._handling = 'insert'; b._krop = krop; return b; },
     update(krop) { b._handling = 'update'; b._krop = krop; return b; },

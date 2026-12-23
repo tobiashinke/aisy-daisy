@@ -1,7 +1,8 @@
 // POST /api/kast — serveren slår terningerne. Browseren får kun resultatet.
-const { svar, ændreSpil, læsKrop, svarFejl, Engine } = require('../lib/spil.js');
+const { svar, ændreSpil, læsKrop, svarFejl, Engine, varm } = require('../lib/spil.js');
 
 module.exports = async (req, res) => {
+  if (req.method === 'GET') return varm(res);
   if (req.method !== 'POST') return svar(res, 405, { fejl: 'Brug POST.' });
   try {
     const { kode, plads } = læsKrop(req);

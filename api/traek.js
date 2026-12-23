@@ -1,7 +1,8 @@
 // POST /api/traek — serveren afgør, om trækket er lovligt, og udfører det.
-const { svar, ændreSpil, læsKrop, svarFejl, Engine } = require('../lib/spil.js');
+const { svar, ændreSpil, læsKrop, svarFejl, Engine, varm } = require('../lib/spil.js');
 
 module.exports = async (req, res) => {
+  if (req.method === 'GET') return varm(res);
   if (req.method !== 'POST') return svar(res, 405, { fejl: 'Brug POST.' });
   try {
     const { kode, plads, move } = læsKrop(req);

@@ -231,13 +231,12 @@ body {
 
 .vend__tegn {
   width: 132px; height: auto; fill: none;
-  stroke: var(--dæmpet); stroke-width: 2.4;
+  stroke: var(--dæmpet); stroke-width: 1.6;
 }
 .vend__tegn rect { fill: var(--flade); }
 /* Den liggende er den, man skal hen til, så den har spillets farve */
-.vend__saadan { stroke: var(--accent); stroke-width: 2.8; }
+.vend__saadan { stroke: var(--accent); stroke-width: 1.6; }
 .vend__titel { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
-.vend__under { margin: 0; color: var(--dæmpet); max-width: 25ch; }
 
 /* ================================================================= spilskærm */
 /* Spilskærmen fylder skærmen, og brættet tager den plads, der bliver
@@ -881,12 +880,11 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
     <div class="vend" id="vend" aria-live="polite">
       <svg class="vend__tegn" viewBox="0 0 104 44" aria-hidden="true">
         <rect class="vend__nu" x="2" y="2" width="26" height="40" rx="4.5"/>
-        <path d="M40 22h15" stroke-linecap="round"/>
-        <path d="M49 16l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
-        <rect class="vend__saadan" x="62" y="9" width="40" height="26" rx="4.5"/>
+        <path d="M37.6 22h15" stroke-linecap="round"/>
+        <path d="M46.6 16l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect class="vend__saadan" x="62.2" y="9" width="40" height="26" rx="4.5"/>
       </svg>
       <p class="vend__titel" data-t="vend.titel">Vend telefonen</p>
-      <p class="vend__under" data-t="vend.tekst">Aisy Daisy spilles på langs — så er der plads til hele brættet.</p>
       <button class="bar__knap vend__ud" id="vend-menu" type="button" data-t="vend.menu">‹ Menu</button>
     </div>
 

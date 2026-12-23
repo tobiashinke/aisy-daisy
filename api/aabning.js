@@ -1,8 +1,9 @@
 // POST /api/aabning — slå din ene terning om, hvem der begynder.
 // Terningen slås her, som alle andre terninger i spillet.
-const { svar, ændreSpil, læsKrop, svarFejl, fejl, terning, Engine } = require('../lib/spil.js');
+const { svar, ændreSpil, læsKrop, svarFejl, fejl, terning, Engine, varm } = require('../lib/spil.js');
 
 module.exports = async (req, res) => {
+  if (req.method === 'GET') return varm(res);
   if (req.method !== 'POST') return svar(res, 405, { fejl: 'Brug POST.' });
   try {
     const { kode, plads } = læsKrop(req);
