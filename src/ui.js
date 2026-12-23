@@ -641,6 +641,7 @@ function tegnKnapper() {
   const kastbar = kanKaste() && !greb;
   knap.hidden = !kastbar;
   vækServeren();
+  tegnReaktioner();
   // Kort og altid det samme, så navnet i midten kan blive i midten
   knap.textContent = 'Kast';
 
@@ -1842,6 +1843,7 @@ function visSkærm(hvilken) {
   else lukAlleArk();             // går spillet i gang, er skufferne færdige
   // Mens man spiller, må siden ikke kunne trækkes op og ned
   document.body.classList.toggle('spiller', hvilken === 'spil');
+  tegnReaktioner();
   if (window.scrollY) window.scrollTo(0, 0);
 }
 
@@ -2078,6 +2080,7 @@ function åbneSpil(kode, plads, start) {
   aktivKode = kode;
   store = createRemoteStore({ kode, plads, start });
   store.lyt(fraServeren);
+  store.lytReaktion(visReaktion);
   /* Serveren sendte stillingen med i svaret, men den stod kun i butikken.
    * Brættet viste derfor det FORRIGE spil — typisk et mod computeren —
    * indtil det første svar fra pollingen kom, og man kunne nå at røre ved
@@ -2196,6 +2199,49 @@ function vækServeren() {
   API.varm('kast');
   API.varm('traek');
 }
+
+/* Reaktioner. Online kan man ikke se hinanden, så et tryk viser en stor
+ * emoji midt på modstanderens skærm. På delt skærm findes de ikke. */
+let reaktionUr = null;
+let sendtUr = null;
+
+function tegnReaktioner() {
+  const kan = store.slags === 'server' && !venterPåModstander() && !game.lukket && !el('skaerm-spil').hidden;
+  el('reaktioner').hidden = !kan;
+  document.body.classList.toggle('reagerer', kan);
+}
+
+function sendReaktion(knap) {
+  if (sendtUr || store.slags !== 'server') return;       // én ad gangen, så det ikke bliver til støj
+  store.reager(knap.dataset.e);
+  knap.classList.add('sendt');
+  el('reaktioner').classList.add('venter');
+  sendtUr = setTimeout(() => {
+    sendtUr = null;
+    knap.classList.remove('sendt');
+    el('reaktioner').classList.remove('venter');
+  }, 1500);
+}
+
+function visReaktion(e) {
+  const knap = document.querySelector(`#reaktioner [data-e="${e}"]`);
+  if (!knap || el('skaerm-spil').hidden) return;
+  const stor = el('reaktion'), tegn = document.createElement('span');
+  tegn.textContent = knap.textContent;
+  stor.replaceChildren(tegn);
+  stor.hidden = false;
+  clearTimeout(reaktionUr);
+  reaktionUr = setTimeout(() => { stor.hidden = true; stor.replaceChildren(); }, 2200);
+}
+
+document.querySelectorAll('#reaktioner button').forEach((k) => {
+  k.addEventListener('click', () => sendReaktion(k));
+});
+
+// Hvilken side sidder kameraet i? -90 er med toppen af telefonen til højre
+function findKamera() { document.body.classList.toggle('kamera-hoejre', window.orientation === -90); }
+window.addEventListener('orientationchange', findKamera);
+findKamera();
 
 let kopiUr = null;
 function kopiérLink() {
@@ -2467,6 +2513,8 @@ el('btn-rules').addEventListener('click', () => visRegler(true));
 function sætBræt(valg) {
   const v = valg === 'klassisk' ? 'klassisk' : 'neutral';
   document.documentElement.dataset.braet = v;
+  // Hent billederne nu, så bordet ligger klar, når spillet åbnes
+  if (v === 'klassisk') ['/bord.webp', '/laeder.webp'].forEach((b) => { new Image().src = b; });
   document.querySelectorAll('.braetvalg__kort').forEach((k) => {
     k.setAttribute('aria-checked', String(k.dataset.braet === v));
   });

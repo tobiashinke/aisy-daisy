@@ -796,7 +796,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 /* Farverne er brættets egne. Før var de gættet, og de lyse felter lå
    lysere end bunden, så man slet ikke kunne se dem. */
 .braetvalg__prove--neutral { --p-bund: #e7eaee; --p-a: #d5dae1; --p-b: #bfc7d1; }
-.braetvalg__prove--klassisk { --p-bund: #0f6b43; --p-a: #f1ece0; --p-b: #b4392f; }
+.braetvalg__prove--klassisk { --p-bund: #0f6b43; --p-a: #f1ece0; --p-b: #b4392f; outline: 4px solid #62391f; outline-offset: -4px; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .braetvalg__prove--neutral {
     --p-bund: #191c20; --p-a: #262b31; --p-b: #333941;
@@ -806,6 +806,47 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   --p-bund: #191c20; --p-a: #262b31; --p-b: #333941;
 }
 
+
+/* Reaktioner i onlinespil. De ligger i margenen ved siden af brættet, som på
+   iPhone alligevel er tom. Er der ingen margen, gør brættet plads. */
+.reaktioner {
+  position: fixed; top: 16px; bottom: 36px; z-index: 5; width: 46px;
+  right: max(8px, (env(safe-area-inset-right, 0px) - 46px) / 2, (100vw - 1120px) / 2 + 8px);
+  display: flex; flex-direction: column; justify-content: center; gap: 10px; pointer-events: none;
+}
+.reaktioner button {
+  appearance: none; border: 0; padding: 0; width: 46px; height: 46px; border-radius: 50%;
+  font-size: 24px; line-height: 46px; text-align: center; cursor: pointer; pointer-events: auto;
+  background: var(--flade); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); transition: opacity .2s ease;
+}
+.reaktioner button:active { transform: scale(.9); }
+.reaktioner.venter button { opacity: .4; }
+.reaktioner button.sendt { opacity: 1; animation: sendt .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes sendt { 0% { transform: scale(.8); } 50% { transform: scale(1.35); } 100% { transform: none; } }
+:root[data-braet="klassisk"] .reaktioner button {
+  background: rgba(40, 20, 8, .5); box-shadow: inset 0 1px 0 rgba(255, 220, 180, .2);
+}
+body.reagerer .wrap { padding-right: max(62px, env(safe-area-inset-right, 0px)); }
+/* Vender telefonen, så kameraet sidder til højre, bytter de side */
+body.reagerer.kamera-hoejre .wrap {
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-left: max(62px, env(safe-area-inset-left, 0px));
+}
+.kamera-hoejre .reaktioner { right: auto; left: max(8px, (env(safe-area-inset-left, 0px) - 46px) / 2); }
+.reaktion {
+  position: fixed; inset: 0; z-index: 19; display: grid; place-items: center; pointer-events: none;
+  font-size: min(42vh, 200px); line-height: 1; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .35));
+}
+.reaktion span { animation: reaktion 2.2s ease both; }
+@keyframes reaktion {
+  0% { transform: scale(.2) rotate(-14deg); opacity: 0; }
+  12% { transform: scale(1.15) rotate(5deg); opacity: 1; }
+  20% { transform: scale(1) rotate(0); }
+  80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(.9) translateY(-24px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .reaktion span, .reaktioner button.sendt { animation: none; } }
+@media (orientation: portrait) { .reaktioner, .reaktion { display: none; } }
 
 /* Det klassiske bræt. Står sidst, for de mørke regler sætter de samme
    variabler med samme specificitet, og dér vinder den sidste. */
@@ -818,15 +859,28 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
   --lys: #fdfaf3;        /* hvide brikker */
   --mørk: #d2453a;       /* røde brikker */
   --dybde: rgba(0, 0, 0, .34);
-  --kantlys: #e6dfcd;    /* lysstriben skal høre til brættet, ikke til rammen */
+  --kantlys: #8b5c3b;    /* lysstriben hører til læderrammen */
 }
 /* Brikkerne er nu i samme to farver som felterne, så de har brug for en
    mørk kant for ikke at forsvinde ind i feltet, de står på. */
-/* Mod den mørke ramme lyste den cremefarvede stribe op som en hvid streg */
-@media (prefers-color-scheme: dark) {
-  :root[data-braet="klassisk"]:not([data-theme="light"]) { --kantlys: #2d333b; }
+/* Rammen er brunt læder, og brættet ligger på et træbord. Det gælder både i
+   lys og mørk tilstand — det er et rigtigt bræt, og det skifter ikke farve
+   om aftenen. Delene i rammen får kun nye farver gennem variablerne, så
+   ringene om startfeltet virker som før. */
+:root[data-braet="klassisk"] .board {
+  background: #62391f url(/laeder.webp) 0 0 / 128px; border-color: #3a2112;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, .28), inset 0 -2px 3px rgba(0, 0, 0, .4),
+              0 1px 2px rgba(0, 0, 0, .5), 0 10px 24px rgba(0, 0, 0, .45);
 }
-:root[data-braet="klassisk"][data-theme="dark"] { --kantlys: #2d333b; }
+:root[data-braet="klassisk"] .field { background: none; }
+:root[data-braet="klassisk"] .tray { --holder: #3a2214; --linje: #2a170c; }
+:root[data-braet="klassisk"] .rail__menu {
+  --flade: #46291a; --linje: #2a170c; --dæmpet: #ecd9bd; --ink: #fff6e6;
+}
+@media (orientation: landscape) {
+  :root[data-braet="klassisk"] body.spiller { background: #8a5a37 url(/bord.webp) center / cover no-repeat; }
+  :root[data-braet="klassisk"] .status { color: #fdf1dc; text-shadow: 0 1px 2px rgba(0, 0, 0, .75); }
+}
 :root[data-braet="klassisk"] .piece {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3), inset 0 -2px 3px rgba(0, 0, 0, .14),
               0 1px 3px rgba(0, 0, 0, .35);
@@ -901,6 +955,14 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
         <button class="act stor" id="btn-again" type="button"></button>
       </div>
     </div>
+
+    <div class="reaktioner" id="reaktioner" role="group" aria-label="Send en reaktion" hidden>
+      <button type="button" data-e="klap" aria-label="Klap">👏</button>
+      <button type="button" data-e="grin" aria-label="Grin">😂</button>
+      <button type="button" data-e="chok" aria-label="Chok">😱</button>
+      <button type="button" data-e="hjerte" aria-label="Hjerte">❤️</button>
+    </div>
+    <div class="reaktion" id="reaktion" role="status" hidden></div>
 
     <p class="status" id="status" aria-live="polite"><span id="status-tekst"></span></p>
 

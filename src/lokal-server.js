@@ -67,7 +67,7 @@ for (const fil of fs.readdirSync(path.join(rod, 'api'))) {
 }
 
 const typer = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json',
-                '.png': 'image/png', '.svg': 'image/svg+xml' };
+                '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 
 const server = http.createServer(async (req, res) => {
   const adresse = new URL(req.url, 'http://x');

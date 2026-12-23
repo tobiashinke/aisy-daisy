@@ -82,6 +82,25 @@ async function kald(rute, krop) {
       const svar = await Promise.all(['kast', 'traek', 'aabning'].map((r) => kald(r)));
       return svar.every((s) => s.klar) && før === JSON.stringify(await kald(`spil?kode=${ny.kode}&plads=${ny.plads}`));
     })());
+    tjek('en reaktion når frem med det samme, også på modstanderens egen tur', await (async () => {
+      const a = await kald('nyt', { navn: 'A' });
+      const b = await kald('deltag', { kode: a.kode, navn: 'B' });
+      const f = await kald(`spil?kode=${a.kode}&plads=${b.plads}`);
+      const venter = kald(`spil?kode=${a.kode}&plads=${b.plads}&efter=${f.seq}`);
+      await kald('reaktion', { kode: a.kode, plads: a.plads, e: 'grin' });
+      const s = await venter;
+      const nej = await kald('reaktion', { kode: a.kode, plads: a.plads, e: '<b>' }).catch((e) => e);
+      return s.game.reaktion.A.e === 'grin' && !s.game.reaktion.B && nej.status === 400;
+    })());
+    tjek('intet går tabt, når begge gør noget samtidig', await (async () => {
+      const a = await kald('nyt', { navn: 'A' });
+      const b = await kald('deltag', { kode: a.kode, navn: 'B' });
+      const f = await kald(`spil?kode=${a.kode}&plads=${a.plads}`);
+      await Promise.all([kald('aabning', { kode: a.kode, plads: a.plads }), kald('aabning', { kode: a.kode, plads: b.plads }),
+        kald('reaktion', { kode: a.kode, plads: a.plads, e: 'klap' }), kald('reaktion', { kode: a.kode, plads: b.plads, e: 'hjerte' })]);
+      const s = await kald(`spil?kode=${a.kode}&plads=${a.plads}`);
+      return s.seq === f.seq + 4;   // reaktionerne kan ryge ved et nyt spil, terningerne må ikke
+    })());
     tjek('de to får hver sin plads', ny.plads !== med.plads);
 
     // --- opgøret om, hvem der begynder

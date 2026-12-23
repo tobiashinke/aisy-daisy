@@ -213,8 +213,10 @@ function tjek(navn, ok, ekstra) {
   tjek('der slås først, når man slipper terningerne',
     !/hentSlag\(/.test(page.slice(page.indexOf('function tagOp('), page.indexOf('function fart('))));
   tjek('feltet skifter ikke farve, når en brik slås hjem', !/is-hit-flash|keyframes flash/.test(page));
-  tjek('lysstriben er dæmpet på det klassiske bræt i mørk tilstand',
-    /\[data-braet="klassisk"\]:not\(\[data-theme="light"\]\) \{ --kantlys: #2d333b/.test(page));
+  tjek('det klassiske bræt ser ens ud i lys og mørk tilstand',
+    /\[data-braet="klassisk"\] \.board \{\s*background: #62391f url\(\/laeder\.webp\)/.test(page)
+    && !/data-braet="klassisk"\][^{]*data-theme/.test(page));
+  tjek('reaktioner findes ikke på delt skærm', d.getElementById('reaktioner').hidden && !d.body.classList.contains('reagerer'));
   tjek('gem som app vises kun, hvor der er noget at gøre', d.getElementById('btn-app').hidden);
   tjek('grebet kan ikke rulles væk under fingeren',
     /\.sheet__greb \{[^}]*touch-action: none/s.test(page));

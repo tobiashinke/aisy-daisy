@@ -127,9 +127,34 @@ function createRemoteStore({ kode, plads, start }) {
   // om hvert andet sekund, midt i det hele.
   const aftryk = () => [seq, side, navne && navne.A, navne && navne.B, fejl].join('|');
 
+  /* En reaktion fra modstanderen vises én gang, og kun hvis den er frisk —
+   * tager man telefonen op efter ti minutter, er det for sent at grine.
+   * Sandt, hvis reaktionen er det eneste nye. */
+  const reaktionsLyttere = new Set();
+  let setReaktion = null;
+  const uden = (g) => JSON.stringify({ ...g, reaktion: undefined });
+
+  function nyReaktion(g) {
+    const r = (g.reaktion && g.reaktion[side === 'A' ? 'B' : 'A']) || {};
+    const nr = r.nr || 0, før = setReaktion;
+    setReaktion = nr;
+    if (før !== null && nr && nr !== før && Math.abs(Date.now() - nr) < 30000) {
+      reaktionsLyttere.forEach((f) => f(r.e));
+    }
+    return !!game && JSON.stringify(g.reaktion) !== JSON.stringify(game.reaktion) && uden(g) === uden(game);
+  }
+
   function modtag(data) {
     if (!data) return;
     if (typeof data.seq === 'number' && data.seq < seq) return;   // et ældre svar
+    if (data.side) side = data.side;
+    if (data.game && nyReaktion(data.game)) {
+      // Kun en reaktion: brættet er det samme og skal ikke røres
+      seq = data.seq;
+      game.reaktion = data.game.reaktion;
+      fejl = null;
+      return;
+    }
     const før = aftryk();
     if (typeof data.seq === 'number') seq = data.seq;
     if (data.side) side = data.side;
@@ -151,9 +176,6 @@ function createRemoteStore({ kode, plads, start }) {
     clearTimeout(ur);
     if (spørger) { const s = spørger; spørger = null; s.abort(); }
   }
-
-  const venterPåNoget = () => !(navne && navne.B) || !(game && side && game.turn.player === side)
-    || !!(game && game.aabning && !game.aabning.afgjort);
 
   // Sandt, hvis serveren selv holdt på svaret
   async function hent(længe = false) {
@@ -209,13 +231,13 @@ function createRemoteStore({ kode, plads, start }) {
     return p;
   }
 
-  // Er det ens egen tur, sker der intet, man ikke selv gør. Så spørges der sjældent.
+  // Også på ens egen tur: modstanderen kan sende en reaktion eller lukke spillet
   function planlæg(pause) {
     clearTimeout(ur);
     if (stoppet) return;
     const min = ++runde;
     const skjult = typeof document !== 'undefined' && document.hidden;
-    const længe = !skjult && venterPåNoget();
+    const længe = !skjult;
     ur = setTimeout(async () => {
       const holdt = await hent(længe);
       if (min === runde) planlæg(holdt ? 50 : undefined);
@@ -289,6 +311,10 @@ function createRemoteStore({ kode, plads, start }) {
     },
 
     lyt(f) { lyttere.add(f); return () => lyttere.delete(f); },
+    lytReaktion(f) { reaktionsLyttere.add(f); },
+
+    // Uden om køen: et grin må aldrig sinke et kast
+    reager(e) { API.kald('reaktion', { kode, plads, e }).catch(() => {}); },
 
     start() {
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', skiftSynlig);
