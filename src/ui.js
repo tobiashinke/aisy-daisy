@@ -1844,6 +1844,12 @@ function visSkærm(hvilken) {
   if (window.scrollY) window.scrollTo(0, 0);
 }
 
+// Den gule boks skal sige, hvilket af de tre slags spil der venter
+function hvilketSpil() {
+  if (tilstand === 'online') return T('menu.spil.online', { navn: NAVNE[other(store.minSide() || 'A')] });
+  return T(tilstand === 'hotseat' ? 'menu.spil.skift' : 'menu.spil.vs');
+}
+
 function opdaterMenu() {
   const knap = el('btn-continue');
   if (!knap) return;
@@ -1855,10 +1861,10 @@ function opdaterMenu() {
     titel.textContent = T('menu.kode');
     under.textContent = T('menu.kode.under');
   } else if (åbning.afgjort) {
-    titel.textContent = T('menu.fortsaet');
+    titel.textContent = T('menu.fortsaet', { spil: hvilketSpil() });
     under.textContent = tur(NAVNE[game.turn.player]);
   } else {                       // man kan ikke fortsætte noget, der ikke er begyndt
-    titel.textContent = T('menu.tilbage');
+    titel.textContent = T('menu.tilbage', { spil: hvilketSpil() });
     under.textContent = T('menu.tilbage.under');
   }
 }

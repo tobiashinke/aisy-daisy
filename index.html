@@ -170,7 +170,7 @@ body {
   background: var(--accent); color: var(--accent-ink);
   border-color: transparent; padding: 11px 18px;
 }
-.valg--fortsaet b { font-size: 15.5px; }
+.valg--fortsaet b { font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .valg--fortsaet small { color: rgba(42, 29, 5, .68); font-size: 13px; }
 .valg--fortsaet:hover { border-color: transparent; filter: brightness(1.04); }
 /* Krydset ligger oven på den gule boks, helt ude til højre */
@@ -2006,8 +2006,11 @@ const TEKSTGRUPPER = [
     ['menu.vs', 'Én spiller, overskrift', 'Én spiller'],
     ['menu.vs.under', 'Én spiller, forklaring', 'Spil mod computeren'],
     ['menu.app', 'Knappen nederst', 'Gem som app'],
-    ['menu.fortsaet', 'Gul boks, spillet er i gang', 'Fortsæt spillet'],
-    ['menu.tilbage', 'Gul boks, spillet er ikke begyndt', 'Tilbage til spillet'],
+    ['menu.fortsaet', 'Gul boks, spillet er i gang', 'Fortsæt {spil}'],
+    ['menu.tilbage', 'Gul boks, spillet er ikke begyndt', 'Tilbage til {spil}'],
+    ['menu.spil.online', 'Gul boks, {spil} når det er online', 'onlinespillet mod {navn}'],
+    ['menu.spil.skift', 'Gul boks, {spil} når det er på skift', 'spillet på skift'],
+    ['menu.spil.vs', 'Gul boks, {spil} når det er mod computeren', 'spillet mod computeren'],
     ['menu.tilbage.under', 'Gul boks, spillet er ikke begyndt, forklaring', 'I har ikke slået om, hvem der begynder'],
     ['menu.kode', 'Gul boks, mens man venter på modstanderen', 'Vis koden igen'],
     ['menu.kode.under', 'Gul boks, mens man venter, forklaring', 'Venter på din modstander'],
@@ -4012,6 +4015,12 @@ function visSkærm(hvilken) {
   if (window.scrollY) window.scrollTo(0, 0);
 }
 
+// Den gule boks skal sige, hvilket af de tre slags spil der venter
+function hvilketSpil() {
+  if (tilstand === 'online') return T('menu.spil.online', { navn: NAVNE[other(store.minSide() || 'A')] });
+  return T(tilstand === 'hotseat' ? 'menu.spil.skift' : 'menu.spil.vs');
+}
+
 function opdaterMenu() {
   const knap = el('btn-continue');
   if (!knap) return;
@@ -4023,10 +4032,10 @@ function opdaterMenu() {
     titel.textContent = T('menu.kode');
     under.textContent = T('menu.kode.under');
   } else if (åbning.afgjort) {
-    titel.textContent = T('menu.fortsaet');
+    titel.textContent = T('menu.fortsaet', { spil: hvilketSpil() });
     under.textContent = tur(NAVNE[game.turn.player]);
   } else {                       // man kan ikke fortsætte noget, der ikke er begyndt
-    titel.textContent = T('menu.tilbage');
+    titel.textContent = T('menu.tilbage', { spil: hvilketSpil() });
     under.textContent = T('menu.tilbage.under');
   }
 }

@@ -735,6 +735,9 @@ function tjek(navn, ok, ekstra) {
   console.log('\nLuk et spil');
   d.getElementById('btn-menu').click();
   await vent(100);
+  const gul = () => d.querySelector('#btn-continue b').textContent;
+  tjek('den gule boks siger, hvilket spil det er', / spillet på skift$/.test(gul())
+    && w.eval("(() => { const t = tilstand; tilstand = 'vs'; const s = hvilketSpil(); tilstand = t; return s; })()") === 'spillet mod computeren', gul());
   tjek('den gule boks har et kryds', vis('fortsaet') && !!d.getElementById('btn-lukspil'));
   d.getElementById('btn-lukspil').click();
   await vent(400);
