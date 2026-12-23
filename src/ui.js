@@ -427,6 +427,7 @@ function stilTerning(kube, rx, ry, løft = 0, iLuften = false) {
   const { nøgle, krop, prik } = terningFarver(erB);
   const [nær, løs, lærred] = kube.children;
   kube._vinkel = [rx, ry];
+  const mat = document.documentElement.dataset.braet !== 'klassisk';
 
   const aftryk = [rx.toFixed(1), ry.toFixed(1), erB, d, tæt, nøgle].join();
   if (kube._aftryk !== aftryk) {
@@ -435,7 +436,7 @@ function stilTerning(kube, rx, ry, løft = 0, iLuften = false) {
     const ctx = kube._ctx || (kube._ctx = lærred.getContext && lærred.getContext('2d'));
     if (ctx) {
       kube._aftryk = aftryk;
-      Terning3D.tegn(ctx, bred, d * tæt, rx, ry, krop, prik, !iLuften);
+      Terning3D.tegn(ctx, bred, d * tæt, rx, ry, krop, prik, !iLuften, mat);
     }
   }
   const h = Math.min(1, løft / 160), oppe = Math.min(1, løft / 30);

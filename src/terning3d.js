@@ -37,16 +37,16 @@ const Terning3D = (() => {
 
   /* Tegn på lærredet. Ligger terningen stille, regnes hvert punkt ud fra fire
    * stråler, så øjnene på de smalle sider bliver runde og ikke takkede. */
-  function tegn(ctx, bred, px, rx, ry, krop, prik, fint) {
+  function tegn(ctx, bred, px, rx, ry, krop, prik, fint, mat) {
     const billede = ctx._billede && ctx._billede.width === bred ? ctx._billede
       : (ctx._billede = ctx.createImageData(bred, bred));
     const ud = billede.data;
     if (!fint) {
       ud.fill(0);
-      stråler(ud, bred, px, rx, ry, krop, prik);
+      stråler(ud, bred, px, rx, ry, krop, prik, mat);
     } else {
       const b2 = bred * 2, stor = new Uint8ClampedArray(b2 * b2 * 4);
-      stråler(stor, b2, px * 2, rx, ry, krop, prik);
+      stråler(stor, b2, px * 2, rx, ry, krop, prik, mat);
       for (let j = 0; j < bred; j++) for (let i = 0; i < bred; i++) {
         const o = (j * bred + i) * 4, q = (j * 2 * b2 + i * 2) * 4;
         const f = [q, q + 4, q + b2 * 4, q + b2 * 4 + 4];
@@ -60,7 +60,9 @@ const Terning3D = (() => {
     ctx.putImageData(billede, 0, 0);
   }
 
-  function stråler(ud, bred, px, rx, ry, krop, prik) {
+  /* `mat` er terningen til det neutrale bræt: samme form, men uden genskin,
+   * med svagere skyggesider og næsten flade øjne. */
+  function stråler(ud, bred, px, rx, ry, krop, prik, mat) {
     const [ax, ay, az] = akser(rx, ry);
     // Strålen går lige ind i skærmen. Set fra terningen har den denne retning
     const dx = -ax[2], dy = -ay[2], dz = -az[2];
@@ -120,7 +122,7 @@ const Terning3D = (() => {
         }
         // Øjet er en lille skål: overfladen hælder ind mod midten
         if (iØje > 0) {
-          const g = -0.75 * iØje;
+          const g = (mat ? -0.2 : -0.75) * iØje;
           if (side === 1 || side === 6) { nx += (side === 1 ? hu : -hu) * g; ny += hv * g; }
           else if (side === 2 || side === 5) { nz += (side === 2 ? -hu : hu) * g; ny += hv * g; }
           else { nx += hu * g; nz += (side === 4 ? -hv : hv) * g; }
@@ -135,15 +137,16 @@ const Terning3D = (() => {
         const g = Math.max(0, wx * GLANS[0] + wy * GLANS[1] + wz * GLANS[2]);
         const g2 = g * g, g4 = g2 * g2, g8 = g4 * g4, g32 = g8 * g8 * g8 * g8;
         // Lidt mørkere ned mod bordet, hvor der kommer mindre lys til
-        const styrke = Math.max(0.42, 0.745 + 0.4 * lys - 0.07 * sy - 0.03 * sx);
-        const skin = (mørk ? 0.05 * g8 + 0.4 * g32 * g8 : 0.03 * g8 + 0.3 * g32 * g8) * (iØje > 0 ? 0.6 : 1)
+        const styrke = mat ? Math.max(0.6, 0.9 + 0.16 * lys - 0.02 * sy)
+          : Math.max(0.42, 0.745 + 0.4 * lys - 0.07 * sy - 0.03 * sx);
+        const skin = mat ? (mørk ? 0.035 + 0.05 * lys + 0.06 * (1 - Math.max(0, wz)) ** 2 : 0) : (mørk ? 0.05 * g8 + 0.4 * g32 * g8 : 0.03 * g8 + 0.3 * g32 * g8) * (iØje > 0 ? 0.6 : 1)
           + (mørk ? 0.1 * (1 - Math.max(0, wz)) ** 2 : 0);      // kanten af en mørk terning fanger lyset
 
         const o = (j * bred + i) * 4;
         for (let k = 0; k < 3; k++) {
           const farve = krop[k] + (prik[k] - krop[k]) * iØje;
           // Skyggen på en lys terning er varm, som når lyset kastes tilbage fra bordet
-          const tone = styrke < 1 ? Math.pow(styrke, k === 2 ? 1.18 : (k === 1 ? 1.06 : 1)) : styrke;
+          const tone = styrke < 1 && !mat ? Math.pow(styrke, k === 2 ? 1.18 : (k === 1 ? 1.06 : 1)) : styrke;
           ud[o + k] = Math.min(255, farve * tone + 255 * skin);
         }
         ud[o + 3] = 255 * dæk;
