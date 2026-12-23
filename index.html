@@ -813,7 +813,7 @@ button.act--ghost { background: transparent; color: var(--ink); border: 1px soli
 /* Farverne er brættets egne. Før var de gættet, og de lyse felter lå
    lysere end bunden, så man slet ikke kunne se dem. */
 .braetvalg__prove--neutral { --p-bund: #e7eaee; --p-a: #d5dae1; --p-b: #bfc7d1; }
-.braetvalg__prove--klassisk { --p-bund: #0f6b43; --p-a: #f1ece0; --p-b: #b4392f; outline: 4px solid #62391f; outline-offset: -4px; }
+.braetvalg__prove--klassisk { --p-bund: #0f6b43; --p-a: #f1ece0; --p-b: #b4392f; outline: 4px solid #462819; outline-offset: -4px; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .braetvalg__prove--neutral {
     --p-bund: #191c20; --p-a: #262b31; --p-b: #333941;
@@ -876,7 +876,7 @@ body.reagerer.kamera-hoejre .wrap {
   --lys: #fdfaf3;        /* hvide brikker */
   --mørk: #d2453a;       /* røde brikker */
   --dybde: rgba(0, 0, 0, .34);
-  --kantlys: #8b5c3b;    /* lysstriben hører til læderrammen */
+  --kantlys: #6e472e;    /* lysstriben hører til læderrammen */
 }
 /* Brikkerne er nu i samme to farver som felterne, så de har brug for en
    mørk kant for ikke at forsvinde ind i feltet, de står på. */
@@ -885,14 +885,14 @@ body.reagerer.kamera-hoejre .wrap {
    om aftenen. Delene i rammen får kun nye farver gennem variablerne, så
    ringene om startfeltet virker som før. */
 :root[data-braet="klassisk"] .board {
-  background: #62391f url(/laeder.webp) 0 0 / 128px; border-color: #3a2112;
-  box-shadow: inset 0 1px 0 rgba(255, 220, 180, .28), inset 0 -2px 3px rgba(0, 0, 0, .4),
+  background: #462819 url(/laeder.webp) 0 0 / 128px; border-color: #2a170d;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, .2), inset 0 -2px 3px rgba(0, 0, 0, .4),
               0 1px 2px rgba(0, 0, 0, .5), 0 10px 24px rgba(0, 0, 0, .45);
 }
 :root[data-braet="klassisk"] .field { background: none; }
-:root[data-braet="klassisk"] .tray { --holder: #3a2214; --linje: #2a170c; }
+:root[data-braet="klassisk"] .tray { --holder: #2a180e; --linje: #1c0f08; }
 :root[data-braet="klassisk"] .rail__menu {
-  --flade: #46291a; --linje: #2a170c; --dæmpet: #ecd9bd; --ink: #fff6e6;
+  --flade: #321d12; --linje: #1c0f08; --dæmpet: #ecd9bd; --ink: #fff6e6;
 }
 @media (orientation: landscape) {
   :root[data-braet="klassisk"] body.spiller { background: #8a5a37 url(/bord.webp) center / cover no-repeat; }

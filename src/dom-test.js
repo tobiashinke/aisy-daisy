@@ -214,7 +214,7 @@ function tjek(navn, ok, ekstra) {
     !/hentSlag\(/.test(page.slice(page.indexOf('function tagOp('), page.indexOf('function fart('))));
   tjek('feltet skifter ikke farve, når en brik slås hjem', !/is-hit-flash|keyframes flash/.test(page));
   tjek('det klassiske bræt ser ens ud i lys og mørk tilstand',
-    /\[data-braet="klassisk"\] \.board \{\s*background: #62391f url\(\/laeder\.webp\)/.test(page)
+    /\[data-braet="klassisk"\] \.board \{\s*background: #462819 url\(\/laeder\.webp\)/.test(page)
     && !/data-braet="klassisk"\][^{]*data-theme/.test(page));
   tjek('reaktioner findes ikke på delt skærm', d.getElementById('reaktioner').hidden && !d.body.classList.contains('reagerer'));
   tjek('gem som app vises kun, hvor der er noget at gøre', d.getElementById('btn-app').hidden);
