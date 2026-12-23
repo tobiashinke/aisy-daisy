@@ -398,7 +398,7 @@ function lavTerning(ejer) {
 }
 
 // Terningens bredde. Regnes ud her, så lærredet ikke skal måles i hvert billede
-const terningMål = () => Math.max(24, Math.min(34, window.innerWidth * 0.03));
+const terningMål = () => Math.max(22, Math.min(31, window.innerWidth * 0.0275));
 
 /* Farverne hører til brættet og til lys eller mørk tilstand */
 let farveNøgle = '', farver = null;

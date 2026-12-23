@@ -407,14 +407,29 @@ body.spiller .wrap { padding-block-end: 0; }
 .stack { display: flex; flex-direction: column; gap: 1px; z-index: 1; padding: 4px 0; align-items: center; }
 .point--op .stack { flex-direction: column-reverse; }
 
+/* Brikkerne er drejet i samme materiale som terningerne og får lyset samme
+   sted fra: ovenfra, lidt fra venstre. Yderst en rund kant, der fanger lyset
+   foroven og ligger i skygge forneden, og indenfor en lavvandet skål. */
 .piece {
-  display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
-  background: var(--lys);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), inset 0 -2px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.18);
+  position: relative; display: block; width: var(--piece); height: var(--piece); border-radius: 50%;
+  --genskin: rgba(255,255,255,.9); --op: rgba(255,255,255,.95); --ned: rgba(84,58,30,.4);
+  --skaal: rgba(84,58,30,.42); --omrids: rgba(70,48,24,.3);
+  background: linear-gradient(160deg, rgba(255,255,255,.3), transparent 45%, rgba(0,0,0,.08)), var(--lys);
+  box-shadow:
+    inset 0 0 0 .75px var(--omrids),
+    inset .5px 1px 1px var(--op),
+    inset -.5px -1.5px 2px var(--ned),
+    1px 2px 3px rgba(0,0,0,.38), 0 0 1px rgba(0,0,0,.4);
+}
+.piece::after {
+  content: ''; position: absolute; inset: 20%; border-radius: 50%;
+  background: radial-gradient(circle at 36% 78%, var(--genskin), transparent 62%);
+  box-shadow: inset .5px 1px 1.5px var(--skaal), 0 .75px .5px var(--op);
 }
 .piece--B {
-  background: var(--mørk);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -2px 3px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.3);
+  --genskin: rgba(255,255,255,.16); --op: rgba(255,255,255,.38); --ned: rgba(0,0,0,.45);
+  --skaal: rgba(0,0,0,.55); --omrids: rgba(0,0,0,.35);
+  background-color: var(--mørk);
 }
 .piece--fly { position: fixed; z-index: 50; transition: transform .34s cubic-bezier(.3,.8,.3,1); pointer-events: none; }
 
@@ -456,10 +471,14 @@ body.spiller .wrap { padding-block-end: 0; }
    hinanden. Begge veje er den samme brik set fra siden. */
 .kant {
   display: block; flex: 1 1 0; min-height: 3px; max-height: 7px;
-  width: min(var(--piece), 100%); border-radius: 2px; background: var(--lys);
-  box-shadow: inset 0 -1px 0 rgba(0,0,0,.16), 0 1px 1px rgba(0,0,0,.12);
+  width: min(var(--piece), 100%); border-radius: 2px;
+  background: linear-gradient(rgba(255,255,255,.35), transparent 40%, rgba(60,40,20,.22)), var(--lys);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.8), 0 1px 1.5px rgba(0,0,0,.35);
 }
-.kant--B { background: var(--mørk); box-shadow: inset 0 -1px 0 rgba(255,255,255,.12), 0 1px 1px rgba(0,0,0,.25); }
+.kant--B {
+  background: linear-gradient(rgba(255,255,255,.16), transparent 40%, rgba(0,0,0,.3)), var(--mørk);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.3), inset 0 0 0 .75px rgba(255,255,255,.14), 0 1px 1.5px rgba(0,0,0,.4);
+}
 /* En brik, der er slået hjem, er ikke det samme som en, der aldrig har været inde */
 .kant--hjem { box-shadow: 0 0 0 1.5px var(--rød); }
 
@@ -502,11 +521,13 @@ body.spiller .wrap { padding-block-end: 0; }
 
 .d3 {
   position: absolute; width: var(--d); height: var(--d);
-  --d: clamp(24px, 3vw, 34px);       /* samme mål som terningMål() i ui.js */
+  --d: clamp(22px, 2.75vw, 31px);       /* samme mål som terningMål() i ui.js */
   pointer-events: none; touch-action: none;
   /* Ingen overgang: en terning, der ligger, må aldrig dreje om på andre
      øjne. Bevæger den sig, er det, fordi den er kastet. */
 }
+/* Lidt større at tage fat i, end den ser ud */
+.terninger.kan .d3::after { content: ''; position: absolute; inset: -8px; }
 /* Selve terningen. Lærredet er større end terningen, for den fylder mere,
    når den står på en spids. Se terning3d.js. */
 .d3 canvas {
@@ -865,15 +886,11 @@ body.reagerer.kamera-hoejre .wrap {
   :root[data-braet="klassisk"] body.spiller { background: #8a5a37 url(/bord.webp) center / cover no-repeat; }
   :root[data-braet="klassisk"] .status { color: #fdf1dc; text-shadow: 0 1px 2px rgba(0, 0, 0, .75); }
 }
-:root[data-braet="klassisk"] .piece {
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3), inset 0 -2px 3px rgba(0, 0, 0, .14),
-              0 1px 3px rgba(0, 0, 0, .35);
-}
+:root[data-braet="klassisk"] .piece { --omrids: rgba(70, 48, 24, .5); }
 :root[data-braet="klassisk"] .piece--B {
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .38), inset 0 -2px 3px rgba(0, 0, 0, .28),
-              0 1px 3px rgba(0, 0, 0, .4);
+  --omrids: rgba(58, 8, 4, .75); --op: rgba(255, 214, 204, .6);
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, .26), transparent 50%, rgba(0, 0, 0, .1));
 }
-:root[data-braet="klassisk"] .kant--B { box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .3), 0 1px 1px rgba(0, 0, 0, .2); }
 </style>
 
 <div class="wrap">
