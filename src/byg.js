@@ -13,6 +13,7 @@ p = p.replace('/*ENGINE*/', () => fs.readFileSync('engine.js', 'utf8'))
      .replace('/*STORE*/', () => fs.readFileSync('store.js', 'utf8'))
      .replace('/*RIGTEKST*/', () => fs.readFileSync('rigtekst.js', 'utf8'))
      .replace('/*TEKSTER*/', () => fs.readFileSync('tekster.js', 'utf8'))
+     .replace('/*TERNING*/', () => fs.readFileSync('terning3d.js', 'utf8'))
      .replace('/*UI*/',    () => fs.readFileSync('ui.js', 'utf8'));
 
 // ------------------------------------------------------------------ teksterne

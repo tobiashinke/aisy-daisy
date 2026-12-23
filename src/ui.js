@@ -376,10 +376,8 @@ function visSlut() {
 }
 
 /* Terningerne ligger på brættet som genstande, ikke som ikoner i en linje.
- * De er ægte terninger i rummet: seks sider, og den side, der skal vises,
- * drejes frem. Det er dét, der gør, at de kan trille undervejs. */
-
-const SIDER = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+ * De er ægte terninger i rummet, og den side, der skal vises, drejes frem.
+ * Det er dét, der gør, at de kan trille undervejs. */
 
 // Hvordan terningen skal drejes, for at en given side vender frem
 const DREJ = {
@@ -390,24 +388,69 @@ const DREJ = {
 function lavTerning(ejer) {
   const t = document.createElement('span');
   t.className = 'd3' + (ejer ? ' d3--' + ejer : '');
-  for (const n of [1, 2, 3, 4, 5, 6]) {
-    const side = document.createElement('i');
-    side.className = 's s' + n;
-    for (let i = 0; i < 9; i++) {
-      const pip = document.createElement('i');
-      if (SIDER[n].includes(i)) pip.className = 'on';
-      side.appendChild(pip);
-    }
-    t.appendChild(side);
-  }
+  const skygge = (klasse) => {
+    const b = document.createElement('b');
+    b.className = klasse;
+    return b;
+  };
+  t.append(skygge('terning-skygge'), skygge('terning-skygge terning-skygge--luft'), document.createElement('canvas'));
   return t;
 }
 
-/* Kun en antydning af hældning. Ser man terningen for meget fra siden, kan
- * man ikke læse, hvad den landede på — og det er hele pointen med den. */
-function drej(v, ekstra = 0) {
+// Terningens bredde. Regnes ud her, så lærredet ikke skal måles i hvert billede
+const terningMål = () => Math.max(24, Math.min(34, window.innerWidth * 0.03));
+
+/* Farverne hører til brættet og til lys eller mørk tilstand */
+let farveNøgle = '', farver = null;
+function terningFarver(erB) {
+  const rod = document.documentElement;
+  const nøgle = `${rod.dataset.braet}|${window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : ''}`;
+  if (nøgle !== farveNøgle || !farver) {
+    const stil = getComputedStyle(rod);
+    const rgb = (navn, ellers) => {
+      const h = /^#([0-9a-f]{6})$/i.exec(stil.getPropertyValue(navn).trim());
+      return h ? [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)) : ellers;
+    };
+    farver = { lys: rgb('--lys', [250, 248, 243]), mørk: rgb('--mørk', [32, 36, 42]) };
+    farveNøgle = nøgle;
+  }
+  return { nøgle, krop: erB ? farver.mørk : farver.lys, prik: erB ? [246, 242, 232] : [22, 23, 26] };
+}
+
+/* Tegn terningen, som den vender lige nu. `rx` og `ry` er dens drejning,
+ * `løft` dens højde over brættet. Skyggen glider væk og bliver svagere, jo
+ * højere terningen er. I luften tegnes den lidt grovere; det ses ikke. */
+function stilTerning(kube, rx, ry, løft = 0, iLuften = false) {
+  const erB = kube.classList.contains('d3--B');
+  const d = terningMål();
+  const tæt = Math.min(iLuften ? 2 : 3, window.devicePixelRatio || 1);
+  const { nøgle, krop, prik } = terningFarver(erB);
+  const [nær, løs, lærred] = kube.children;
+  kube._vinkel = [rx, ry];
+
+  const aftryk = [rx.toFixed(1), ry.toFixed(1), erB, d, tæt, nøgle].join();
+  if (kube._aftryk !== aftryk) {
+    const bred = Math.round(d * tæt * Terning3D.RAND);
+    if (lærred.width !== bred) { lærred.width = bred; lærred.height = bred; }
+    const ctx = kube._ctx || (kube._ctx = lærred.getContext && lærred.getContext('2d'));
+    if (ctx) {
+      kube._aftryk = aftryk;
+      Terning3D.tegn(ctx, bred, d * tæt, rx, ry, krop, prik, !iLuften);
+    }
+  }
+  const h = Math.min(1, løft / 160), oppe = Math.min(1, løft / 30);
+  lærred.style.transform = `translateY(${-løft}px)`;
+  [nær, løs].forEach((e) => {
+    e.style.transform = `translate(${5 + h * 16}%, ${11 + h * 22}%) scale(${1 + h * 0.2})`;
+  });
+  // Tæt og skarp, når den ligger. Blød og svag, når den er i luften
+  nær.style.opacity = (0.72 * (1 - oppe)).toFixed(3);
+  løs.style.opacity = (oppe * (0.8 - h * 0.45)).toFixed(3);
+}
+
+function lægTerning(kube, v, ekstra = 0) {
   const [x, y] = DREJ[v] || DREJ[1];
-  return `rotateX(-7deg) rotateY(9deg) rotateX(${x + ekstra * 0.3}deg) rotateY(${y + ekstra}deg)`;
+  stilTerning(kube, x + ekstra * 0.3, y + ekstra);
 }
 
 // Hvor terningerne ligger. Ens egen halvdel er altid den nederste.
@@ -514,10 +557,10 @@ function tegnTerninger() {
     const sted = steder[i] || steder[0];
     d.style.left = sted.x + '%';
     d.style.top = sted.y + '%';
-    if (!greb) d.style.transform = drej(v, sted.vri || 0);
     d.dataset.v = v;
     d.dataset.ejer = ejere[i];
     d.classList.toggle('d3--B', ejere[i] === 'B');
+    if (!greb) lægTerning(d, v, sted.vri || 0);
     // Ved åbningen er det kun ens egen terning, man kan tage fat i
     d.classList.toggle('d3--fremmed', !åbning.afgjort && ejere[i] !== visning);
   });
@@ -1097,21 +1140,14 @@ function dæmpet() {
 function lavFlyver(ejer) {
   const f = document.createElement('div');
   f.className = 'flyver';
-  const skygge = document.createElement('span');
-  skygge.className = 'kast-skygge';
   const kube = lavTerning(ejer);
-  f.appendChild(skygge);
   f.appendChild(kube);
-  return { f, skygge, kube };
+  return { f, kube };
 }
 
-/* Laget i luften. Perspektivet har samme forsvindingspunkt som brættets,
- * ellers ser terningen ud til at vride sig, når brættet overtager den. */
 function åbnHånden() {
   hånd = document.createElement('div');
   hånd.className = 'kast-lag';
-  const r = el('dice').getBoundingClientRect();
-  if (r.width) hånd.style.perspectiveOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
   document.body.appendChild(hånd);
 }
 
@@ -1140,10 +1176,10 @@ function tagOp(x, y) {
 
   terninger = [];
   for (let i = 0; i < antal; i++) {
-    const { f, skygge, kube } = lavFlyver(ejere[i]);
+    const { f, kube } = lavFlyver(ejere[i]);
     hånd.appendChild(f);
     terninger.push({
-      el: f, skygge, kube, ejer: ejere[i],
+      el: f, kube, ejer: ejere[i],
       x: x + (i - (antal - 1) / 2) * 34, y,
       z: 34, vx: 0, vy: 0, vz: 0,
       rx: Math.random() * 360, ry: Math.random() * 360,
@@ -1283,11 +1319,7 @@ function tegnFlyvere() {
     d.el.style.transform = `translate3d(${d.x}px, ${d.y}px, 0)`;
     const k = d.landing ? Math.min(1, d.landing.t / d.landing.tid) : 0;
     const løft = Math.max(0, d.z) * (1 - k * k);     // nede, når den ligger
-    d.kube.style.transform =
-      `translateY(${-løft}px) rotateX(-7deg) rotateY(9deg) rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
-    const n = Math.max(0, 1 - løft / 160);
-    d.skygge.style.transform = `translateZ(-60px) scale(${0.55 + n * 0.45})`;
-    d.skygge.style.opacity = 0.12 + n * 0.3;
+    stilTerning(d.kube, d.rx, d.ry, løft, !d.hvilende);
   });
 }
 
@@ -1375,7 +1407,7 @@ function åbningsMål(plade, steder, ejer, i) {
 function modstanderKaster(plade, steder, harMål) {
   const min = terninger[0];
   const ejer = other(min.ejer);
-  const { f, skygge, kube } = lavFlyver(ejer);
+  const { f, kube } = lavFlyver(ejer);
   f.style.visibility = 'hidden';
   hånd.appendChild(f);
 
@@ -1389,7 +1421,7 @@ function modstanderKaster(plade, steder, harMål) {
     : { x: min.x - 20, y: min.y - 300 };
   const vri = () => (1.1 + Math.random() * 1.1) * (Math.random() < 0.5 ? -1 : 1);
   const d = {
-    el: f, skygge, kube, ejer, åbner: true,
+    el: f, kube, ejer, åbner: true,
     x: fra.x, y: fra.y, z: 34, vz: AFSÆT,
     x0: fra.x, y0: fra.y, x1: mål.x, y1: mål.y, t: 0,
     rx: Math.random() * 360, ry: Math.random() * 360,
@@ -1538,10 +1570,10 @@ function fremmedKast(slag) {
   });
   const x = plade.left + plade.width * (0.3 + Math.random() * 0.4);
   terninger = slag.dice.map((v, i) => {
-    const { f, skygge, kube } = lavFlyver(slag.ejer);
+    const { f, kube } = lavFlyver(slag.ejer);
     hånd.appendChild(f);
     return {
-      el: f, skygge, kube, ejer: slag.ejer, åbner: !!slag.åbner, mål: v,
+      el: f, kube, ejer: slag.ejer, åbner: !!slag.åbner, mål: v,
       x: x + i * 34, y: plade.top - 60, z: 40,
       rx: Math.random() * 360, ry: Math.random() * 360, hvilende: false, forsinkelse: 0,
     };

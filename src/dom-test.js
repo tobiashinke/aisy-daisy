@@ -178,7 +178,7 @@ function tjek(navn, ok, ekstra) {
   // stå efter dem — ellers forsvinder det grønne bræt i mørk visning.
   tjek('det klassiske bræt står efter de mørke regler i stilarket',
     page.lastIndexOf('[data-braet="klassisk"]')
-      > page.lastIndexOf('prefers-color-scheme: dark'));
+      > page.lastIndexOf('prefers-color-scheme: dark', page.indexOf('</style>')));
 
   // Prikken kan slås fra af dem, der ikke vil hjælpes
   const prikker = d.getElementById('ind-prikker');
@@ -270,7 +270,10 @@ function tjek(navn, ok, ekstra) {
     String(d.querySelectorAll('.terninger .d3').length));
   tjek('og den tilhører den, der skal slå',
     d.querySelector('.terninger .d3').dataset.ejer === w.eval("åbning.kaster"));
-  tjek('hver terning har seks sider', d.querySelectorAll('.terninger .d3')[0].querySelectorAll('.s').length === 6);
+  tjek('alle seks øjne vender frem, når de skal', [1, 2, 3, 4, 5, 6].every((v) => {
+    const [øjne, lige] = w.eval(`Terning3D.viser(...DREJ[${v}])`);
+    return øjne === v && lige > 0.95;
+  }));
   tjek('terningen er ikke blank fra start',
     +d.querySelectorAll('.terninger .d3')[0].dataset.v > 0,
     d.querySelectorAll('.terninger .d3')[0].dataset.v);

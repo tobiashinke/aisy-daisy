@@ -487,16 +487,10 @@ body.spiller .wrap { padding-block-end: 0; }
 .tray.er-naermest { background: color-mix(in srgb, var(--accent) 35%, var(--holder)); }
 
 /* ---------------------------------------------------------------- terningerne */
-/* Perspektivet sidder på den enkelte terning, ikke på laget. Ellers
-   projiceres den samme terning forskelligt i hånden og på brættet —
-   og så rykker den sig, i det øjeblik brættet overtager den. */
 /* Terningerne ligger oven på brættet, som de gør på et rigtigt bræt.
    Brikstablerne har z-index 1, så uden denne forsvandt en terning ind
-   under en stak brikker.
-   Perspektivet SKAL sidde her på laget. Lagde man det i terningens egen
-   transform, slog det preserve-3d fra, og så faldt kuben sammen: fire af
-   de seks værdier blev tegnet som en streg. */
-.terninger { position: absolute; inset: 0; pointer-events: none; z-index: 4; perspective: 2400px; }
+   under en stak brikker. */
+.terninger { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 .d3 { touch-action: none; }   /* browseren må ikke overtage grebet undervejs */
 .terninger.kan { cursor: grab; }
 /* Kun når man må slå. Ellers slugte en terning, der lå på et felt, trykket
@@ -508,32 +502,29 @@ body.spiller .wrap { padding-block-end: 0; }
 
 .d3 {
   position: absolute; width: var(--d); height: var(--d);
-  --d: clamp(24px, 3vw, 34px);
-  transform-style: preserve-3d; pointer-events: none; touch-action: none;
+  --d: clamp(24px, 3vw, 34px);       /* samme mål som terningMål() i ui.js */
+  pointer-events: none; touch-action: none;
   /* Ingen overgang: en terning, der ligger, må aldrig dreje om på andre
      øjne. Bevæger den sig, er det, fordi den er kastet. */
 }
-.d3 .s {
-  position: absolute; inset: 0; display: grid; gap: 2px; padding: 16%;
-  grid-template-columns: repeat(3, 1fr);
-  background: var(--lys); border-radius: 22%;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.1), 0 2px 4px rgba(0,0,0,.22);
+/* Selve terningen. Lærredet er større end terningen, for den fylder mere,
+   når den står på en spids. Se terning3d.js. */
+.d3 canvas {
+  position: absolute; left: 50%; top: 50%; width: 190%; height: 190%;
+  margin: -95% 0 0 -95%; pointer-events: none;
 }
-.d3 .s i { border-radius: 50%; }
-.d3 .s i.on { background: #1b1f24; }
-.d3--B .s { background: var(--mørk); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 2px 4px rgba(0,0,0,.3); }
-.d3--B .s i.on { background: #f2f4f7; }
-.d3 .s1 { transform: translateZ(calc(var(--d) / 2)); }
-.d3 .s6 { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
-.d3 .s2 { transform: rotateY(90deg)  translateZ(calc(var(--d) / 2)); }
-.d3 .s5 { transform: rotateY(-90deg) translateZ(calc(var(--d) / 2)); }
-.d3 .s3 { transform: rotateX(90deg)  translateZ(calc(var(--d) / 2)); }
-.d3 .s4 { transform: rotateX(-90deg) translateZ(calc(var(--d) / 2)); }
+/* Terningens skygge på brættet */
+.terning-skygge {
+  position: absolute; inset: 3%; border-radius: 22%; background: rgba(0,0,0,.55);
+  box-shadow: 0 0 calc(var(--d) * .14) calc(var(--d) * .04) rgba(0,0,0,.55);
+}
+.terning-skygge--luft {
+  inset: -22%; border-radius: 50%; box-shadow: none;
+  background: radial-gradient(closest-side, rgba(0,0,0,.6), rgba(0,0,0,.42) 35%, rgba(0,0,0,.12) 72%, transparent);
+}
 /* En brugt terning tones IKKE ned for sig. Terningerne bliver stående,
    som de ligger, og forsvinder først, når hele turen er brugt.
-   Toningen sidder på LAGET, ikke på terningen: gennemsigtighed under 1
-   slår 3D fra på sit eget element, og så falder kuben sammen til en
-   streg. Laget har ingen egen 3D, så dér er den ufarlig. */
+   Toningen sidder på LAGET, så begge terninger tones som ét. */
 .terninger { transition: opacity .26s ease; }
 .terninger.forsvinder { opacity: 0; pointer-events: none; }
 /* Når en terning lander, overtager brættets terning fra den flyvende.
@@ -570,20 +561,13 @@ body.spiller .wrap { padding-block-end: 0; }
 
 /* Laget hvor terningerne er i luften. Hver terning flyver for sig med sin
    egen bane, sit eget drej og sin egen skygge på bordet under sig. */
-.kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 2400px; }
-.flyver { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
+.kast-lag { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.flyver { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
 /* Samme størrelse som på brættet. Skifter den, ser det ud som om terningen
    skifter genstand undervejs. */
 .flyver .d3 {
   position: absolute; left: 0; top: 0; transition: none;
   margin-left: calc(var(--d) / -2); margin-top: calc(var(--d) / -2);
-}
-.kast-skygge {
-  position: absolute; left: 0; top: 0;
-  width: clamp(24px, 3vw, 34px); height: clamp(9px, 1.1vw, 13px);
-  margin-left: calc(clamp(24px, 3vw, 34px) / -2); margin-top: -5px; border-radius: 50%;
-  /* En toning og ikke filter: blur — den skal tegnes om i hvert billede */
-  background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent);
 }
 
 /* En kort besked hen over brættet */
@@ -1255,4 +1239,5 @@ body.reagerer.kamera-hoejre .wrap {
 <script>/*STORE*/</script>
 <script>/*RIGTEKST*/</script>
 <script>/*TEKSTER*/</script>
+<script>/*TERNING*/</script>
 <script>/*UI*/</script>
